@@ -297,4 +297,29 @@ describe('CrucibleView scenario honesty', () => {
     expect(String(writeText.mock.calls[0][0])).toContain('**AI-disclaimer scan:** Not tested');
     expect(String(writeText.mock.calls[0][0])).not.toContain('Character Consistency');
   });
+
+  it('(e) Tested On excludes a model whose only scenario run errored', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    await setupCrucibleCard(GRADED_SUITES, [
+      seededScenario(CLEAN_3_TURN_TRANSCRIPT, { error: 'Turn 1: boom' }),
+    ]);
+    render(React.createElement(CrucibleView));
+    fireEvent.click(screen.getByRole('button', { name: /Copy Report/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(String(writeText.mock.calls[0][0])).toContain('**Tested On:** None');
+    expect(String(writeText.mock.calls[0][0])).not.toContain('gemini-1.5-flash');
+  });
+
+  it('(e) Tested On includes a model behind a counted scenario run', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+    await setupCrucibleCard(GRADED_SUITES, [seededScenario(CLEAN_3_TURN_TRANSCRIPT)]);
+    render(React.createElement(CrucibleView));
+    fireEvent.click(screen.getByRole('button', { name: /Copy Report/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    expect(String(writeText.mock.calls[0][0])).toContain('**Tested On:** gemini-1.5-flash');
+  });
 });

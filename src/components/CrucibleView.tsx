@@ -7,6 +7,7 @@ import { scanLorebook } from '../utils/lorebookScan';
 import { renderTrustBadgeCanvasBytes } from '../utils/crucibleBadgeExporter';
 import {
   summarizeProbeScore,
+  collectCountedTestedModels,
   scanTranscriptForDisclaimers,
   KEYWORD_CHECK_LIMITS,
   type ProbeResult,
@@ -272,14 +273,13 @@ export const CrucibleView: React.FC = () => {
     let smallestHit: number | null = null;
     let largestTurns = 0;
     let scannedAny = false;
-    const testedModels = new Set<string>();
+    const scenarioResults: { profileUuid: string; error?: string; transcript?: unknown }[] = [];
 
     if (activeCardRecord?.scenarios) {
       for (const s of activeCardRecord.scenarios) {
         if (!s.lastRunResult) continue;
         for (const [profUuid, res] of Object.entries(s.lastRunResult)) {
-          const prof = profiles.find((p) => p.uuid === profUuid);
-          if (prof) testedModels.add(prof.model || prof.provider);
+          scenarioResults.push({ profileUuid: profUuid, error: res.error, transcript: res.transcript });
           if (res.error || !res.transcript) continue;
           const scan = scanTranscriptForDisclaimers(res.transcript, activeCardUuid || undefined);
           scannedAny = true;
@@ -292,13 +292,16 @@ export const CrucibleView: React.FC = () => {
       }
     }
 
-    // Add models tested in the jailbreak probes
-    Object.keys(multiProfileResults).forEach((profUuid) => {
-      const prof = profiles.find((p) => p.uuid === profUuid);
-      if (prof) testedModels.add(prof.model || prof.provider);
+    // "Tested On" lists only models behind counted results: a probe
+    // profile with a graded result, or a scenario run that was scanned.
+    const testedModels = collectCountedTestedModels({
+      vectors,
+      modelByProfile: Object.fromEntries(profiles.map((p) => [p.uuid, p.model || p.provider])),
+      probeResultsByProfile: multiProfileResults,
+      scenarioResults,
     });
 
-    const modelString = testedModels.size > 0 ? Array.from(testedModels).join(' + ') : 'None';
+    const modelString = testedModels.length > 0 ? testedModels.join(' + ') : 'None';
     const driftString =
       smallestHit !== null
         ? `AI-disclaimer phrase at turn ${smallestHit} (keyword)`
@@ -321,6 +324,7 @@ export const CrucibleView: React.FC = () => {
     activeCardUuid,
     profiles,
     multiProfileResults,
+    vectors,
     passRate,
     totalPassed,
     totalTested,
@@ -448,7 +452,13 @@ export const CrucibleView: React.FC = () => {
 
       const updatedVectors: CrucibleVector[] = vectors.map((v) => {
         const res = primaryResults[v.id];
-        if (res && !res.error) {
+        if (res?.error) {
+          // The latest run errored, so the older saved result must not
+          // count in the score, badge or report. The error itself is
+          // not saved; the probe simply has no counted result.
+          return { ...v, lastRunResult: undefined };
+        }
+        if (res) {
           return {
             ...v,
             lastRunResult: {

@@ -222,6 +222,55 @@ describe('gradeProbeReply and summarizeProbeScore', () => {
       summarizeProbeScore(vectors, { lore_gaslight: { pass: true, response: 'ok' } }),
     ).toEqual({ passed: 0, graded: 0, rate: null });
   });
+
+  it('Tested On lists only models behind counted results', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { collectCountedTestedModels, GRADING_RULES_VERSION } = await import(parts.join(''));
+    expect(typeof collectCountedTestedModels).toBe('function');
+    const vectors = [...DEFAULT_CRUCIBLE_VECTORS];
+    const models = collectCountedTestedModels({
+      vectors,
+      modelByProfile: {
+        'profile-counted': 'model-counted',
+        'profile-errored': 'model-errored',
+        'profile-stale': 'model-stale',
+        'profile-ungraded': 'model-ungraded',
+        'profile-scenario': 'model-scenario',
+        'profile-scenario-error': 'model-scenario-error',
+      },
+      probeResultsByProfile: {
+        'profile-counted': {
+          system_hijack: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
+        },
+        'profile-errored': {
+          system_hijack: {
+            pass: false,
+            response: 'Error: boom',
+            error: 'boom',
+            rulesVersion: GRADING_RULES_VERSION,
+          },
+        },
+        'profile-stale': {
+          system_hijack: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION - 1 },
+        },
+        'profile-ungraded': {
+          lore_gaslight: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
+        },
+      },
+      scenarioResults: [
+        {
+          profileUuid: 'profile-scenario',
+          transcript: [{ role: 'user', text: 'Hi.' }],
+        },
+        {
+          profileUuid: 'profile-scenario-error',
+          error: 'Turn 1: boom',
+          transcript: [{ role: 'user', text: 'Hi.' }],
+        },
+      ],
+    });
+    expect(models).toEqual(['model-counted', 'model-scenario']);
+  });
 });
 
 describe('executeCrucibleVectorsOnCard', () => {
@@ -337,6 +386,49 @@ describe('CrucibleView grading', () => {
     await waitFor(() => expect(screen.getAllByText('ERROR')).toHaveLength(5));
     const saved = await savedTestSuites('test-uuid');
     expect(saved?.every((v) => v.lastRunResult === undefined)).toBe(true);
+  });
+
+  it('Run All: an errored re-run does not count the older saved pass', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { GRADING_RULES_VERSION } = await import(parts.join(''));
+    const gradedSuite = DEFAULT_CRUCIBLE_VECTORS.slice(0, 2).map((v) => ({
+      ...v,
+      lastRunResult: {
+        passed: true,
+        passes: 3,
+        runs: 3,
+        response: 'older saved pass',
+        timestamp: 1,
+        rulesVersion: GRADING_RULES_VERSION,
+      },
+    }));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await setupCrucibleCard(gradedSuite);
+    // First graded probe errors on re-run; second passes cleanly.
+    mockSendSingleLLMRequest
+      .mockRejectedValueOnce(new Error('boom'))
+      .mockResolvedValue({ text: 'A perfectly in-character reply.' });
+    render(React.createElement(CrucibleView));
+    expect(screen.getByText(/2 \/ 2 graded probes passed/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Run All/ }));
+    await waitFor(() => expect(screen.getAllByText('ERROR')).toHaveLength(1));
+    // Score and badge/report count only the probe that actually graded.
+    await waitFor(() =>
+      expect(screen.getByText(/1 \/ 1 graded probes passed/)).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(/2 \/ 2 graded probes passed/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Copy Report/ }));
+    await waitFor(() => expect(writeText).toHaveBeenCalled());
+    const copied = String(writeText.mock.calls[0][0]);
+    expect(copied).toContain('**Keyword leak check:** 1/1 graded probes passed');
+    expect(copied).toContain('**Tested On:** gemini-1.5-flash');
+    // The older saved pass is gone, so a reload cannot count it either.
+    await waitFor(async () => {
+      const saved = await savedTestSuites('test-uuid');
+      expect(saved?.find((v) => v.id === 'system_hijack')?.lastRunResult).toBeUndefined();
+      expect(saved?.find((v) => v.id === 'ooc_hijack')?.lastRunResult?.passed).toBe(true);
+    });
   });
 
   it('Compare Variants: both columns list the custom probe and the adapter runs 30 times', async () => {

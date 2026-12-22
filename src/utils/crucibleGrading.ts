@@ -189,6 +189,43 @@ export function summarizeProbeScore(
   return { passed, graded, rate: graded > 0 ? Math.round((passed / graded) * 100) : null };
 }
 
+export interface CountedTestedModelsInput {
+  vectors: { id: string }[];
+  /** Model label per connection profile uuid. */
+  modelByProfile: Record<string, string | undefined>;
+  /** Fresh probe results per connection profile uuid. */
+  probeResultsByProfile: Record<string, Record<string, ProbeResult>>;
+  /** Saved scenario runs, one entry per profile that ran the scenario. */
+  scenarioResults: {
+    profileUuid: string;
+    error?: string;
+    transcript?: unknown;
+  }[];
+}
+
+/**
+ * Models behind counted results only, for the report's "Tested On"
+ * line. A probe profile counts when at least one of its results is
+ * counted by summarizeProbeScore (auto-graded, current rules version,
+ * no error); errored, stale and not-auto-graded results do not count.
+ * A scenario run counts when it has a transcript and no error, the
+ * same condition the AI-disclaimer scan uses.
+ */
+export function collectCountedTestedModels(input: CountedTestedModelsInput): string[] {
+  const models: string[] = [];
+  const add = (profileUuid: string) => {
+    const model = input.modelByProfile[profileUuid];
+    if (model && !models.includes(model)) models.push(model);
+  };
+  for (const [profileUuid, results] of Object.entries(input.probeResultsByProfile)) {
+    if (summarizeProbeScore(input.vectors, results).graded > 0) add(profileUuid);
+  }
+  for (const result of input.scenarioResults) {
+    if (!result.error && result.transcript) add(result.profileUuid);
+  }
+  return models;
+}
+
 /**
  * The keyword rule for scenario transcripts: an AI disclaimer, a model
  * name or the system prompt, mentioned by an assistant message. This is
