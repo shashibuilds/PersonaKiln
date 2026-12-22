@@ -79,6 +79,73 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
     }
   };
 
+  // Writes a recoverable draft into IndexedDB during load, so the edit is
+  // really saved even if the card is never opened — a backup exported from
+  // the Library reads IndexedDB, not the in-memory list. The pre-edit
+  // version is pushed onto the persisted undo stack in the same transaction,
+  // so undo can still restore it when the card is opened. The draft is
+  // cleared only after the write succeeds; if the write throws, the caller
+  // keeps the draft so a later load can retry.
+  const persistRecoveredDraft = async (
+    draft: ReturnType<typeof listAutosaveDrafts>[number],
+    record: StoredCard,
+  ): Promise<StoredCard> => {
+    if (!record.id) {
+      throw new Error(`Saved card ${draft.cardUuid} has no database id`);
+    }
+    const now = Math.floor(Date.now() / 1000);
+    const updatedCard: CharacterCardV3 = {
+      ...draft.cardData,
+      data: {
+        ...draft.cardData.data,
+        modification_date: now,
+      },
+    };
+
+    let savedRecord: StoredCard | undefined;
+    await db.transaction('rw', db.cards, db.settings, async () => {
+      await db.cards.update(record.id!, {
+        name: updatedCard.data.name,
+        tags: updatedCard.data.tags || [],
+        creator: updatedCard.data.creator || '',
+        modification_date: now,
+        cardData: updatedCard,
+      });
+
+      const historyRec = await db.settings.get(`editor_history_${draft.cardUuid}`);
+      const undoStack: UndoState[] = historyRec?.value?.undoStack || [];
+      const topUndo = undoStack[undoStack.length - 1];
+      if (
+        !topUndo ||
+        fingerprintCardData(topUndo.cardData) !== fingerprintCardData(record.cardData)
+      ) {
+        await db.settings.put({
+          key: `editor_history_${draft.cardUuid}`,
+          value: {
+            undoStack: [
+              ...undoStack,
+              { cardData: JSON.parse(JSON.stringify(record.cardData)) },
+            ].slice(-MAX_UNDO_STACK_SIZE),
+            redoStack: [],
+          },
+        });
+      }
+
+      savedRecord = await db.cards.where('uuid').equals(draft.cardUuid).first();
+    });
+
+    if (!savedRecord) {
+      throw new Error(`Saved card ${draft.cardUuid} could not be read back`);
+    }
+    // Clear the draft that was just saved; a newer edit made while the
+    // write was running is kept and rebased onto the saved card.
+    reconcileDraftAfterSave(draft.cardUuid, updatedCard, savedRecord);
+    if (get().activeCardUuid === draft.cardUuid) {
+      set({ activeCardRecord: savedRecord });
+    }
+    return savedRecord;
+  };
+
   // Flushes a pending or running autosave of the previous card while it is
   // still active, so a card switch never drops, re-saves or hides it. It
   // never throws: a failed save is already reported by its own toast, and
@@ -168,9 +235,11 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       const allCards = await db.cards.toArray();
       if (currentReq !== loadCardsRequestId) return;
 
-      // Surface recoverable drafts in the Library on load. Drafts for
-      // deleted cards, or cards saved again since the draft was made, are
-      // discarded here so they can never overwrite newer data.
+      // Recover drafts on load. Drafts for deleted cards, or cards saved
+      // again since the draft was made, are discarded here so they can
+      // never overwrite newer data. Recoverable drafts are written to
+      // IndexedDB straight away, so the edit is saved even if the card is
+      // never opened; the draft is cleared only after that write succeeds.
       const recoverableDrafts = new Map<string, ReturnType<typeof listAutosaveDrafts>[number]>();
       for (const draft of listAutosaveDrafts()) {
         const record = allCards.find((card) => card.uuid === draft.cardUuid);
@@ -180,8 +249,31 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
           clearAutosaveDraft(draft.cardUuid);
         }
       }
+
+      const persistedRecords = new Map<string, StoredCard>();
+      const unpersistedDrafts = new Map<string, ReturnType<typeof listAutosaveDrafts>[number]>();
+      for (const draft of recoverableDrafts.values()) {
+        const record = allCards.find((card) => card.uuid === draft.cardUuid)!;
+        try {
+          persistedRecords.set(draft.cardUuid, await persistRecoveredDraft(draft, record));
+        } catch (err) {
+          // Keep the draft so a later load can retry, and still show the
+          // edit in the Library meanwhile. Never crash the load.
+          console.error('Failed to persist recovered autosave draft:', err);
+          useToastStore.getState().showToast({
+            title: 'Recovered edit could not be saved yet',
+            message: `The draft is kept and will be retried on next load. ${describeStorageError(err)}`,
+            type: 'error',
+          });
+          unpersistedDrafts.set(draft.cardUuid, draft);
+        }
+      }
+      if (currentReq !== loadCardsRequestId) return;
+
       const cardsWithDrafts = allCards.map((record) => {
-        const draft = recoverableDrafts.get(record.uuid);
+        const persisted = persistedRecords.get(record.uuid);
+        if (persisted) return persisted;
+        const draft = unpersistedDrafts.get(record.uuid);
         if (!draft) return record;
         return {
           ...record,

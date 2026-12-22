@@ -2,6 +2,7 @@
 import '../test/setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../src/db';
+import { createFullBackupJson } from '../src/io/backup';
 import { useCardStore } from '../src/store/useCardStore';
 import { useToastStore } from '../src/store/useToastStore';
 
@@ -163,6 +164,59 @@ describe('autosave draft recovery', () => {
 
     const saved = await db.cards.where('uuid').equals(uuid).first();
     expect(saved?.name).toBe('Saved edit');
+    expect(draftEntries()).toHaveLength(0);
+  });
+
+  it('persists a recovered draft to IndexedDB on load so a backup includes the edit', async () => {
+    const uuid = await useCardStore.getState().createNewCard('Before reload');
+    renameActiveCard('Edited just before close');
+
+    simulateReload();
+    await useCardStore.getState().loadCardsFromDb();
+    // The card is never opened; a backup made now must still have the edit.
+    expect(useCardStore.getState().activeCardUuid).toBeNull();
+
+    const backup = JSON.parse(await createFullBackupJson()) as {
+      cards: Array<{ uuid: string; name: string; cardData: { data: { name: string } } }>;
+    };
+    const backedUp = backup.cards.find((card) => card.uuid === uuid);
+    expect(backedUp?.name).toBe('Edited just before close');
+    expect(backedUp?.cardData.data.name).toBe('Edited just before close');
+    expect(draftEntries()).toHaveLength(0);
+  });
+
+  it('keeps undo able to restore the old version after load-time draft recovery', async () => {
+    const uuid = await useCardStore.getState().createNewCard('Old version');
+    renameActiveCard('Recovered edit');
+
+    simulateReload();
+    await useCardStore.getState().loadCardsFromDb();
+    await useCardStore.getState().selectCardForEditing(uuid);
+    expect(useCardStore.getState().activeCard?.data.name).toBe('Recovered edit');
+
+    useCardStore.getState().undo();
+    expect(useCardStore.getState().activeCard?.data.name).toBe('Old version');
+  });
+
+  it('keeps the draft when the load-time IndexedDB write fails, then retries on next load', async () => {
+    const uuid = await useCardStore.getState().createNewCard('Before reload');
+    renameActiveCard('Edited just before close');
+    simulateReload();
+
+    vi.spyOn(db.cards, 'update').mockRejectedValueOnce(new Error('write failed'));
+    await useCardStore.getState().loadCardsFromDb();
+
+    // Draft kept for a later retry; the Library still shows the edit.
+    expect(draftEntries()).toHaveLength(1);
+    expect(useCardStore.getState().cards.find((card) => card.uuid === uuid)?.name).toBe(
+      'Edited just before close',
+    );
+    const stillOld = await db.cards.where('uuid').equals(uuid).first();
+    expect(stillOld?.name).toBe('Before reload');
+
+    await useCardStore.getState().loadCardsFromDb();
+    const saved = await db.cards.where('uuid').equals(uuid).first();
+    expect(saved?.name).toBe('Edited just before close');
     expect(draftEntries()).toHaveLength(0);
   });
 
