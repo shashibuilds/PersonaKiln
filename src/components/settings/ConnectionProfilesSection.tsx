@@ -220,44 +220,38 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
   };
 
   return (
-    <div className="space-y-6">
+    <section>
+      <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Connections</h3>
       {/* Active Profile Quick Status Bar */}
       {activeProfile && (
-        <div className="bg-maroon-950/40 border border-maroon-800/60 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-maroon-500/30 text-maroon-300 border border-maroon-400/30 flex items-center justify-center">
-              <Zap className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="text-[10px] text-maroon-400 uppercase font-semibold block">Active Connection</span>
-              <span className="font-semibold text-mist-100">{activeProfile.name}</span>
-              <span className="text-knight-400 ml-2 font-mono text-[11px]">
-                ({activeProfile.provider} • {activeProfile.model})
-              </span>
-            </div>
+        <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+          <Zap className="h-5 w-5 shrink-0 text-(--accent)" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-(--text)">{activeProfile.name}</p>
+            <p className="text-[13px] text-(--muted)">
+              Active Connection · {activeProfile.provider} • {activeProfile.model}
+            </p>
           </div>
 
           <button
             onClick={() => handleTestConnection(activeProfile)}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 text-white rounded-xl text-xs font-medium shadow-sm transition-all"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
           >
-            <Activity className="w-3.5 h-3.5" /> Test Active Connection
+            <Activity className="h-4 w-4" /> Test Active Connection
           </button>
         </div>
       )}
 
       {/* Connection Profiles List */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-        <div className="flex items-center justify-between border-b border-knight-700/40 pb-3">
-          <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-            <Key className="w-4 h-4 text-maroon-400" />
-            Configured Connection Profiles ({profiles.length})
-          </h3>
-        </div>
+      <div>
+        <h4 className="flex items-center gap-2 px-4 pt-4 pb-1 text-[15px] font-semibold text-(--text)">
+          <Key className="h-4 w-4 text-(--accent)" />
+          Configured Connection Profiles ({profiles.length})
+        </h4>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
           {profiles.length === 0 ? (
-            <p className="text-xs text-knight-500 col-span-2">No connection profiles configured yet. Add one below!</p>
+            <p className="border-b border-(--line) px-4 py-3 text-[13px] text-(--muted)">No connection profiles configured yet. Add one below!</p>
           ) : (
             profiles.map((p) => {
               const isActive = activeProfileUuid === p.uuid;
@@ -265,28 +259,26 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
               return (
                 <div
                   key={p.uuid}
-                  className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 transition-all ${
-                    isActive
-                      ? 'bg-void-800/90 border-maroon-400 shadow-sm'
-                      : 'bg-void-950/40 border-knight-700/40 hover:border-knight-700'
+                  className={`flex min-h-14 items-center gap-3 border-b border-(--line) px-4 py-2 ${
+                    isActive ? 'bg-(--surface)' : ''
                   }`}
                 >
-                  <div className="flex items-center gap-3 overflow-hidden">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     <button
                       onClick={() => setActiveProfileUuid(p.uuid)}
-                      className={`p-1 rounded-full shrink-0 ${
-                        isActive ? 'text-maroon-400' : 'text-knight-500 hover:text-knight-400'
+                      className={`flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] touch-fast ${
+                        isActive ? 'text-(--accent)' : 'text-(--muted) hover:text-(--text)'
                       }`}
                       title="Set as active profile"
                     >
                       <CheckCircle2 className="w-5 h-5" />
                     </button>
-                    <div className="truncate">
-                      <h4 className="text-xs font-semibold text-mist-100 truncate">{p.name}</h4>
-                      <p className="text-[10px] text-knight-400 font-mono truncate">
+                    <div className="min-w-0">
+                      <h4 className="text-[15px] font-semibold text-(--text) truncate">{p.name}</h4>
+                      <p className="text-[13px] text-(--muted) truncate">
                         {p.provider} • {p.model}
                       </p>
-                      <span className="text-[9px] text-knight-500">
+                      <span className="text-[13px] text-(--muted)">
                         Temp: {p.temperature ?? 0.7} | Max: {p.maxTokens ?? 2048}
                       </span>
                     </div>
@@ -303,10 +295,10 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                         }
                       }}
                       aria-label={`Edit ${p.name}`}
-                      className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-400 hover:text-maroon-300 rounded-lg hover:bg-knight-700/50 touch-fast active:scale-95"
+                      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) hover:text-(--accent)"
                       title="Edit details"
                     >
-                      <Sliders className="w-3.5 h-3.5" />
+                      <Sliders className="h-4 w-4" />
                     </button>
                     <button
                       onClick={async () => {
@@ -320,10 +312,10 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                         }
                       }}
                       aria-label={`Delete profile ${p.name}`}
-                      className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-500 hover:text-red-400 rounded-lg hover:bg-knight-700/50 touch-fast active:scale-95"
+                      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) hover:text-red-600 dark:hover:text-red-400"
                       title="Delete profile"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -334,150 +326,88 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
       </div>
 
       {/* Organized Add / Edit Profile Form */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-knight-700/40 pb-3">
+      <div className="space-y-4 border-b border-(--line) px-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-maroon-400" />
+            <h4 className="text-[15px] font-semibold text-(--text) flex items-center gap-2">
+              <Sliders className="h-4 w-4 text-(--accent)" />
               {editingProfile.uuid ? 'Edit Connection Profile' : 'Add New Connection Profile'}
-            </h3>
-            <p className="text-xs text-knight-400">Organized settings for BYOK keys, endpoints, and LLM parameters</p>
+            </h4>
+            <p className="text-[13px] text-(--muted)">Organized settings for BYOK keys, endpoints, and LLM parameters</p>
           </div>
 
           {/* Preset Buttons */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-knight-500 font-medium mr-1">Presets:</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] font-medium text-(--muted)">Presets:</span>
             <button
               onClick={() => applyPreset('gemini')}
-              className="px-2 py-1 bg-void-800 hover:bg-knight-700 text-knight-300 rounded-lg text-[10px] font-medium border border-knight-700"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
               ⚡ Gemini
             </button>
             <button
               onClick={() => applyPreset('openai')}
-              className="px-2 py-1 bg-void-800 hover:bg-knight-700 text-knight-300 rounded-lg text-[10px] font-medium border border-knight-700"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
               🤖 OpenAI
             </button>
             <button
               onClick={() => applyPreset('openrouter')}
-              className="px-2 py-1 bg-void-800 hover:bg-knight-700 text-knight-300 rounded-lg text-[10px] font-medium border border-knight-700"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
               🔀 OpenRouter
             </button>
             <button
               onClick={() => applyPreset('ollama')}
-              className="px-2 py-1 bg-void-800 hover:bg-knight-700 text-knight-300 rounded-lg text-[10px] font-medium border border-knight-700"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
               🦙 Ollama
             </button>
           </div>
         </div>
 
-        {/* Organized Tabs / Stepper */}
-        <div className="border-b border-knight-700/40">
-          {/* Mobile Stepper (visible < sm) */}
-          <div className="flex sm:hidden items-center justify-between px-2 py-3">
-            {(
-              [
-                { id: 'basic', label: 'Basic', num: 1 },
-                { id: 'parameters', label: 'Params', num: 2 },
-                { id: 'advanced', label: 'Pricing', num: 3 },
-              ] as const
-            ).map((step, idx) => {
-              const isActive = activeTab === step.id;
-              const isPast =
-                (activeTab === 'parameters' && step.id === 'basic') ||
-                (activeTab === 'advanced' && (step.id === 'basic' || step.id === 'parameters'));
-              return (
-                <React.Fragment key={step.id}>
-                  <button
-                    onClick={() => setActiveTab(step.id)}
-                    className="flex flex-col items-center gap-1 px-2"
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-bold transition-all ${
-                        isActive
-                          ? 'bg-maroon-500 text-white shadow-md shadow-maroon-900/50'
-                          : isPast
-                          ? 'bg-maroon-900/50 text-maroon-300 border border-maroon-500/30'
-                          : 'bg-void-800 text-knight-400 border border-knight-700'
-                      }`}
-                    >
-                      {step.num}
-                    </div>
-                    <span
-                      className={`text-[10px] font-medium ${
-                        isActive ? 'text-mist-100' : 'text-knight-400'
-                      }`}
-                    >
-                      {step.label}
-                    </span>
-                  </button>
-                  {idx < 2 && (
-                    <div
-                      className={`flex-1 h-px mx-2 ${
-                        isPast ? 'bg-maroon-500/50' : 'bg-knight-700'
-                      }`}
-                    />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </div>
-
-          {/* Desktop Tabs (visible >= sm) */}
-          <div className="hidden sm:flex gap-2">
+        {/* Organized Tabs */}
+        <div className="flex overflow-x-auto border-b border-(--line)">
+          {(
+            [
+              { id: 'basic', label: '1. Basic & Credentials', Icon: Globe },
+              { id: 'parameters', label: '2. Generation Parameters', Icon: Sliders },
+              { id: 'advanced', label: '3. Pricing', Icon: Coins },
+            ] as const
+          ).map(({ id, label, Icon }) => (
             <button
-              onClick={() => setActiveTab('basic')}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-                activeTab === 'basic'
-                  ? 'border-maroon-400 text-maroon-400'
-                  : 'border-transparent text-knight-400 hover:text-mist-100'
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              aria-pressed={activeTab === id}
+              className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-sm font-semibold touch-fast ${
+                activeTab === id
+                  ? 'border-(--accent) text-(--accent)'
+                  : 'border-transparent text-(--muted) hover:text-(--text)'
               }`}
             >
-              <Globe className="w-3.5 h-3.5" /> 1. Basic & Credentials
+              <Icon className="h-4 w-4" /> {label}
             </button>
-            <button
-              onClick={() => setActiveTab('parameters')}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-                activeTab === 'parameters'
-                  ? 'border-maroon-400 text-maroon-400'
-                  : 'border-transparent text-knight-400 hover:text-mist-100'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5" /> 2. Generation Parameters
-            </button>
-            <button
-              onClick={() => setActiveTab('advanced')}
-              className={`px-3 py-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-                activeTab === 'advanced'
-                  ? 'border-maroon-400 text-maroon-400'
-                  : 'border-transparent text-knight-400 hover:text-mist-100'
-              }`}
-            >
-              <Coins className="w-3.5 h-3.5" /> 3. Pricing
-            </button>
-          </div>
+          ))}
         </div>
 
         {/* Tab 1: Basic & Credentials */}
         {activeTab === 'basic' && (
-          <div className="space-y-4 pt-1">
+          <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-knight-300 mb-1">Profile Name</label>
+                <label className="mb-1 block text-[13px] font-medium text-(--muted)">Profile Name</label>
                 <input
                   type="text"
                   value={editingProfile.name || ''}
                   onChange={(e) => setEditingProfile({ ...editingProfile, name: e.target.value })}
                   placeholder="e.g. Gemini 2.5 Flash Default"
-                  className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+                  className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-knight-300 mb-1">Provider</label>
+                <label className="mb-1 block text-[13px] font-medium text-(--muted)">Provider</label>
                 <select aria-label="Provider"
                   value={editingProfile.provider || 'gemini'}
                   onChange={(e) => {
@@ -490,7 +420,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
 
                     setEditingProfile({ ...editingProfile, provider, model: defaultModel });
                   }}
-                  className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+                  className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                 >
                   <option value="gemini">Google Gemini Direct</option>
                   <option value="openai">OpenAI Direct</option>
@@ -511,38 +441,38 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                   />
                 ) : (
                   <>
-                    <label className="block text-[11px] font-medium text-knight-300 mb-1">Model String</label>
+                    <label className="mb-1 block text-[13px] font-medium text-(--muted)">Model String</label>
                     <input
                       type="text"
                       value={editingProfile.model || ''}
                       onChange={(e) => setEditingProfile({ ...editingProfile, model: e.target.value })}
                       placeholder="e.g. gemini-2.5-flash, gpt-4o, etc."
-                      className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+                      className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) font-mono"
                     />
                   </>
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-knight-300 mb-1">API Key</label>
+                <label className="mb-1 block text-[13px] font-medium text-(--muted)">API Key</label>
                 <div className="relative">
                   <input
                     type={showApiKey ? 'text' : 'password'}
                     value={editingProfile.apiKey?.startsWith('enc.v1.') ? '' : (editingProfile.apiKey || '')}
                     onChange={(e) => setEditingProfile({ ...editingProfile, apiKey: e.target.value })}
                     placeholder={editingProfile.apiKey?.startsWith('enc.v1.') ? 'Encrypted (type to overwrite)' : 'Paste API Key here...'}
-                    className="w-full px-3 py-2 pr-10 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 font-mono"
+                    className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) pr-12 font-mono"
                   />
                   <button
                     type="button"
                     aria-label={showApiKey ? 'Hide API key' : 'Show API key'}
                     onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-3 top-2.5 text-knight-400 hover:text-mist-100"
+                    className="absolute right-0 top-0 flex min-h-11 min-w-11 items-center justify-center text-(--muted) touch-fast hover:text-(--text)"
                   >
                     {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="mt-1 text-[10px] text-knight-400">
+                <p className="mt-1 text-[13px] text-(--muted)">
                   {isPassphraseSet
                     ? '🔒 Encrypted with AES-GCM at rest using your Master Passphrase.'
                     : 'You’ll be asked to create a passphrase when you save this key.'}
@@ -551,13 +481,13 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
             </div>
 
             <div>
-              <label className="block text-[11px] font-medium text-knight-300 mb-1">Base API URL</label>
+              <label className="mb-1 block text-[13px] font-medium text-(--muted)">Base API URL</label>
               <input
                 type="text"
                 value={editingProfile.baseUrl || ''}
                 onChange={(e) => setEditingProfile({ ...editingProfile, baseUrl: e.target.value })}
                 placeholder="e.g. https://openrouter.ai/api/v1 or http://localhost:11434/v1"
-                className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 font-mono"
+                className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) font-mono"
               />
             </div>
           </div>
@@ -565,12 +495,12 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
 
         {/* Tab 2: Generation Parameters */}
         {activeTab === 'parameters' && (
-          <div className="space-y-4 pt-1">
+          <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[11px] font-medium text-knight-300">
+                <div className="flex justify-between text-[13px] font-medium text-(--muted)">
                   <span>Temperature</span>
-                  <span className="font-mono text-maroon-400">{editingProfile.temperature ?? 0.7}</span>
+                  <span className="font-semibold text-(--accent)">{editingProfile.temperature ?? 0.7}</span>
                 </div>
                 <input
                   type="range"
@@ -581,18 +511,18 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                   onChange={(e) =>
                     setEditingProfile({ ...editingProfile, temperature: parseFloat(e.target.value) })
                   }
-                  className="w-full accent-maroon-400 bg-void-800 rounded-lg cursor-pointer"
+                  className="min-h-11 w-full cursor-pointer accent-(--clay)"
                 />
-                <p className="text-[10px] text-knight-500">
+                <p className="text-[13px] text-(--muted)">
                   Lower values (0.2) produce factual, predictable text; higher values (1.2) increase creativity.
                   Used by Chat Preview and scenario runs; probes and other tools use their own fixed values.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex justify-between text-[11px] font-medium text-knight-300">
+                <div className="flex justify-between text-[13px] font-medium text-(--muted)">
                   <span>Max Output Tokens</span>
-                  <span className="font-mono text-maroon-400">{editingProfile.maxTokens ?? 2048}</span>
+                  <span className="font-semibold text-(--accent)">{editingProfile.maxTokens ?? 2048}</span>
                 </div>
                 <input
                   type="number"
@@ -603,9 +533,9 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                   onChange={(e) =>
                     setEditingProfile({ ...editingProfile, maxTokens: parseInt(e.target.value) || 2048 })
                   }
-                  className="w-full px-3 py-1.5 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none"
+                  className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                 />
-                <p className="text-[10px] text-knight-500">Maximum reply length in Chat Preview and scenario runs; probes and other tools use their own limits.</p>
+                <p className="text-[13px] text-(--muted)">Maximum reply length in Chat Preview and scenario runs; probes and other tools use their own limits.</p>
               </div>
             </div>
 
@@ -614,31 +544,31 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
 
         {/* Tab 3: Pricing */}
         {activeTab === 'advanced' && (
-          <div className="space-y-4 pt-1">
+          <div className="space-y-4">
             {/* Custom Pricing Override Collapsible Toggle */}
-            <div className="border border-knight-800/80 rounded-xl p-3.5 bg-void-950/50 space-y-3">
+            <div className="space-y-3">
               <button
                 type="button"
                 onClick={() => setShowPricingOverride(!showPricingOverride)}
-                className="flex items-center justify-between w-full text-xs font-semibold text-knight-300 hover:text-mist-100 transition-colors"
+                className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-[15px] font-semibold text-(--text) touch-fast"
               >
                 <span className="flex items-center gap-2">
-                  <Coins className="w-3.5 h-3.5 text-amber-400" />
+                  <Coins className="h-4 w-4 text-(--accent)" />
                   Override Pricing (Custom $/1K tokens)
                 </span>
-                <span className="text-[10px] text-maroon-400 hover:text-maroon-300 font-medium px-2 py-0.5 bg-void-800 border border-knight-700/60 rounded-md">
+                <span className="shrink-0 text-sm font-medium text-(--accent)">
                   {showPricingOverride ? 'Collapse' : 'Configure Override'}
                 </span>
               </button>
 
               {showPricingOverride && (
-                <div className="pt-2 border-t border-knight-800/60 space-y-3 animate-fadeIn">
-                  <p className="text-[11px] text-knight-400">
+                <div className="space-y-3 animate-fadeIn">
+                  <p className="text-[13px] text-(--muted)">
                     Set custom token pricing for this profile in USD per 1,000 tokens. Leave blank to use standard built-in model rate tables.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-knight-300 mb-1">
+                      <label className="mb-1 block text-[13px] font-medium text-(--muted)">
                         Custom input price ($/1K tokens)
                       </label>
                       <input
@@ -651,12 +581,12 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                           setEditingProfile({ ...editingProfile, customPromptPricePer1K: val });
                         }}
                         placeholder="e.g. 0.0015 (blank for default)"
-                        className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+                        className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-medium text-knight-300 mb-1">
+                      <label className="mb-1 block text-[13px] font-medium text-(--muted)">
                         Custom output price ($/1K tokens)
                       </label>
                       <input
@@ -669,7 +599,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                           setEditingProfile({ ...editingProfile, customCompletionPricePer1K: val });
                         }}
                         placeholder="e.g. 0.0075 (blank for default)"
-                        className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+                        className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                       />
                     </div>
                   </div>
@@ -682,12 +612,13 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         {/* Connection Test Status Output */}
         {testStatus && (
           <div
-            className={`p-3 rounded-xl border text-xs flex items-center justify-between ${
+            role="status"
+            className={`flex items-center justify-between rounded-[10px] border px-4 py-3 text-sm ${
               testStatus.loading
-                ? 'bg-maroon-950/40 border-maroon-800 text-maroon-300 animate-pulse'
+                ? 'border-(--line) bg-(--surface) text-(--accent) animate-pulse'
                 : testStatus.success
-                ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
-                : 'bg-red-950/40 border-red-800 text-red-300'
+                ? 'border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400'
+                : 'border-red-300 bg-red-100 text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400'
             }`}
           >
             <span>{testStatus.loading ? 'Pinging endpoint...' : testStatus.message}</span>
@@ -695,23 +626,23 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         )}
 
         {/* Bottom Actions - Sticky on Mobile */}
-        <div className="sticky bottom-0 sm:static bg-void-900 border-t border-knight-700/40 p-4 pb-[88px] sm:pb-0 -mx-4 -mb-4 sm:border-t-0 sm:p-0 sm:mx-0 sm:mb-0 sm:bg-transparent rounded-b-2xl z-10 flex flex-col sm:flex-row items-center gap-3 mt-4 sm:mt-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={handleSaveProfile}
-            className="w-full sm:w-auto px-5 py-3 sm:py-2.5 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 text-white rounded-xl text-sm sm:text-xs font-semibold shadow-sm transition-all"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50 w-full justify-center sm:w-auto"
           >
             {editingProfile.uuid ? 'Update Profile' : 'Save Connection Profile'}
           </button>
           <button
             onClick={() => handleTestConnection()}
             disabled={testStatus?.loading}
-            className="w-full sm:w-auto px-4 py-3 sm:py-2.5 bg-void-800 hover:bg-knight-700 text-mist-100 rounded-xl text-sm sm:text-xs font-medium border border-knight-700 transition-all flex items-center justify-center gap-1.5"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50 w-full justify-center sm:w-auto"
           >
-            <Activity className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-maroon-400" />
+            <Activity className="h-4 w-4 text-(--accent)" />
             Test Config
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

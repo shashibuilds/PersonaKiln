@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { getTokenSchemeName } from '../utils/tokenizer';
 import { buildSentPrompt } from '../utils/sentPrompt';
-import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
+import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight, MessageSquare, BookOpen } from 'lucide-react';
 import { ContextBar } from './ContextBar';
 
 export const PayloadView: React.FC = () => {
@@ -14,6 +14,7 @@ export const PayloadView: React.FC = () => {
     setEditorField,
     payloadSampleInput: sampleUserInput,
     setPayloadSampleInput: setSampleUserInput,
+    setChatPreviewOpen,
   } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
   const provider = activeProfile?.provider;
@@ -54,7 +55,7 @@ export const PayloadView: React.FC = () => {
 
   if (!d) {
     return (
-      <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_260px]">
         <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
           <ContextBar />
           <p className="p-6 text-[15px] text-(--muted)">
@@ -62,6 +63,7 @@ export const PayloadView: React.FC = () => {
           </p>
         </div>
         <div className="hidden md:block" />
+        <div className="hidden border-l border-(--line) xl:block" />
       </div>
     );
   }
@@ -93,7 +95,7 @@ export const PayloadView: React.FC = () => {
   };
 
   return (
-    <div className="subview-container grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[320px_minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)]">
+    <div className="subview-container grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[320px_minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)_260px]">
       {/* List column: total, stacked bar, per-part rows, trigger test */}
       <div className="flex min-w-0 flex-col md:min-h-0 md:border-r md:border-(--line)">
         <ContextBar />
@@ -162,8 +164,8 @@ export const PayloadView: React.FC = () => {
                 Sample User Prompt / Trigger Test
               </label>
               {lorebookEntriesTriggered > 0 && (
-                <span className="flex items-center gap-1 rounded-full border border-emerald-800 bg-emerald-950 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" /> {lorebookEntriesTriggered} lorebook entry(ies) activated
+                <span className="flex items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--text)">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-(--accent)" /> {lorebookEntriesTriggered} lorebook entry(ies) activated
                 </span>
               )}
             </div>
@@ -181,7 +183,7 @@ export const PayloadView: React.FC = () => {
 
             {triggeredLorebookDetails.length > 0 && (
               <div className="space-y-2 border-t border-(--line) pt-3">
-                <span className="font-mono text-[10px] font-semibold uppercase text-(--muted)">
+                <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
                   Triggered Lorebook Content ({triggeredLorebookDetails.length})
                 </span>
                 {triggeredLorebookDetails.map((det, idx) => (
@@ -207,7 +209,7 @@ export const PayloadView: React.FC = () => {
         <div className="flex min-h-[52px] shrink-0 items-center gap-2 border-b border-(--line) px-4">
           <Bot className="h-4 w-4 text-(--muted)" aria-hidden="true" />
           <h3 className="flex-1 text-[15px] font-semibold text-(--text)">Assembled System Prompt</h3>
-          <span className="rounded border border-(--line) bg-(--surface) px-2 py-0.5 font-mono text-[10px] text-(--muted)">
+          <span className="rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--muted)">
             Read-only Preview
           </span>
         </div>
@@ -215,6 +217,74 @@ export const PayloadView: React.FC = () => {
           {assembledPrompt || <span className="italic text-(--muted)">The assembled system prompt is empty.</span>}
         </div>
       </section>
+
+      {/* Inspector (desktop): same totals and rows as the list column */}
+      <aside
+        aria-label="Prompt inspector"
+        className="hidden min-h-0 overflow-y-auto border-l border-(--line) p-4 xl:block"
+      >
+        <p className="text-[32px] font-semibold leading-none text-(--text)">
+          {displayTotalTokens.toLocaleString()}
+        </p>
+        <p className="mt-1 text-[13px] text-(--muted)">
+          tokens sent now, estimated · {schemeName}
+        </p>
+        <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-(--surface)" aria-hidden="true">
+          {sections.map((sec, i) => (
+            <div
+              key={sec.id}
+              style={{ flexGrow: sec.tokens, flexBasis: 0, backgroundColor: barColors[i % barColors.length] }}
+            />
+          ))}
+        </div>
+        <div className="mt-4">
+          {sections.map((sec, i) => (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => openSection(sec.id)}
+              className="flex min-h-11 w-full items-center gap-2.5 border-b border-(--line) py-1.5 text-left touch-fast last:border-b-0"
+            >
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: barColors[i % barColors.length] }}
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1 truncate text-sm text-(--text)">
+                {sec.id === 'lorebook' ? 'Lorebook, active' : sec.title}
+              </span>
+              <span className="shrink-0 text-[13px] text-(--muted)">{sec.tokens} tok</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-[13px] text-(--muted)">
+          {lorebookEntriesTriggered} lorebook {lorebookEntriesTriggered === 1 ? 'entry' : 'entries'} triggered by the sample input.
+        </p>
+        <div className="mt-5 border-t border-(--line) pt-2">
+          {[
+            {
+              label: 'Test chat',
+              icon: <MessageSquare className="h-4 w-4 shrink-0 text-(--accent)" />,
+              onSelect: () => setChatPreviewOpen(true),
+            },
+            {
+              label: 'Open Lorebook',
+              icon: <BookOpen className="h-4 w-4 shrink-0 text-(--accent)" />,
+              onSelect: () => setActiveTab('lorebook'),
+            },
+          ].map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              onClick={action.onSelect}
+              className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] text-(--text) touch-fast hover:bg-(--surface)"
+            >
+              {action.icon}
+              {action.label}
+            </button>
+          ))}
+        </div>
+      </aside>
     </div>
   );
 };

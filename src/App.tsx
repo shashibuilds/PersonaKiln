@@ -11,6 +11,7 @@ import { ContextBar } from './components/ContextBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PreFlightAuditModal } from './components/PreFlightAuditModal';
 import { ToastContainer } from './components/ToastContainer';
+import { PortraitGuard } from './components/PortraitGuard';
 import { usePWAUpdate } from './hooks/usePWAUpdate';
 import { useHashRouting } from './routing/useHashRouting';
 import { useModalA11y } from './hooks/useModalA11y';
@@ -108,7 +109,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="PersonaKiln Guide and Onboarding"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md overflow-y-auto p-3 sm:p-6 md:p-10 flex justify-center items-start"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 sm:p-6 md:p-10"
         >
           <div className="relative w-full max-w-5xl my-auto">
             <GuideView onClose={() => setIsOnboardingOpen(false)} />
@@ -122,6 +123,7 @@ export default function App() {
       <PassphraseSetupModal />
       <AlertDialogModal />
       <ToastContainer />
+      <PortraitGuard />
     </div>
   );
 }

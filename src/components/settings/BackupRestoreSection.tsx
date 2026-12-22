@@ -126,41 +126,40 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
 
   return (
     <>
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-mist-100 border-b border-knight-700/40 pb-2 flex items-center gap-2">
-          <Database className="w-4 h-4 text-maroon-400" />
-          IndexedDB Storage & Full Backup
-        </h3>
-
-        <p className="text-xs text-knight-400">
-          All character cards, lorebooks, and connection profile settings are stored locally in your browser's IndexedDB.
-        </p>
-
-        <div className="flex items-center gap-2 pt-1 pb-2">
-          <p className="text-xs text-maroon-400 font-medium bg-maroon-500/10 px-3 py-1.5 rounded-lg border border-maroon-500/20">
-            Note: Backups can include your saved API keys. You can leave them out when you export.
-          </p>
+      <section>
+        <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Backup and restore</h3>
+        <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+          <Database className="h-5 w-5 shrink-0 text-(--accent)" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-(--text)">IndexedDB Storage & Full Backup</p>
+            <p className="text-[13px] text-(--muted)">
+              All character cards, lorebooks, and connection profile settings are stored locally in your browser's IndexedDB.
+            </p>
+            <p className="mt-1 text-[13px] font-medium text-(--accent)">
+              Note: Backups can include your saved API keys. You can leave them out when you export.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-(--line) px-4 py-2">
           <button
             onClick={() => handleFullBackupExport('json')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
           >
-            <Download className="w-4 h-4 text-maroon-400" />
+            <Download className="w-4 h-4 text-(--accent)" />
             Export Backup (JSON)
           </button>
 
           <button
             onClick={() => handleFullBackupExport('zip')}
-            className="flex items-center gap-2 px-4 py-2.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
           >
-            <Download className="w-4 h-4 text-emerald-400" />
+            <Download className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
             Export Full Archive (ZIP)
           </button>
 
-          <label className="flex items-center gap-2 px-4 py-2.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all cursor-pointer">
-            <Upload className="w-4 h-4 text-maroon-400" />
+          <label className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50 cursor-pointer">
+            <Upload className="w-4 h-4 text-(--accent)" />
             Restore Database (JSON / ZIP)
             <input
               type="file"
@@ -170,7 +169,7 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
             />
           </label>
         </div>
-      </div>
+      </section>
 
       {/* Export Confirmation Modal */}
       <div
@@ -179,27 +178,27 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
         aria-modal="true"
         aria-label="Export Backup Warning"
         tabIndex={-1}
-        className={`fixed inset-0 z-[100] flex items-center justify-center p-4 transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[100] flex items-end justify-center transition-opacity duration-300 md:items-center md:p-6 ${
           exportModalState.isOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="absolute inset-0 bg-void-950/80 backdrop-blur-sm" onClick={closeExportModal} />
+        <div className="absolute inset-0 bg-black/50" onClick={closeExportModal} />
         
-        <div className={`relative bg-void-900 border border-knight-700/50 rounded-2xl p-6 w-full max-w-md shadow-2xl transition-transform duration-300 transform ${exportModalState.isOpen ? 'scale-100 translate-y-0' : 'scale-95 translate-y-4'}`}>
+        <div className={`relative max-h-[85dvh] w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-t-2xl border border-(--line) bg-(--surface) p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] text-(--text) transition-transform duration-300 md:rounded-2xl md:p-6 ${exportModalState.isOpen ? 'translate-y-0' : 'translate-y-4'}`}>
           <button
             onClick={closeExportModal}
             aria-label="Close dialog"
-            className="absolute top-3 right-3 min-w-10 min-h-10 flex items-center justify-center text-knight-400 hover:text-mist-200 hover:bg-void-800 rounded-lg transition-colors touch-fast active:scale-95"
+            className="absolute right-2 top-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
           >
             <X className="w-5 h-5" />
           </button>
           
           <div className="flex items-center gap-3 mb-4">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${exportModalState.hasPlaintext ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 'bg-blue-500/20 text-blue-400 border-blue-500/30'}`}>
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center ${exportModalState.hasPlaintext ? 'text-amber-700 dark:text-amber-300' : 'text-(--accent)'}`}>
               {exportModalState.hasPlaintext ? <AlertTriangle className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-mist-100">
+              <h2 className="text-lg font-semibold text-(--text)">
                 {!exportModalState.includeKeys
                   ? 'Export Backup (no API keys)'
                   : exportModalState.hasPlaintext ? 'Export Plaintext Keys' : 'Export Encrypted Backup'}
@@ -207,23 +206,23 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
             </div>
           </div>
           
-          <div className="space-y-4 text-sm text-knight-300">
+          <div className="space-y-4 text-[15px] leading-relaxed text-(--text)">
             <div className="space-y-2">
-              <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-mist-100 cursor-pointer">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-medium text-(--text)">
                 <input
                   type="checkbox"
                   checked={exportModalState.includeKeys}
                   onChange={(e) => setExportModalState(prev => ({ ...prev, includeKeys: e.target.checked }))}
-                  className="w-4 h-4 accent-maroon-500"
+                  className="w-4 h-4 accent-(--clay)"
                 />
                 <span>Include API keys in this backup</span>
               </label>
               {exportModalState.includeKeys && isPasskeyOnly ? (
-                <p className="text-xs leading-relaxed text-amber-300">
+                <p className="text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
                   Your keys are locked to a passkey. A device without the same passkey may not be able to open them. Leave keys out and enter them again on the new device, or keep this file only for this device.
                 </p>
               ) : !exportModalState.includeKeys ? (
-                <p className="text-xs leading-relaxed text-knight-300">
+                <p className="text-[13px] leading-relaxed text-(--muted)">
                   API keys and key-protection settings are left out. After restoring, enter your keys again.
                 </p>
               ) : null}
@@ -231,26 +230,26 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
             {exportModalState.includeKeys && (
               exportModalState.hasPlaintext ? (
                 <p>
-                  This backup file will contain <strong className="text-amber-400">unencrypted API keys</strong> because some of your profiles are not encrypted. You should store and share this file with the same care as a password.
+                  This backup file will contain <strong className="text-amber-700 dark:text-amber-300">unencrypted API keys</strong> because some of your profiles are not encrypted. You should store and share this file with the same care as a password.
                 </p>
               ) : (
                 <p>
-                  This backup contains your <strong className="text-blue-400">encrypted API keys</strong> plus the salt and verifier needed to decrypt them offline. If your passphrase is weak, this file should still be treated as sensitive.
+                  This backup contains your <strong className="text-(--accent)">encrypted API keys</strong> plus the salt and verifier needed to decrypt them offline. If your passphrase is weak, this file should still be treated as sensitive.
                 </p>
               )
             )}
           </div>
           
-          <div className="flex gap-3 justify-end pt-6">
+          <div className="flex flex-wrap justify-end gap-2 pt-6">
             <button
               onClick={closeExportModal}
-              className="px-4 py-2 rounded-xl text-sm font-medium text-knight-300 hover:text-mist-200 hover:bg-void-800 transition-colors"
+              className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               onClick={confirmExport}
-              className={`px-5 py-2 rounded-xl text-sm font-medium text-white transition-colors shadow-sm flex items-center gap-2 ${exportModalState.hasPlaintext ? 'bg-amber-600 hover:bg-amber-500' : 'bg-blue-600 hover:bg-blue-500'}`}
+              className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
             >
               Export {exportModalState.format === 'json' ? 'JSON' : 'ZIP'}
             </button>

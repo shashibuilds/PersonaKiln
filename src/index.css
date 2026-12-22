@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* App theme is the .dark class on <html>, so dark: follows it, not the OS. */
+@custom-variant dark (&:where(.dark, .dark *));
 @theme {
   --color-void-950: var(--theme-void-950); --color-void-900: var(--theme-void-900); --color-void-800: var(--theme-void-800); --color-void-700: var(--theme-void-700);
   --color-maroon-950: var(--theme-maroon-950); --color-maroon-900: var(--theme-maroon-900); --color-maroon-800: var(--theme-maroon-800); --color-maroon-700: var(--theme-maroon-700); --color-maroon-600: var(--theme-maroon-600); --color-maroon-500: var(--theme-maroon-500); --color-maroon-400: var(--theme-maroon-400); --color-maroon-300: var(--theme-maroon-300); --color-maroon-text: var(--theme-maroon-text);

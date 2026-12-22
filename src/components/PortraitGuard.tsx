@@ -74,45 +74,45 @@ export const PortraitGuard: React.FC = () => {
 
   return (
     <div 
-      className="fixed inset-0 z-[100] bg-void-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center text-mist-100"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black/50 p-4 text-center"
     >
       <div 
         ref={modalRef as React.RefObject<HTMLDivElement>}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="portrait-guard-title"
-        className="max-w-md w-full bg-void-900 border border-knight-700/60 rounded-3xl p-6 md:p-8 space-y-5 shadow-2xl shadow-maroon-950/50 flex flex-col items-center"
+        className="flex w-full max-w-md flex-col items-center space-y-5 rounded-2xl border border-(--line) bg-(--surface) p-6 text-(--text) shadow-2xl animate-fadeIn"
       >
         {/* Animated Phone Rotate Graphic */}
         <div className="relative w-20 h-20 flex items-center justify-center">
 
-          <div className="w-16 h-16 bg-maroon-950 border border-maroon-700/80 rounded-2xl flex items-center justify-center text-maroon-400 shadow-lg">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-(--line) bg-(--bg) text-(--accent)">
             <Smartphone className="w-8 h-8" />
           </div>
-          <RotateCcw className="w-6 h-6 text-mist-100 absolute -top-1 -right-1" />
+          <RotateCcw className="absolute -right-1 -top-1 h-6 w-6 text-(--muted)" />
         </div>
 
         <div className="space-y-2">
-          <h2 id="portrait-guard-title" className="text-lg font-bold text-mist-100 flex items-center justify-center gap-2">
-            <Lock className="w-4 h-4 text-maroon-400" />
+          <h2 id="portrait-guard-title" className="flex items-center justify-center gap-2 text-lg font-semibold text-(--text)">
+            <Lock className="h-4 w-4 text-(--accent)" />
             Portrait Mode Required
           </h2>
-          <p className="text-xs text-knight-300 leading-relaxed max-w-sm">
-            PersonaKiln studio controls are optimized for portrait orientation. Please rotate your device back to upright portrait mode.
+          <p className="max-w-sm text-[13px] leading-relaxed text-(--muted)">
+            PersonaKiln is designed for portrait on phones. Please rotate your device back to upright portrait mode.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2.5 w-full pt-2">
           <button
             onClick={handleLockClick}
-            className="flex-1 py-2.5 px-4 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-semibold shadow-md transition-all active:scale-95 flex items-center justify-center gap-2"
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Lock to Portrait
           </button>
           <button
             onClick={() => setDismissed(true)}
-            className="py-2.5 px-4 min-h-10 bg-void-800 hover:bg-void-700 text-knight-300 hover:text-mist-100 border border-knight-700/50 rounded-xl text-xs font-medium transition-colors touch-fast active:scale-95 flex items-center justify-center"
+            className="flex min-h-11 items-center justify-center rounded-[10px] border border-(--line) bg-(--surface) px-4 text-sm font-medium text-(--text) touch-fast"
           >
             Use Landscape Anyway
           </button>

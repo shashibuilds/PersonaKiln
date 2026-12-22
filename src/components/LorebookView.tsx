@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
+import { useModalA11y } from '../hooks/useModalA11y';
 import { extractDecorators, resolveMacros } from '../utils/macroParser';
 import { countTokens, countTokensAsync } from '../utils/tokenizer';
 import type { LorebookEntry, Lorebook } from '../schemas/cardSchema';
@@ -30,12 +31,26 @@ import {
   Zap,
   Wand2,
   Database,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { exportStandaloneLorebook, importCardData } from '../io';
 
 function generateLayerId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
 }
+
+const primaryButtonClass =
+  'flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90';
+const secondaryButtonClass =
+  'flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90';
+const iconButtonClass =
+  'flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast active:opacity-70';
+const inputClass =
+  'min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) focus:outline-none';
+const labelClass = 'mb-1 block text-[13px] font-medium text-(--muted)';
+const sectionHeaderClass =
+  'px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)';
 
 export const LorebookView: React.FC = () => {
   const {
@@ -72,9 +87,28 @@ export const LorebookView: React.FC = () => {
     };
   }, [isSavedMenuOpen]);
   const [selectedEntryIndex, setSelectedEntryIndex] = useState<number | null>(0);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [previewUserName, setPreviewUserName] = useState('Traveler');
   const [searchFilter, setSearchFilter] = useState('');
   const [entryExactTokens, setEntryExactTokens] = useState<number | null>(null);
+
+  // The entry editor is a full-screen overlay on phone and a static pane
+  // from md up; only the phone overlay gets modal behaviour (Back, Escape,
+  // focus trap), so gate it on the phone breakpoint.
+  const [isPhone, setIsPhone] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 767px)').matches
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (event: MediaQueryListEvent) => setIsPhone(event.matches);
+    setIsPhone(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   // Multi-Lorebook Composer state
   const [sampleTestText, setSampleTestText] = useState('When the Traveler visited Eldoria and wielded Excalibur...');
@@ -141,6 +175,10 @@ export const LorebookView: React.FC = () => {
     };
   }, [selectedContent, activeProfile]);
 
+  const isPhoneEditorOpen =
+    isPhone && isEditorOpen && mode === 'single' && selectedEntry !== null && selectedEntry !== undefined;
+  const editorOverlayRef = useModalA11y(isPhoneEditorOpen, () => setIsEditorOpen(false));
+
   const updateLorebook = (updater: (prevLb: Lorebook) => Lorebook) => {
     updateActiveCardData((card) => ({
       ...card,
@@ -149,6 +187,18 @@ export const LorebookView: React.FC = () => {
         character_book: updater(card.data.character_book || primaryLorebook),
       },
     }));
+  };
+
+  const updateSelectedEntry = (patch: Partial<LorebookEntry>) => {
+    if (selectedEntryIndex === null || !selectedEntry) return;
+    const updatedEntries = [...entries];
+    updatedEntries[selectedEntryIndex] = { ...selectedEntry, ...patch };
+    updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
+  };
+
+  const handleSelectEntry = (idx: number) => {
+    setSelectedEntryIndex(idx);
+    if (isPhone) setIsEditorOpen(true);
   };
 
   const handleAddEntry = () => {
@@ -167,6 +217,7 @@ export const LorebookView: React.FC = () => {
       entries: [...lb.entries, newEntry],
     }));
     setSelectedEntryIndex(entries.length);
+    if (isPhone) setIsEditorOpen(true);
   };
 
   const handleDeleteEntry = (idx: number) => {
@@ -176,6 +227,7 @@ export const LorebookView: React.FC = () => {
     }));
     if (selectedEntryIndex === idx) {
       setSelectedEntryIndex(null);
+      setIsEditorOpen(false);
     } else if (selectedEntryIndex !== null && selectedEntryIndex > idx) {
       setSelectedEntryIndex(selectedEntryIndex - 1);
     }
@@ -306,58 +358,140 @@ export const LorebookView: React.FC = () => {
 
   if (!activeCard) {
     return (
-      <div className="p-8 text-center text-knight-400">
+      <div className="p-8 text-center text-(--muted)">
         <p className="text-sm">Please select a character card to view or edit its lorebook.</p>
       </div>
     );
   }
 
+  const filteredEntries = entries
+    .map((entry, idx) => ({ entry, idx }))
+    .filter(({ entry }) => {
+      if (!searchFilter) return true;
+      const q = searchFilter.toLowerCase();
+      return (
+        (entry.keys || []).some((k) => String(k).toLowerCase().includes(q)) ||
+        (entry.content || '').toLowerCase().includes(q)
+      );
+    });
+  const entryGroups = [
+    { title: 'Always on', items: filteredEntries.filter(({ entry }) => entry.constant) },
+    { title: 'On keyword', items: filteredEntries.filter(({ entry }) => !entry.constant) },
+  ].filter((group) => group.items.length > 0);
+
+  const renderEntryRow = (entry: LorebookEntry, idx: number) => {
+    const isSelected = selectedEntryIndex === idx;
+    const { decorators, cleanContent } = extractDecorators(entry.content || '');
+    const decoratorSummary = decorators.map((d) => `@${d.name} ${d.args.join(',')}`).join(' · ');
+    const preview = cleanContent.replace(/\s+/g, ' ').trim();
+    const subtitle = [decoratorSummary, preview].filter(Boolean).join(' — ') || 'No content';
+
+    return (
+      <div
+        key={idx}
+        role="button"
+        tabIndex={0}
+        aria-current={isSelected ? 'true' : undefined}
+        onClick={() => handleSelectEntry(idx)}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelectEntry(idx);
+          }
+        }}
+        className={`flex min-h-14 w-full cursor-pointer items-center gap-2 border-b border-(--line) px-4 py-2 text-left touch-fast ${
+          isSelected ? 'md:bg-(--surface)' : ''
+        }`}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-semibold text-(--text)">
+            {(entry.keys || []).join(', ') || 'No trigger keys'}
+          </span>
+          <span className="block truncate text-[13px] text-(--muted)">
+            #{idx + 1} · {subtitle}
+          </span>
+        </span>
+        {entry.enabled !== false ? (
+          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> ON
+          </span>
+        ) : (
+          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-red-700 dark:text-red-400">
+            <XCircle className="h-3.5 w-3.5" aria-hidden="true" /> OFF
+          </span>
+        )}
+        <span className="shrink-0 text-[13px] text-(--muted)">
+          {countTokens(entry.content || '', true, provider)} tok
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDuplicateEntry(idx);
+          }}
+          title="Duplicate Entry"
+          aria-label="Duplicate Entry"
+          className={iconButtonClass}
+        >
+          <Copy className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleDeleteEntry(idx);
+          }}
+          title="Delete Entry"
+          aria-label="Delete Entry"
+          className={`${iconButtonClass} hover:text-red-600 dark:hover:text-red-400`}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+      </div>
+    );
+  };
+
+  const segmentClass = (active: boolean) =>
+    `flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] px-3 text-[13px] font-semibold touch-fast sm:flex-none sm:text-sm ${
+      active ? 'bg-(--clay) text-white' : 'text-(--muted)'
+    }`;
+
+  const subTabClass = (active: boolean) =>
+    `-mb-px flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-sm font-semibold touch-fast ${
+      active ? 'border-(--accent) text-(--accent)' : 'border-transparent text-(--muted)'
+    }`;
+
   return (
-    <div className="subview-container p-4 md:p-6 max-w-6xl mx-auto space-y-6 pb-24 md:pb-6 min-w-0 overflow-x-hidden">
-      {/* Header Bar with Sub-Mode Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-void-900 border border-knight-700/40 p-4 rounded-2xl shadow-sm">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <h2 className="text-base font-semibold text-mist-100 flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-maroon-400" />
+    <div className="subview-container min-w-0 overflow-x-hidden pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-6">
+      {/* Header: lorebook name, entry count, mode segmented control */}
+      <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-5">
+        <div className="min-w-0">
+          <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-(--text)">
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 shrink-0 self-center text-(--accent)" aria-hidden="true" />
               {primaryLorebook.name || 'Character Lorebook'}
-            </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-void-800 text-knight-300 border border-knight-700">
-              {entries.length} entry(ies)
             </span>
-          </div>
-          <p className="text-xs text-knight-400">
+            <span className="text-[13px] font-normal text-(--muted)">{entries.length} entry(ies)</span>
+          </h2>
+          <p className="mt-0.5 text-[13px] text-(--muted)">
             {mode === 'single'
               ? 'Edit single character lorebook entries, trigger keys, and depth decorators'
               : 'Multi-Lorebook Stack Composer & Real-time Conflict Resolution Engine'}
           </p>
         </div>
 
-        {/* Mode Selector Pill */}
-        <div className="flex items-center gap-1.5 p-1 bg-void-950 rounded-xl border border-knight-800">
-          <button
-            onClick={() => setMode('single')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              mode === 'single'
-                ? 'bg-maroon-600 text-white shadow-sm'
-                : 'text-knight-400 hover:text-mist-200'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5" />
+        <div className="flex w-full gap-1 rounded-[10px] border border-(--line) bg-(--surface) p-1 sm:w-auto">
+          <button type="button" onClick={() => setMode('single')} aria-pressed={mode === 'single'} className={segmentClass(mode === 'single')}>
+            <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
             Single Book Editor
           </button>
-          <button
-            onClick={() => setMode('composer')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
-              mode === 'composer'
-                ? 'bg-maroon-600 text-white shadow-sm'
-                : 'text-knight-400 hover:text-mist-200'
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5 text-amber-400" />
+          <button type="button" onClick={() => setMode('composer')} aria-pressed={mode === 'composer'} className={segmentClass(mode === 'composer')}>
+            <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
             Multi-Lorebook Composer
             {conflictAnalysis.collisions.length > 0 && (
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -365,155 +499,113 @@ export const LorebookView: React.FC = () => {
 
       {mode === 'single' ? (
         /* SINGLE LOREBOOK EDITOR MODE */
-        <div className="space-y-6">
+        <>
           {/* Action Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-void-900 border border-knight-700/40 p-3 rounded-xl">
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium cursor-pointer">
-                <Upload className="w-3.5 h-3.5 text-maroon-400" />
-                Import JSON
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={(e) => e.target.files?.[0] && handleImportLorebook(e.target.files[0])}
-                  className="hidden"
-                />
-              </label>
+          <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+            <label className={`${secondaryButtonClass} cursor-pointer`}>
+              <Upload className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+              Import JSON
+              <input
+                type="file"
+                accept=".json"
+                onChange={(e) => e.target.files?.[0] && handleImportLorebook(e.target.files[0])}
+                className="hidden"
+              />
+            </label>
 
-              <button
-                onClick={handleExportLorebook}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium"
-              >
-                <Download className="w-3.5 h-3.5 text-maroon-400" />
-                Export Lorebook
-              </button>
-            </div>
+            <button type="button" onClick={handleExportLorebook} className={secondaryButtonClass}>
+              <Download className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+              Export Lorebook
+            </button>
 
-            <button
-              onClick={handleAddEntry}
-              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-semibold shadow-md"
-            >
-              <Plus className="w-4 h-4" />
+            <button type="button" onClick={handleAddEntry} className={`${primaryButtonClass} ml-auto`}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Add Lorebook Entry
             </button>
           </div>
 
-          {/* Master-Detail Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 min-w-0">
-            {/* Sidebar List */}
-            <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 space-y-3 shadow-sm">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-knight-500 absolute left-3 top-2.5" />
+          {/* Forge-style split: entry list column + editor pane.
+              On phone the editor becomes a full-screen overlay. */}
+          <div className="grid min-w-0 border-t border-(--line) md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+            {/* Entry list column */}
+            <div className="min-w-0 md:border-r md:border-(--line)">
+              <div className="relative px-4 py-3">
+                <Search
+                  className="pointer-events-none absolute left-7 top-1/2 h-4 w-4 -translate-y-1/2 text-(--muted)"
+                  aria-hidden="true"
+                />
                 <input
                   type="text"
                   placeholder="Filter entries..."
+                  aria-label="Filter entries"
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs focus:outline-none focus:ring-1 focus:ring-maroon-400"
+                  className={`${inputClass} pl-10`}
                 />
               </div>
 
-              <div className="space-y-1.5 max-h-[500px] overflow-y-auto pr-1">
-                {entries.length === 0 ? (
-                  <p className="text-xs text-knight-500 p-4 text-center">No lorebook entries yet.</p>
-                ) : (
-                  entries
-                    .map((entry, idx) => ({ entry, idx }))
-                    .filter(({ entry }) => {
-                      if (!searchFilter) return true;
-                      const q = searchFilter.toLowerCase();
-                      return (
-                        (entry.keys || []).some((k) => String(k).toLowerCase().includes(q)) ||
-                        (entry.content || '').toLowerCase().includes(q)
-                      );
-                    })
-                    .map(({ entry, idx }) => {
-                      const isSelected = selectedEntryIndex === idx;
-                      const decorators = extractDecorators(entry.content || '').decorators;
-
-                      return (
-                        <div
-                          key={idx}
-                          onClick={() => setSelectedEntryIndex(idx)}
-                          className={`p-3 rounded-xl border text-xs cursor-pointer transition-all ${
-                            isSelected
-                              ? 'bg-maroon-950/40 border-maroon-600/80 text-mist-100'
-                              : 'bg-void-950/60 border-knight-800 hover:border-knight-700 text-knight-300'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-mono font-bold text-maroon-400">#{idx + 1}</span>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDuplicateEntry(idx);
-                                }}
-                                title="Duplicate Entry"
-                                aria-label="Duplicate Entry"
-                                className="p-2 min-w-8 min-h-8 flex items-center justify-center text-knight-400 hover:text-mist-100 rounded touch-fast active:scale-95"
-                              >
-                                <Copy className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteEntry(idx);
-                                }}
-                                title="Delete Entry"
-                                aria-label="Delete Entry"
-                                className="p-2 min-w-8 min-h-8 flex items-center justify-center text-knight-400 hover:text-red-400 rounded touch-fast active:scale-95"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="font-semibold text-mist-100 truncate mb-1">
-                            {(entry.keys || []).join(', ') || 'No trigger keys'}
-                          </div>
-
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {entry.enabled !== false ? (
-                              <span className="px-1.5 py-0.5 bg-emerald-950/80 text-emerald-400 border border-emerald-800/80 text-[10px] rounded font-mono flex items-center gap-1">
-                                <CheckCircle2 className="w-2.5 h-2.5" /> ON
-                              </span>
-                            ) : (
-                              <span className="px-1.5 py-0.5 bg-red-950/80 text-red-300 border border-red-800/80 text-[10px] rounded font-mono flex items-center gap-1">
-                                <XCircle className="w-2.5 h-2.5" /> OFF
-                              </span>
-                            )}
-
-                            {decorators.map((d, dIdx) => (
-                              <span
-                                key={dIdx}
-                                className="px-1.5 py-0.5 bg-maroon-950/80 text-maroon-300 border border-maroon-800/80 text-[10px] rounded font-mono"
-                              >
-                                @{d.name} {d.args.join(',')}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })
-                )}
-              </div>
+              {entries.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-(--muted)">No lorebook entries yet.</p>
+              ) : filteredEntries.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-(--muted)">No entries match your search.</p>
+              ) : (
+                entryGroups.map((group) => (
+                  <div key={group.title}>
+                    <h3 className={sectionHeaderClass}>{group.title}</h3>
+                    <div>{group.items.map(({ entry, idx }) => renderEntryRow(entry, idx))}</div>
+                  </div>
+                ))
+              )}
             </div>
 
-            {/* Selected Entry Editor Column */}
+            {/* Selected entry editor: overlay on phone, pane from md up */}
             {selectedEntry && selectedEntryIndex !== null ? (
-              <div className="md:col-span-2 bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm min-w-0">
-                <h3 className="text-sm font-semibold text-mist-100 border-b border-knight-700/40 pb-2 flex items-center justify-between">
-                  <span>Editing Entry #{selectedEntryIndex + 1}</span>
-                  <span className="text-xs text-knight-400 font-mono">
-                    {entryExactTokens !== null ? entryExactTokens : countTokens(selectedEntry.content, true, provider)} tokens
-                  </span>
-                </h3>
+              <section
+                ref={editorOverlayRef}
+                tabIndex={-1}
+                {...(isPhoneEditorOpen
+                  ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Lorebook entry editor' }
+                  : {})}
+                className={`min-w-0 flex-col bg-(--bg) outline-none ${
+                  isEditorOpen
+                    ? 'fixed inset-0 z-50 flex pb-[env(safe-area-inset-bottom,0px)]'
+                    : 'hidden'
+                } md:static md:z-auto md:flex md:pb-0`}
+              >
+                <div className="flex min-h-[52px] shrink-0 items-center gap-1 border-b border-(--line) px-2 pt-[env(safe-area-inset-top,0px)] md:px-4 md:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditorOpen(false)}
+                    aria-label="Back to entries"
+                    className={`${iconButtonClass} md:hidden`}
+                  >
+                    <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+                  </button>
+                  <div className="min-w-0 flex-1 px-1 md:px-0">
+                    <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">
+                      {(selectedEntry.keys || []).join(', ') || 'No trigger keys'}
+                    </p>
+                    <p className="truncate text-xs leading-tight text-(--muted)">
+                      Editing Entry #{selectedEntryIndex + 1} ·{' '}
+                      {entryExactTokens !== null
+                        ? entryExactTokens
+                        : countTokens(selectedEntry.content, true, provider)}{' '}
+                      tokens
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditorOpen(false)}
+                    className="min-h-11 shrink-0 rounded-[10px] px-3 text-[15px] font-semibold text-(--accent) touch-fast md:hidden"
+                  >
+                    Done
+                  </button>
+                </div>
 
-                {/* Keys & Secondary Keys */}
-                <div className="space-y-3">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 md:overflow-visible">
+                  {/* Trigger keys */}
                   <div>
-                    <label className="block text-xs font-medium text-knight-400 mb-1">Trigger Keys (comma-separated)</label>
+                    <label className={labelClass}>Trigger Keys (comma-separated)</label>
                     <input
                       type="text"
                       value={(selectedEntry.keys || []).join(', ')}
@@ -522,359 +614,349 @@ export const LorebookView: React.FC = () => {
                           .split(',')
                           .map((k) => k.trim())
                           .filter(Boolean);
-                        const updatedEntries = [...entries];
-                        updatedEntries[selectedEntryIndex] = { ...selectedEntry, keys: keysArr };
-                        updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
+                        updateSelectedEntry({ keys: keysArr });
                       }}
-                      className="w-full px-3.5 py-2 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-1 focus:ring-maroon-400"
+                      className={inputClass}
                     />
                   </div>
 
                   {/* Toggles */}
-                  <div className="flex flex-wrap gap-4 pt-1">
-                    <label className="flex items-center gap-2 text-xs text-knight-300 cursor-pointer select-none">
+                  <div className="border-t border-(--line)">
+                    <label className="flex min-h-11 cursor-pointer select-none items-center gap-3 border-b border-(--line) text-sm text-(--text)">
                       <input
                         type="checkbox"
                         checked={selectedEntry.enabled}
-                        onChange={(e) => {
-                          const updatedEntries = [...entries];
-                          updatedEntries[selectedEntryIndex] = {
-                            ...selectedEntry,
-                            enabled: e.target.checked,
-                          };
-                          updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
-                        }}
-                        className="rounded text-maroon-500"
+                        onChange={(e) => updateSelectedEntry({ enabled: e.target.checked })}
+                        className="h-5 w-5 shrink-0"
                       />
                       Enabled
                     </label>
-
-                    <label className="flex items-center gap-2 text-xs text-knight-300 cursor-pointer select-none">
+                    <label className="flex min-h-11 cursor-pointer select-none items-center gap-3 border-b border-(--line) text-sm text-(--text)">
                       <input
                         type="checkbox"
                         checked={selectedEntry.constant || false}
-                        onChange={(e) => {
-                          const updatedEntries = [...entries];
-                          updatedEntries[selectedEntryIndex] = {
-                            ...selectedEntry,
-                            constant: e.target.checked,
-                          };
-                          updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
-                        }}
-                        className="rounded text-maroon-500"
+                        onChange={(e) => updateSelectedEntry({ constant: e.target.checked })}
+                        className="h-5 w-5 shrink-0"
                       />
                       Constant Always Active
                     </label>
-
-                    <label className="flex items-center gap-2 text-xs text-knight-300 cursor-pointer select-none">
+                    <label className="flex min-h-11 cursor-pointer select-none items-center gap-3 border-b border-(--line) text-sm text-(--text)">
                       <input
                         type="checkbox"
                         checked={selectedEntry.use_regex || false}
-                        onChange={(e) => {
-                          const updatedEntries = [...entries];
-                          updatedEntries[selectedEntryIndex] = {
-                            ...selectedEntry,
-                            use_regex: e.target.checked,
-                          };
-                          updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
-                        }}
-                        className="rounded text-maroon-500"
+                        onChange={(e) => updateSelectedEntry({ use_regex: e.target.checked })}
+                        className="h-5 w-5 shrink-0"
                       />
                       Use Regex Matching
                     </label>
                   </div>
-                </div>
 
-                {/* Entry Content */}
-                <div>
-                  <label className="block text-xs font-medium text-knight-400 mb-1">
-                    Content (Includes @@decorators)
-                  </label>
-                  <textarea
-                    rows={6}
-                    value={selectedEntry.content || ''}
-                    onChange={(e) => {
-                      const updatedEntries = [...entries];
-                      updatedEntries[selectedEntryIndex] = { ...selectedEntry, content: e.target.value };
-                      updateLorebook((lb) => ({ ...lb, entries: updatedEntries }));
-                    }}
-                    placeholder="@@depth 4&#10;Entry content text..."
-                    className="w-full px-3.5 py-2.5 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-maroon-400 resize-y"
-                  />
-                </div>
-
-                {/* Macro Preview */}
-                <div className="p-3.5 bg-void-950/60 border border-knight-700/40 rounded-xl space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-knight-300 flex items-center gap-1.5">
-                      <Eye className="w-3.5 h-3.5 text-maroon-400" />
-                      Resolved Macro Preview
-                    </span>
-                    <input
-                      type="text"
-                      value={previewUserName}
-                      onChange={(e) => setPreviewUserName(e.target.value)}
-                      placeholder="User Name"
-                      className="px-2 py-0.5 bg-void-800 border border-knight-700 text-mist-100 text-xs rounded"
+                  {/* Entry content */}
+                  <div>
+                    <label className={labelClass}>Content (Includes @@decorators)</label>
+                    <textarea
+                      rows={6}
+                      value={selectedEntry.content || ''}
+                      onChange={(e) => updateSelectedEntry({ content: e.target.value })}
+                      placeholder={'@@depth 4\nEntry content text...'}
+                      className={`${inputClass} resize-y py-2.5 font-mono`}
                     />
                   </div>
 
-                  <p className="text-xs text-knight-300 font-mono whitespace-pre-wrap">
-                    {resolveMacros(extractDecorators(selectedEntry.content).cleanContent, {
-                      charName: activeCard.data.nickname || activeCard.data.name,
-                      userName: previewUserName,
-                    })}
-                  </p>
+                  {/* Macro preview */}
+                  <div className="space-y-2 rounded-[10px] border border-(--line) bg-(--surface) p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-(--text)">
+                        <Eye className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+                        Resolved Macro Preview
+                      </span>
+                      <input
+                        type="text"
+                        value={previewUserName}
+                        onChange={(e) => setPreviewUserName(e.target.value)}
+                        placeholder="User Name"
+                        aria-label="Preview user name"
+                        className="min-h-11 w-36 rounded-[10px] border border-(--line) bg-(--bg) px-3 text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
+                      />
+                    </div>
+
+                    <p className="whitespace-pre-wrap break-words font-mono text-sm text-(--text)">
+                      {resolveMacros(extractDecorators(selectedEntry.content).cleanContent, {
+                        charName: activeCard.data.nickname || activeCard.data.name,
+                        userName: previewUserName,
+                      })}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </section>
             ) : (
-              <div className="md:col-span-2 p-8 text-center bg-void-900 border border-knight-700/40 rounded-2xl text-knight-500">
+              <div className="hidden px-4 py-8 text-center text-sm text-(--muted) md:block">
                 Select or create a lorebook entry to edit.
               </div>
             )}
           </div>
-        </div>
+        </>
       ) : (
         /* MULTI-LOREBOOK COMPOSER & CONFLICT MATRIX MODE */
-        <div className="space-y-6">
-          {/* Layer Stack Manager Header */}
-          <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-knight-700/40 pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-mist-100 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-amber-400" />
-                  Active Layered Lorebook Stack ({layers.length} Layers)
-                </h3>
-                <p className="text-xs text-knight-400">
-                  Compose character lore, world settings, and faction codices simultaneously
-                </p>
-              </div>
+        <>
+          <h3 className={`${sectionHeaderClass} flex items-center gap-2`}>
+            <Layers className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+            Active Layered Lorebook Stack ({layers.length} Layers)
+          </h3>
+          <p className="px-4 text-[13px] text-(--muted)">
+            Compose character lore, world settings, and faction codices simultaneously
+          </p>
 
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium cursor-pointer">
-                  <Upload className="w-3.5 h-3.5 text-amber-400" />
-                  + Import Layer
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={(e) => e.target.files?.[0] && handleAddImportedLayer(e.target.files[0])}
-                    className="hidden"
-                  />
-                </label>
+          <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+            <label className={`${secondaryButtonClass} cursor-pointer`}>
+              <Upload className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+              + Import Layer
+              <input
+                type="file"
+                accept=".json"
+                onChange={(e) => e.target.files?.[0] && handleAddImportedLayer(e.target.files[0])}
+                className="hidden"
+              />
+            </label>
 
-                {dbLorebooks.length > 0 && (
-                  <div className="relative group" ref={savedMenuRef}>
-                    <button
-                      onClick={() => setIsSavedMenuOpen((open) => !open)}
-                      aria-expanded={isSavedMenuOpen}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium"
-                    >
-                      <Database className="w-3.5 h-3.5 text-cyan-400" />
-                      + Saved Lorebook
-                    </button>
-                    {isSavedMenuOpen && (
-                      <div className="absolute right-0 top-full mt-1 bg-void-900 border border-knight-700 rounded-xl shadow-xl p-2 z-20 min-w-[200px] space-y-1">
-                        {dbLorebooks.map((lb) => (
-                          <button
-                            key={lb.id}
-                            onClick={() => {
-                              handleAddDbLayer(lb);
-                              setIsSavedMenuOpen(false);
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 text-xs text-knight-300 hover:text-mist-100 hover:bg-void-800 rounded-lg truncate"
-                          >
-                            {lb.name} ({lb.lorebook.entries.length} entries)
-                          </button>
-                        ))}
-                      </div>
-                    )}
+            {dbLorebooks.length > 0 && (
+              <div className="relative" ref={savedMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSavedMenuOpen((open) => !open)}
+                  aria-expanded={isSavedMenuOpen}
+                  className={secondaryButtonClass}
+                >
+                  <Database className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+                  + Saved Lorebook
+                </button>
+                {isSavedMenuOpen && (
+                  <div className="absolute right-0 top-full z-20 mt-1 min-w-[220px] rounded-[10px] border border-(--line) bg-(--surface) p-1 shadow-lg">
+                    {dbLorebooks.map((lb) => (
+                      <button
+                        key={lb.id}
+                        type="button"
+                        onClick={() => {
+                          handleAddDbLayer(lb);
+                          setIsSavedMenuOpen(false);
+                        }}
+                        className="flex min-h-11 w-full items-center rounded-[8px] px-3 text-left text-sm text-(--text) touch-fast hover:bg-(--bg)"
+                      >
+                        <span className="truncate">
+                          {lb.name} ({lb.lorebook.entries.length} entries)
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 )}
-
-                <button
-                  onClick={handleMergeStackToCard}
-                  className="flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-amber-600 to-amber-800 hover:from-amber-500 hover:to-amber-700 text-white rounded-xl text-xs font-semibold shadow-sm"
-                >
-                  <Wand2 className="w-3.5 h-3.5" />
-                  Merge Stack to Card
-                </button>
               </div>
-            </div>
+            )}
 
-            {/* Layer Item Cards */}
-            <div className="space-y-2">
-              {layers.map((layer, idx) => (
-                <div
-                  key={layer.id}
-                  className={`p-3.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 transition-all ${
-                    layer.enabled
-                      ? 'bg-void-950/80 border-knight-700'
-                      : 'bg-void-950/30 border-knight-800/60 opacity-50'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={layer.enabled}
-                      onChange={(e) => {
-                        const copy = [...layers];
-                        copy[idx] = { ...layer, enabled: e.target.checked };
-                        setLayers(copy);
-                      }}
-                      className="rounded text-amber-500"
-                    />
+            <button type="button" onClick={handleMergeStackToCard} className={`${primaryButtonClass} ml-auto`}>
+              <Wand2 className="h-4 w-4" aria-hidden="true" />
+              Merge Stack to Card
+            </button>
+          </div>
 
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-mist-100">{layer.name}</span>
-                        {layer.isPrimaryCardBook ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-maroon-950 text-maroon-300 border border-maroon-800">
-                            Primary Card Book
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-amber-950 text-amber-300 border border-amber-800 capitalize">
-                            {layer.source || 'Secondary Layer'}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-knight-400">
-                        {layer.lorebook?.entries?.length || 0} entry(ies) • Budget: {layer.lorebook?.token_budget || 1000} tokens
+          {/* Layer rows */}
+          <div className="border-t border-(--line)">
+            {layers.map((layer, idx) => (
+              <div
+                key={layer.id}
+                className={`flex min-h-14 w-full items-center gap-3 border-b border-(--line) px-4 py-2 text-left ${
+                  layer.enabled ? '' : 'opacity-50'
+                }`}
+              >
+                <input
+                  type="checkbox"
+                  checked={layer.enabled}
+                  aria-label={`Enable layer ${layer.name}`}
+                  onChange={(e) => {
+                    const copy = [...layers];
+                    copy[idx] = { ...layer, enabled: e.target.checked };
+                    setLayers(copy);
+                  }}
+                  className="h-5 w-5 shrink-0"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="truncate text-[15px] font-semibold text-(--text)">{layer.name}</span>
+                    {layer.isPrimaryCardBook ? (
+                      <span className="text-xs font-medium text-(--accent)">Primary Card Book</span>
+                    ) : (
+                      <span className="text-xs font-medium capitalize text-(--muted)">
+                        {layer.source || 'Secondary Layer'}
                       </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => handleMoveLayer(idx, 'up')}
-                      disabled={idx === 0}
-                      aria-label="Move layer up"
-                      className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-400 hover:text-mist-100 disabled:opacity-30 rounded-lg touch-fast active:scale-95"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleMoveLayer(idx, 'down')}
-                      disabled={idx === layers.length - 1}
-                      aria-label="Move layer down"
-                      className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-400 hover:text-mist-100 disabled:opacity-30 rounded-lg touch-fast active:scale-95"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                    {!layer.isPrimaryCardBook && (
-                      <button
-                        onClick={() => handleDeleteLayer(layer.id)}
-                        aria-label="Delete layer"
-                        className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-400 hover:text-red-400 rounded-lg touch-fast active:scale-95"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
                     )}
-                  </div>
-                </div>
-              ))}
+                  </span>
+                  <span className="block truncate text-[13px] text-(--muted)">
+                    {layer.lorebook?.entries?.length || 0} entry(ies) • Budget:{' '}
+                    {layer.lorebook?.token_budget || 1000} tokens
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleMoveLayer(idx, 'up')}
+                  disabled={idx === 0}
+                  aria-label="Move layer up"
+                  className={`${iconButtonClass} disabled:opacity-30`}
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleMoveLayer(idx, 'down')}
+                  disabled={idx === layers.length - 1}
+                  aria-label="Move layer down"
+                  className={`${iconButtonClass} disabled:opacity-30`}
+                >
+                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {!layer.isPrimaryCardBook && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteLayer(layer.id)}
+                    aria-label="Delete layer"
+                    className={`${iconButtonClass} hover:text-red-600 dark:hover:text-red-400`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Conflict stats */}
+          <div className="grid grid-cols-2 gap-4 px-4 py-4 sm:grid-cols-4">
+            <div>
+              <span className="block text-2xl font-bold text-(--text)">{conflictAnalysis.totalEntriesCount}</span>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                Total Stack Entries
+              </span>
+            </div>
+            <div>
+              <span
+                className={`block text-2xl font-bold ${
+                  conflictAnalysis.collisions.length > 0
+                    ? 'text-amber-700 dark:text-amber-300'
+                    : 'text-(--text)'
+                }`}
+              >
+                {conflictAnalysis.collisions.length}
+              </span>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                Key Collisions
+              </span>
+            </div>
+            <div>
+              <span
+                className={`block text-2xl font-bold ${
+                  conflictAnalysis.shadowedEntries.length > 0
+                    ? 'text-red-700 dark:text-red-300'
+                    : 'text-(--text)'
+                }`}
+              >
+                {conflictAnalysis.shadowedEntries.length}
+              </span>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                Shadowed / Dropped
+              </span>
+            </div>
+            <div>
+              <span className="block text-2xl font-bold text-(--text)">{conflictAnalysis.totalTokensCount}</span>
+              <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                Stack Tokens
+              </span>
             </div>
           </div>
 
-          {/* Conflict Analysis & Simulation Dashboard */}
-          <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-            {/* Conflict Stats Header Bar */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 bg-void-950/80 border border-knight-800 rounded-xl">
-                <span className="text-[10px] font-mono uppercase text-knight-400 block">Total Stack Entries</span>
-                <span className="text-xl font-black text-mist-100">{conflictAnalysis.totalEntriesCount}</span>
-              </div>
-              <div className="p-3 bg-void-950/80 border border-amber-900/50 rounded-xl">
-                <span className="text-[10px] font-mono uppercase text-amber-400 block">Key Collisions</span>
-                <span className="text-xl font-black text-amber-300">{conflictAnalysis.collisions.length}</span>
-              </div>
-              <div className="p-3 bg-void-950/80 border border-red-900/50 rounded-xl">
-                <span className="text-[10px] font-mono uppercase text-red-400 block">Shadowed / Dropped</span>
-                <span className="text-xl font-black text-red-300">{conflictAnalysis.shadowedEntries.length}</span>
-              </div>
-              <div className="p-3 bg-void-950/80 border border-emerald-900/50 rounded-xl">
-                <span className="text-[10px] font-mono uppercase text-emerald-400 block">Stack Tokens</span>
-                <span className="text-xl font-black text-emerald-300">{conflictAnalysis.totalTokensCount}</span>
-              </div>
-            </div>
+          {/* Sub-tab navigation */}
+          <div className="flex gap-4 overflow-x-auto border-b border-(--line) px-4">
+            <button
+              type="button"
+              onClick={() => setComposerSubTab('collisions')}
+              aria-pressed={composerSubTab === 'collisions'}
+              className={subTabClass(composerSubTab === 'collisions')}
+            >
+              <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+              Keyword Collisions ({conflictAnalysis.collisions.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerSubTab('shadowed')}
+              aria-pressed={composerSubTab === 'shadowed'}
+              className={subTabClass(composerSubTab === 'shadowed')}
+            >
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              Unreachable / Shadowed ({conflictAnalysis.shadowedEntries.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerSubTab('simulation')}
+              aria-pressed={composerSubTab === 'simulation'}
+              className={subTabClass(composerSubTab === 'simulation')}
+            >
+              <Zap className="h-4 w-4" aria-hidden="true" />
+              Live Stack Simulator
+            </button>
+          </div>
 
-            {/* Sub-Tab Navigation */}
-            <div className="flex border-b border-knight-700/40 gap-4 overflow-x-auto custom-scrollbar pb-1">
-              <button
-                onClick={() => setComposerSubTab('collisions')}
-                className={`pb-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-                  composerSubTab === 'collisions'
-                    ? 'border-amber-400 text-amber-400'
-                    : 'border-transparent text-knight-400 hover:text-mist-200'
-                }`}
-              >
-                <ShieldAlert className="w-3.5 h-3.5" />
-                Keyword Collisions ({conflictAnalysis.collisions.length})
-              </button>
-              <button
-                onClick={() => setComposerSubTab('shadowed')}
-                className={`pb-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-                  composerSubTab === 'shadowed'
-                    ? 'border-red-400 text-red-400'
-                    : 'border-transparent text-knight-400 hover:text-mist-200'
-                }`}
-              >
-                <AlertTriangle className="w-3.5 h-3.5" />
-                Unreachable / Shadowed ({conflictAnalysis.shadowedEntries.length})
-              </button>
-              <button
-                onClick={() => setComposerSubTab('simulation')}
-                className={`pb-2.5 text-xs font-semibold flex items-center gap-2 border-b-2 transition-all ${
-                  composerSubTab === 'simulation'
-                    ? 'border-cyan-400 text-cyan-400'
-                    : 'border-transparent text-knight-400 hover:text-mist-200'
-                }`}
-              >
-                <Zap className="w-3.5 h-3.5" />
-                Live Stack Simulator
-              </button>
-            </div>
-
+          <div className="px-4 py-4">
             {/* Sub-Tab 1: Collisions */}
             {composerSubTab === 'collisions' && (
               <div className="space-y-3">
                 {conflictAnalysis.collisions.length === 0 ? (
-                  <div className="p-8 text-center text-knight-400 space-y-1">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto opacity-80" />
-                    <p className="text-xs font-semibold text-mist-100">No Keyword Collisions Detected!</p>
-                    <p className="text-[11px]">All active lorebook layers listen on unique trigger key domains.</p>
+                  <div className="space-y-1 py-8 text-center">
+                    <CheckCircle2
+                      className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <p className="text-sm font-semibold text-(--text)">No Keyword Collisions Detected!</p>
+                    <p className="text-[13px] text-(--muted)">
+                      All active lorebook layers listen on unique trigger key domains.
+                    </p>
                   </div>
                 ) : (
                   conflictAnalysis.collisions.map((col, idx) => (
-                    <div key={idx} className="p-4 bg-void-950/80 border border-amber-900/50 rounded-xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-amber-300 font-mono">
+                    <div
+                      key={idx}
+                      className="space-y-2 rounded-[10px] border border-amber-300 bg-(--surface) p-3 dark:border-amber-800"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="text-sm font-semibold text-amber-800 dark:text-amber-300">
                           Trigger Key Collision: "{col.key}"
                         </span>
-                        <span className="text-[10px] text-knight-400 font-mono">
+                        <span className="text-[13px] text-(--muted)">
                           Matches {col.entries.length} entries across stack
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         {col.entries.map((entryMatch, eIdx) => (
                           <div
                             key={eIdx}
-                            className={`p-2.5 rounded-lg border text-xs ${
+                            className={`rounded-[10px] border p-3 ${
                               eIdx === 0
-                                ? 'bg-amber-950/30 border-amber-800/80 text-amber-200'
-                                : 'bg-void-900 border-knight-800 text-knight-300 opacity-80'
+                                ? 'border-emerald-300 dark:border-emerald-800'
+                                : 'border-(--line) opacity-80'
                             }`}
                           >
-                            <div className="flex items-center justify-between text-[10px] font-mono mb-1">
-                              <span className="font-bold text-mist-100">{entryMatch.layerName}</span>
+                            <div className="mb-1 flex items-center justify-between gap-2">
+                              <span className="truncate text-sm font-semibold text-(--text)">
+                                {entryMatch.layerName}
+                              </span>
                               {eIdx === 0 ? (
-                                <span className="text-emerald-400 font-bold">Takes Precedence</span>
+                                <span className="shrink-0 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                                  Takes Precedence
+                                </span>
                               ) : (
-                                <span className="text-knight-400">Lower Weight</span>
+                                <span className="shrink-0 text-xs text-(--muted)">Lower Weight</span>
                               )}
                             </div>
-                            <p className="text-[11px] truncate">{(entryMatch.entry.content || '').slice(0, 80)}...</p>
-                            <div className="text-[10px] text-knight-400 mt-1">
+                            <p className="truncate text-[13px] text-(--muted)">
+                              {(entryMatch.entry.content || '').slice(0, 80)}...
+                            </p>
+                            <div className="mt-1 text-xs text-(--muted)">
                               Weight: {entryMatch.weight} • Depth: {entryMatch.depth}
                             </div>
                           </div>
@@ -890,26 +972,35 @@ export const LorebookView: React.FC = () => {
             {composerSubTab === 'shadowed' && (
               <div className="space-y-3">
                 {conflictAnalysis.shadowedEntries.length === 0 ? (
-                  <div className="p-8 text-center text-knight-400 space-y-1">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto opacity-80" />
-                    <p className="text-xs font-semibold text-mist-100">Zero Shadowed Entries!</p>
-                    <p className="text-[11px]">All entries across all active layers are reachable within token budget.</p>
+                  <div className="space-y-1 py-8 text-center">
+                    <CheckCircle2
+                      className="mx-auto h-8 w-8 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <p className="text-sm font-semibold text-(--text)">Zero Shadowed Entries!</p>
+                    <p className="text-[13px] text-(--muted)">
+                      All entries across all active layers are reachable within token budget.
+                    </p>
                   </div>
                 ) : (
                   conflictAnalysis.shadowedEntries.map((sh, idx) => (
-                    <div key={idx} className="p-3.5 bg-void-950/80 border border-red-900/50 rounded-xl space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-red-300 flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5" />
+                    <div
+                      key={idx}
+                      className="space-y-1 rounded-[10px] border border-red-300 bg-(--surface) p-3 dark:border-red-800"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-sm font-semibold text-red-700 dark:text-red-300">
+                          <AlertTriangle className="h-4 w-4" aria-hidden="true" />
                           Unreachable Entry in '{sh.layerName}'
                         </span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-red-950 text-red-300 border border-red-800 capitalize">
+                        <span className="text-xs font-medium capitalize text-red-700 dark:text-red-300">
                           Reason: {sh.reason.replace('_', ' ')}
                         </span>
                       </div>
-                      <p className="text-xs text-knight-300 leading-relaxed">{sh.details}</p>
-                      <div className="text-[10px] font-mono text-knight-400 bg-void-900 p-1.5 rounded truncate">
-                        Keys: {(sh.entry.keys || []).join(', ') || 'None'} • Content: "{(sh.entry.content || '').slice(0, 80)}"
+                      <p className="text-sm leading-relaxed text-(--text)">{sh.details}</p>
+                      <div className="truncate rounded-[8px] bg-(--bg) p-2 font-mono text-xs text-(--muted)">
+                        Keys: {(sh.entry.keys || []).join(', ') || 'None'} • Content: "
+                        {(sh.entry.content || '').slice(0, 80)}"
                       </div>
                     </div>
                   ))
@@ -921,32 +1012,30 @@ export const LorebookView: React.FC = () => {
             {composerSubTab === 'simulation' && (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-knight-400 mb-1">
-                    Sample Chat / Trigger Test Input
-                  </label>
+                  <label className={labelClass}>Sample Chat / Trigger Test Input</label>
                   <textarea
                     rows={3}
                     value={sampleTestText}
                     onChange={(e) => setSampleTestText(e.target.value)}
                     placeholder="Type or paste sample roleplay chat text..."
-                    className="w-full px-3.5 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-1 focus:ring-cyan-400"
+                    className={`${inputClass} resize-y py-2.5 font-mono`}
                   />
                 </div>
 
-                <div className="p-3 bg-void-950/80 border border-knight-800 rounded-xl space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-mist-100 flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                <div className="space-y-2 rounded-[10px] border border-(--line) bg-(--surface) p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold text-(--text)">
+                      <Zap className="h-4 w-4 text-(--accent)" aria-hidden="true" />
                       Composite Layer Fire Results
                     </span>
-                    <span className="text-knight-400 font-mono text-[11px]">
+                    <span className="text-[13px] text-(--muted)">
                       {conflictAnalysis.activeEntriesCount} / {conflictAnalysis.totalEntriesCount} active entries fire
                     </span>
                   </div>
 
-                  <div className="w-full bg-void-800 h-2 rounded-full overflow-hidden">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-(--line)">
                     <div
-                      className="bg-gradient-to-r from-cyan-500 to-emerald-500 h-full transition-all"
+                      className="h-full bg-(--clay) transition-all"
                       style={{
                         width: `${Math.min(
                           100,
@@ -955,14 +1044,14 @@ export const LorebookView: React.FC = () => {
                       }}
                     />
                   </div>
-                  <div className="text-[10px] text-knight-400 text-right font-mono">
+                  <div className="text-right text-xs text-(--muted)">
                     {conflictAnalysis.totalTokensCount} / {primaryLorebook.token_budget || 1000} token budget
                   </div>
                 </div>
               </div>
             )}
           </div>
-        </div>
+        </>
       )}
     </div>
   );

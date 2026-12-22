@@ -116,12 +116,12 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
     return (
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="block text-[11px] font-medium text-knight-300">Model String</label>
+          <label className="block text-xs font-medium text-(--text)">Model String</label>
           <button
             type="button"
             onClick={() => loadModels(true)}
             disabled={loading}
-            className="text-[10px] text-maroon-400 hover:text-maroon-300 flex items-center gap-1"
+            className="text-xs text-(--accent) hover:text-(--accent) flex items-center gap-1"
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
             Retry Catalog
@@ -132,9 +132,9 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
           placeholder="e.g. deepseek/deepseek-r1, anthropic/claude-3.7-sonnet"
-          className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+          className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 font-mono text-base text-(--text) focus:outline-none focus:ring-2 focus:ring-(--accent)/40 ring-offset-2 ring-offset-void-950/50"
         />
-        <div className="flex items-center gap-1.5 text-[11px] text-amber-400/90">
+        <div className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400/90">
           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
           <span>Couldn&apos;t load model list — enter manually</span>
         </div>
@@ -145,7 +145,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
   return (
     <div className="space-y-1.5" ref={containerRef}>
       <div className="flex items-center justify-between">
-        <label className="block text-[11px] font-medium text-knight-300">
+        <label className="block text-xs font-medium text-(--text)">
           Model {manualMode ? 'String (Manual Entry)' : 'Selection (OpenRouter)'}
         </label>
         <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
               onClick={() => loadModels(true)}
               disabled={loading}
               title="Refresh models catalog from OpenRouter"
-              className="text-[10px] text-knight-400 hover:text-mist-100 flex items-center gap-1 transition-colors"
+              className="flex min-h-11 items-center gap-1 text-[13px] font-medium text-(--muted) touch-fast"
             >
               <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
@@ -167,7 +167,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
               setManualMode(!manualMode);
               setIsOpen(false);
             }}
-            className="text-[10px] text-maroon-400 hover:text-maroon-300 flex items-center gap-1 transition-colors"
+            className="flex min-h-11 items-center gap-1 text-[13px] font-medium text-(--accent) touch-fast"
           >
             {manualMode ? (
               <>
@@ -191,9 +191,9 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
             value={value || ''}
             onChange={(e) => onChange(e.target.value)}
             placeholder="e.g. deepseek/deepseek-r1, mistralai/mistral-large-2411"
-            className="w-full px-3 py-2 bg-void-800 border border-knight-700 rounded-xl text-mist-100 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50"
+            className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 font-mono text-base text-(--text) focus:outline-none focus:ring-2 focus:ring-(--accent)/40 ring-offset-2 ring-offset-void-950/50"
           />
-          <p className="text-[10px] text-knight-400">
+          <p className="text-xs text-(--muted)">
             Manual input mode active. Type any valid OpenRouter model identifier string.
           </p>
         </div>
@@ -205,43 +205,43 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
               setIsOpen(!isOpen);
               if (canAutoFocusText()) setTimeout(() => inputRef.current?.focus(), 50);
             }}
-            className={`w-full flex items-center justify-between px-3 py-2 bg-void-800 border ${
-              isOpen ? 'border-maroon-500/80 ring-2 ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50' : 'border-knight-700 hover:border-knight-600'
-            } rounded-xl text-mist-100 text-xs cursor-pointer transition-all`}
+            className={`flex min-h-11 w-full items-center justify-between px-3 py-2 bg-(--surface) border ${
+              isOpen ? 'border-(--accent) ring-2 ring-(--accent)/40' : 'border-(--line) hover:border-(--muted)'
+            } rounded-[10px] text-[15px] text-(--text) cursor-pointer transition-all`}
           >
             <div className="flex items-center gap-2 min-w-0 flex-1 pr-2">
-              <Cpu className="w-3.5 h-3.5 text-maroon-400 shrink-0" />
+              <Cpu className="w-3.5 h-3.5 text-(--accent) shrink-0" />
               {value ? (
                 <div className="min-w-0 flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
-                  <span className="font-semibold text-mist-100 truncate">
+                  <span className="font-semibold text-(--text) truncate">
                     {selectedModel?.name || value}
                   </span>
-                  <span className="font-mono text-[10px] text-knight-400 truncate bg-void-950 px-1.5 py-0.5 rounded border border-knight-800">
+                  <span className="font-mono text-xs text-(--muted) truncate bg-(--bg) px-1.5 py-0.5 rounded border border-(--line)">
                     {value}
                   </span>
                 </div>
               ) : (
-                <span className="text-knight-400">Select an OpenRouter model...</span>
+                <span className="text-(--muted)">Select an OpenRouter model...</span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 text-knight-400">
-              {loading && <RefreshCw className="w-3.5 h-3.5 animate-spin text-maroon-400" />}
+            <div className="flex items-center gap-1.5 shrink-0 text-(--muted)">
+              {loading && <RefreshCw className="w-3.5 h-3.5 animate-spin text-(--accent)" />}
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </div>
           </div>
 
           {/* Inline Pricing & Context Pill when a model is selected */}
           {selectedModel && (
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-knight-400 px-1">
-              <span className="flex items-center gap-1 text-amber-300/90 font-mono">
-                <Coins className="w-3 h-3 text-amber-400" />
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-(--muted) px-1">
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-300 font-mono">
+                <Coins className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                 {formatOpenRouterPricing(
                   selectedModel.promptPricePer1K,
                   selectedModel.completionPricePer1K
                 )}
               </span>
               {selectedModel.contextLength && (
-                <span className="px-1.5 py-0.2 bg-void-900 border border-knight-800 rounded text-knight-300 font-mono">
+                <span className="px-1.5 py-0.2 bg-(--surface) border border-(--line) rounded text-(--text) font-mono">
                   {Math.round(selectedModel.contextLength / 1024)}k ctx
                 </span>
               )}
@@ -250,17 +250,17 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
 
           {/* Dropdown Panel */}
           {isOpen && (
-            <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-void-900 border border-knight-700/90 rounded-xl shadow-2xl overflow-hidden animate-fadeIn">
+            <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-(--surface) border border-(--line) rounded-[10px] shadow-2xl overflow-hidden animate-fadeIn">
               {/* Search Bar Header */}
-              <div className="p-2 border-b border-knight-800 bg-void-950/80 flex items-center gap-2">
-                <Search className="w-3.5 h-3.5 text-knight-400 shrink-0 ml-1" />
+              <div className="p-2 border-b border-(--line) bg-(--bg) flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-(--muted) shrink-0 ml-1" />
                 <input
                   ref={inputRef}
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Filter by name or ID (e.g. dolphin, sonnet, r1, llama)..."
-                  className="w-full bg-transparent text-xs text-mist-100 placeholder:text-knight-500 focus:outline-none"
+                  className="min-h-11 w-full bg-transparent text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
                   autoFocus={canAutoFocusText()}
                 />
                 {searchTerm && (
@@ -268,7 +268,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
                     type="button"
                     onClick={() => setSearchTerm('')}
                     aria-label="Clear search"
-                    className="p-2 min-w-9 min-h-9 flex items-center justify-center text-knight-400 hover:text-mist-100 touch-fast active:scale-95"
+                    className="p-2 min-w-9 min-h-9 flex items-center justify-center text-(--muted) hover:text-(--text) touch-fast active:scale-95"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -276,12 +276,12 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
               </div>
 
               {/* Models List */}
-              <div className="max-h-64 overflow-y-auto divide-y divide-knight-800/40 p-1 custom-scrollbar">
+              <div className="max-h-64 overflow-y-auto divide-y divide-(--line) p-1 custom-scrollbar">
                 {displayedModels.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-knight-400">
+                  <div className="p-4 text-center text-xs text-(--muted)">
                     {loading ? (
                       <div className="flex items-center justify-center gap-2">
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-maroon-400" />
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-(--accent)" />
                         <span>Loading models from OpenRouter...</span>
                       </div>
                     ) : (
@@ -295,7 +295,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
                               setIsOpen(false);
                             }
                           }}
-                          className="text-[11px] text-maroon-400 hover:underline font-mono"
+                          className="text-xs text-(--accent) hover:underline font-mono"
                         >
                           Use &ldquo;{searchTerm.trim()}&rdquo; as custom model ID
                         </button>
@@ -310,33 +310,33 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
                         key={m.id}
                         type="button"
                         onClick={() => handleSelectModel(m.id)}
-                        className={`w-full text-left p-2 rounded-lg transition-all flex items-center justify-between gap-2 group ${
+                        className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg p-2 text-left transition-all group ${
                           isSelected
-                            ? 'bg-maroon-950/60 border border-maroon-800/50 text-white'
-                            : 'hover:bg-void-800 text-mist-100'
+                            ? 'bg-(--bg) border border-(--accent) text-(--text)'
+                            : 'hover:bg-(--surface) text-(--text)'
                         }`}
                       >
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-xs truncate group-hover:text-maroon-300 transition-colors">
+                            <span className="font-semibold text-xs truncate group-hover:text-(--accent) transition-colors">
                               {m.name}
                             </span>
                             {m.contextLength && (
-                              <span className="shrink-0 text-[10px] text-knight-400 font-mono bg-void-950 px-1 rounded border border-knight-800">
+                              <span className="shrink-0 text-xs text-(--muted) font-mono bg-(--bg) px-1 rounded border border-(--line)">
                                 {Math.round(m.contextLength / 1024)}k
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-[10px] text-knight-400 font-mono truncate">
+                          <div className="flex items-center gap-2 text-xs text-(--muted) font-mono truncate">
                             <span className="truncate">{m.id}</span>
-                            <span className="text-knight-600 shrink-0">•</span>
-                            <span className="shrink-0 text-amber-300/80 font-sans">
+                            <span className="text-(--muted) shrink-0">•</span>
+                            <span className="shrink-0 text-amber-700 dark:text-amber-300 font-sans">
                               {formatOpenRouterPricing(m.promptPricePer1K, m.completionPricePer1K)}
                             </span>
                           </div>
                         </div>
                         {isSelected && (
-                          <Check className="w-4 h-4 text-maroon-400 shrink-0 ml-1" />
+                          <Check className="w-4 h-4 text-(--accent) shrink-0 ml-1" />
                         )}
                       </button>
                     );
@@ -345,7 +345,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
               </div>
 
               {/* Footer info & manual toggle */}
-              <div className="p-2 border-t border-knight-800 bg-void-950/90 text-[10px] text-knight-400 flex items-center justify-between">
+              <div className="p-2 border-t border-(--line) bg-(--bg) text-xs text-(--muted) flex items-center justify-between">
                 <span>
                   Showing {displayedModels.length} of {filteredModels.length} models
                 </span>
@@ -355,7 +355,7 @@ export const OpenRouterModelPicker: React.FC<OpenRouterModelPickerProps> = ({
                     setManualMode(true);
                     setIsOpen(false);
                   }}
-                  className="text-maroon-400 hover:underline"
+                  className="text-(--accent) hover:underline"
                 >
                   Type custom ID
                 </button>

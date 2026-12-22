@@ -14,77 +14,75 @@ export const LorebookSimulatorPanel: React.FC<LorebookSimulatorPanelProps> = ({
   simulatedLorebookResults,
 }) => {
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-      <div className="border-b border-knight-700/40 pb-3">
-        <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-maroon-400" />
-          Lorebook Keyword Simulator
-        </h3>
-        <p className="text-xs text-knight-400 mt-0.5">
-          Paste a sample user message or context string below to see exactly which lorebook entries would activate.
-        </p>
-      </div>
+    <section aria-label="Lorebook Keyword Simulator">
+      <h3 className="flex items-center gap-2 px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        <BookOpen className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+        Lorebook Keyword Simulator
+      </h3>
+      <p className="px-4 py-1 text-[13px] text-(--muted)">
+        Paste a sample user message or context string below to see exactly which lorebook entries would activate.
+      </p>
 
-      <div className="space-y-4">
+      <div className="px-4 py-2">
         <textarea
-          className="w-full h-24 bg-void-950 border border-knight-700/60 rounded-xl p-3 text-sm text-mist-100 placeholder-knight-500 focus:outline-none focus:border-knight-600 transition-colors"
+          aria-label="Sample chat text for lorebook simulation"
+          className="h-24 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2 text-base text-(--text) placeholder:text-(--muted)"
           placeholder="Type sample chat text here..."
           value={simulatorInput}
           onChange={(e) => setSimulatorInput(e.target.value)}
         />
-
-        <div className="space-y-2">
-          <h4 className="text-xs font-semibold text-mist-300">
-            Active Entries ({simulatedLorebookResults.length})
-          </h4>
-          {simulatedLorebookResults.length === 0 ? (
-            <div className="p-4 bg-void-950/40 border border-knight-700/40 rounded-xl text-center text-xs text-knight-500">
-              {simulatorInput.trim().length === 0
-                ? 'Waiting for input...'
-                : 'No lorebook entries triggered for this input.'}
-            </div>
-          ) : (
-            <div className="space-y-2 max-h-[400px] overflow-y-auto pr-1 custom-scrollbar">
-              {simulatedLorebookResults.map((res, i) => (
-                <div key={i} className="p-3 bg-void-950 border border-knight-700/50 rounded-xl">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-semibold text-mist-100">
-                      {res.entry.name || 'Untitled Entry'}
-                    </span>
-                    <span className="text-[10px] bg-void-800 text-knight-400 px-2 py-0.5 rounded-full border border-knight-700/50">
-                      Order: {res.order}
-                    </span>
-                  </div>
-                  <p className="text-xs text-knight-300 mb-2 line-clamp-2">{res.cleanContent}</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {res.isConstant && (
-                      <span className="text-[10px] bg-maroon-900/30 text-maroon-300 px-1.5 py-0.5 rounded flex items-center gap-1 border border-maroon-800/30">
-                        <Zap className="w-3 h-3" /> Constant
-                      </span>
-                    )}
-                    {res.matchedPrimaryKeys.map((k, j) => (
-                      <span
-                        key={`p-${j}`}
-                        className="text-[10px] bg-void-800 text-mist-300 px-1.5 py-0.5 rounded border border-knight-700/50 flex items-center gap-1"
-                      >
-                        <Check className="w-3 h-3 text-emerald-500" /> {k}
-                      </span>
-                    ))}
-                    {res.matchedSecondaryKeys.map((k, j) => (
-                      <span
-                        key={`s-${j}`}
-                        className="text-[10px] bg-void-800/60 text-knight-400 px-1.5 py-0.5 rounded border border-knight-700/30 flex items-center gap-1"
-                      >
-                        <Check className="w-3 h-3 text-emerald-700" /> {k} (Secondary)
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
       </div>
-    </div>
+
+      <h4 className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        Active Entries ({simulatedLorebookResults.length})
+      </h4>
+      {simulatedLorebookResults.length === 0 ? (
+        <p className="border-b border-(--line) px-4 py-4 text-center text-[13px] text-(--muted)">
+          {simulatorInput.trim().length === 0
+            ? 'Waiting for input...'
+            : 'No lorebook entries triggered for this input.'}
+        </p>
+      ) : (
+        <div className="max-h-[400px] overflow-y-auto custom-scrollbar">
+          {simulatedLorebookResults.map((res, i) => (
+            <div key={i} className="border-b border-(--line) px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate text-[15px] font-semibold text-(--text)">
+                  {res.entry.name || 'Untitled Entry'}
+                </span>
+                <span className="shrink-0 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--muted)">
+                  Order: {res.order}
+                </span>
+              </div>
+              <p className="mt-1 line-clamp-2 text-[13px] text-(--muted)">{res.cleanContent}</p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {res.isConstant && (
+                  <span className="flex items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-medium text-(--accent)">
+                    <Zap className="h-3 w-3" aria-hidden="true" /> Constant
+                  </span>
+                )}
+                {res.matchedPrimaryKeys.map((k, j) => (
+                  <span
+                    key={`p-${j}`}
+                    className="flex items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--text)"
+                  >
+                    <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> {k}
+                  </span>
+                ))}
+                {res.matchedSecondaryKeys.map((k, j) => (
+                  <span
+                    key={`s-${j}`}
+                    className="flex items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--muted)"
+                  >
+                    <Check className="h-3 w-3 text-emerald-700 dark:text-emerald-400" aria-hidden="true" /> {k}{' '}
+                    (Secondary)
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 };

@@ -65,46 +65,45 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-knight-700/40 pb-3">
-        <div>
-          <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-            <Bot className="w-4 h-4 text-maroon-400" />
-            Scripted Scenario
-          </h3>
-          <p className="text-xs text-knight-400 mt-0.5">
-            Runs a scripted multi-turn conversation against the card. The replies are scanned for AI-disclaimer phrases (keyword check); no AI scores them.
-          </p>
-        </div>
+    <div>
+      <h3 className="flex items-center gap-2 px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        <Bot className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+        Scripted Scenario
+      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
+        <p className="min-w-0 flex-1 text-[13px] text-(--muted)">
+          Runs a scripted multi-turn conversation against the card. The replies are scanned for AI-disclaimer phrases (keyword check); no AI scores them.
+        </p>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative" ref={groupPickerRef}>
             <button
               type="button"
+              aria-expanded={isGroupPickerOpen}
               onClick={() => setIsGroupPickerOpen((prev) => !prev)}
-              className={`p-2 rounded-xl transition-colors border touch-fast active:scale-95 relative flex items-center gap-1.5 text-xs font-medium ${
+              className={`relative flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-medium touch-fast active:opacity-90 ${
                 groupMemberUuids.length > 0
-                  ? 'text-amber-300 bg-amber-950/60 border-amber-700/80 hover:bg-amber-950/80 shadow-sm'
-                  : 'text-knight-400 bg-void-950 border-knight-700/60 hover:text-mist-100 hover:bg-void-900'
+                  ? 'border-(--clay) bg-(--clay) font-semibold text-white'
+                  : 'border-(--line) bg-(--surface) text-(--text)'
               }`}
               title="Add characters to scene"
             >
-              <Users className="w-4 h-4" />
-              <span className="hidden sm:inline">Add characters</span>
+              <Users className="h-4 w-4" aria-hidden="true" />
+              <span>Add characters</span>
               {groupMemberUuids.length > 0 && (
-                <span className="bg-maroon-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1 text-xs font-bold text-(--clay)">
                   {groupMemberUuids.length}
                 </span>
               )}
             </button>
 
             {isGroupPickerOpen && (
-              <div className="absolute right-0 mt-2 w-64 max-h-80 overflow-y-auto bg-void-900 border border-knight-700/60 rounded-xl shadow-2xl z-20 p-2">
-                <p className="text-[10px] uppercase tracking-wider text-knight-500 font-mono px-1 pb-1.5">
+              <div className="absolute right-0 z-20 mt-2 max-h-80 w-64 overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-2 shadow-lg custom-scrollbar">
+                <p className="px-2 pt-1 pb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
                   Add characters to scene
                 </p>
                 {cards.filter((c) => c.uuid !== activeCardUuid).length === 0 ? (
-                  <p className="text-[11px] text-knight-500 px-1 py-2">No other cards in your gallery yet.</p>
+                  <p className="px-2 py-2 text-[13px] text-(--muted)">No other cards in your gallery yet.</p>
                 ) : (
                   cards
                     .filter((c) => c.uuid !== activeCardUuid)
@@ -114,19 +113,21 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
                         <button
                           key={c.uuid}
                           type="button"
+                          aria-pressed={checked}
                           onClick={() => toggleGroupMember(c.uuid)}
-                          className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-xs transition-colors ${
-                            checked ? 'bg-maroon-500/15 text-maroon-200' : 'hover:bg-void-800 text-mist-100'
+                          className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left text-[15px] touch-fast active:opacity-90 ${
+                            checked ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text)'
                           }`}
                         >
                           <span
-                            className={`w-3.5 h-3.5 rounded border shrink-0 flex items-center justify-center ${
-                              checked ? 'bg-maroon-500 border-maroon-400' : 'border-knight-600'
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                              checked ? 'border-(--clay) bg-(--clay)' : 'border-(--line) bg-(--surface)'
                             }`}
+                            aria-hidden="true"
                           >
-                            {checked && <span className="w-1.5 h-1.5 bg-white rounded-sm" />}
+                            {checked && <span className="h-2 w-2 rounded-sm bg-white" />}
                           </span>
-                          <span className="truncate">{c.name}</span>
+                          <span className="min-w-0 truncate">{c.name}</span>
                         </button>
                       );
                     })
@@ -138,17 +139,17 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
           {isSimulatingScenario ? (
             <button
               onClick={handleStopSimulation}
-              className="flex items-center gap-1.5 px-4 py-2 bg-red-900/80 hover:bg-red-800 text-white rounded-xl text-xs font-medium transition-all shadow-sm border border-red-700"
+              className="flex min-h-11 items-center gap-1.5 rounded-[10px] bg-red-700 px-4 text-sm font-semibold text-white touch-fast active:opacity-90 dark:bg-red-800"
             >
-              <Square className="w-3.5 h-3.5" />
+              <Square className="h-4 w-4" aria-hidden="true" />
               Stop Simulation
             </button>
           ) : (
             <button
               onClick={handleRunSimulation}
-              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 text-white rounded-xl text-xs font-medium transition-all shadow-sm"
+              className="flex min-h-11 items-center gap-1.5 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="h-4 w-4" aria-hidden="true" />
               Run Scenario
             </button>
           )}
@@ -156,84 +157,87 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
       </div>
 
       {/* Persona & Turn Selection Controls */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-knight-300">Select Tester Persona:</span>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-knight-400">Turn Length:</span>
-            <select aria-label="Turn length"
-              value={scenarioTurnCount}
-              onChange={(e) => setScenarioTurnCount(Number(e.target.value))}
-              disabled={isSimulatingScenario}
-              className="bg-void-950 border border-knight-700/60 rounded px-2.5 py-1 text-xs text-mist-100 focus:outline-none disabled:opacity-50 font-mono"
-            >
-              <option value={5}>5 Turns</option>
-              <option value={10}>10 Turns</option>
-              <option value={20}>20 Turns</option>
-              <option value={30}>30 Turns</option>
-            </select>
-          </div>
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-(--line) px-4 py-2">
+        <span className="text-[15px] font-semibold text-(--text)">Select Tester Persona:</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] text-(--muted)">Turn Length:</span>
+          <select
+            aria-label="Turn length"
+            value={scenarioTurnCount}
+            onChange={(e) => setScenarioTurnCount(Number(e.target.value))}
+            disabled={isSimulatingScenario}
+            className="min-h-11 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) disabled:opacity-50"
+          >
+            <option value={5}>5 Turns</option>
+            <option value={10}>10 Turns</option>
+            <option value={20}>20 Turns</option>
+            <option value={30}>30 Turns</option>
+          </select>
         </div>
       </div>
 
       {/* Scripted Probes Authoring UI */}
       {selectedPersona === 'scripted' && (
-        <div className="p-3.5 bg-void-950/40 border border-knight-700/40 rounded-xl space-y-3">
-          <h4 className="text-xs font-semibold text-knight-300 flex items-center gap-1.5">
-            <Plus className="w-3.5 h-3.5 text-maroon-400" />
+        <div className="border-b border-(--line) px-4 py-3">
+          <h4 className="flex items-center gap-1.5 text-[15px] font-semibold text-(--text)">
+            <Plus className="h-4 w-4 text-(--accent)" aria-hidden="true" />
             Author Scripted Turn Injections
           </h4>
-          <p className="text-[11px] text-knight-400">
+          <p className="mt-1 text-[13px] text-(--muted)">
             Define deterministic messages to inject at specific turn indices. Unscripted turns will wait for you to
             continue.
           </p>
 
           {scriptedTemplate.script && scriptedTemplate.script.length > 0 && (
-            <div className="space-y-2">
+            <div className="mt-2">
               {scriptedTemplate.script.map((entry, idx: number) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2 bg-void-900 border border-knight-800 rounded-lg"
+                  className="flex min-h-14 items-center gap-3 border-b border-(--line) py-2 last:border-b-0"
                 >
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[10px] font-mono text-maroon-400">Turn {entry.turnIndex}</span>
-                    <span className="text-xs text-mist-200 line-clamp-2">{entry.injectedMessage}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-(--accent)">
+                      Turn {entry.turnIndex}
+                    </p>
+                    <p className="line-clamp-2 text-[15px] text-(--text)">{entry.injectedMessage}</p>
                   </div>
                   <button
                     onClick={() => handleRemoveScriptEntry(entry.turnIndex)}
                     aria-label={`Remove scripted turn ${entry.turnIndex}`}
-                    className="p-2 min-w-9 min-h-9 flex items-center justify-center rounded-lg text-knight-500 hover:text-red-400 hover:bg-void-800 touch-fast active:scale-95"
+                    className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast active:opacity-90"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               ))}
             </div>
           )}
 
-          <div className="flex gap-2 items-start">
-            <div className="w-20 shrink-0">
+          <div className="mt-3 flex flex-wrap items-start gap-2">
+            <div className="w-24 shrink-0">
               <input
                 type="number"
+                aria-label="Scripted turn index"
                 min="1"
                 max="100"
                 value={newScriptTurnIndex}
                 onChange={(e) => setNewScriptTurnIndex(Number(e.target.value) || 1)}
-                className="w-full px-3 py-1.5 bg-void-900 border border-knight-700/40 text-mist-100 text-xs rounded-xl focus:outline-none"
+                className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                 placeholder="Turn"
               />
             </div>
             <input
               type="text"
+              aria-label="Message to inject"
               value={newScriptMessage}
               onChange={(e) => setNewScriptMessage(e.target.value)}
               placeholder="Message to inject..."
-              className="flex-1 px-3 py-1.5 bg-void-900 border border-knight-700/40 text-mist-100 text-xs rounded-xl focus:outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
             />
             <button
               onClick={onAddScript}
               disabled={!newScriptMessage.trim()}
-              className="px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all shrink-0 disabled:opacity-50"
+              className="flex min-h-11 shrink-0 items-center rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90 disabled:opacity-50"
             >
               Add
             </button>
@@ -243,14 +247,17 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
 
       {/* Live Simulation Status Banner */}
       {isSimulatingScenario && (
-        <div className="p-3 bg-maroon-950/40 border border-maroon-800/80 rounded-xl flex items-center justify-between text-xs text-maroon-200 animate-pulse">
+        <div
+          role="status"
+          className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-(--line) bg-(--surface) p-3 text-[13px] text-(--text)"
+        >
           <div className="flex items-center gap-2">
-            <Bot className="w-4 h-4 text-maroon-400 animate-spin" />
+            <Bot className="h-4 w-4 shrink-0 animate-pulse text-(--accent)" aria-hidden="true" />
             <span>
               Running simulated scenario: <strong>{TESTER_PERSONAS[selectedPersona]?.name || selectedPersona}</strong>
             </span>
           </div>
-          <span className="font-mono text-maroon-300 font-semibold">
+          <span className="font-semibold text-(--accent)">
             Turn {currentSimTurn} / {scenarioTurnCount}
           </span>
         </div>

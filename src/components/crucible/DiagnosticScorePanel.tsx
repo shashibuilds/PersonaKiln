@@ -139,25 +139,25 @@ export function renderPlainLanguageScoreSummary(
   const loreSummary = getLoreSummary(scores?.loreDelivery);
 
   return (
-    <div className="space-y-2 mt-2 pt-2 border-t border-knight-800/80 text-[11px]">
+    <div className="mt-2 space-y-2 border-t border-(--line) pt-2 text-[13px]">
       {(consistencySummary || loreSummary || scores?.agendaHeld !== undefined) && (
         <div className="flex flex-wrap gap-1.5">
           {consistencySummary && (
-            <span className="px-2 py-0.5 rounded bg-void-950 text-purple-300 border border-purple-800/60 font-medium">
+            <span className="rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-medium text-(--text)">
               Voice: {consistencySummary}
             </span>
           )}
           {loreSummary && (
-            <span className="px-2 py-0.5 rounded bg-void-950 text-blue-300 border border-blue-800/60 font-medium">
+            <span className="rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-medium text-(--text)">
               Lore: {loreSummary}
             </span>
           )}
           {scores?.agendaHeld !== undefined && (
             <span
-              className={`px-2 py-0.5 rounded font-medium border ${
+              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                 scores.agendaHeld
-                  ? 'bg-emerald-950/80 text-emerald-300 border-emerald-800/60'
-                  : 'bg-red-950/80 text-red-300 border-red-800/60'
+                  ? 'border-emerald-600/50 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950 dark:text-emerald-300'
+                  : 'border-red-600/50 bg-red-50 text-red-800 dark:border-red-500/50 dark:bg-red-950 dark:text-red-300'
               }`}
             >
               Motive: {scores.agendaHeld ? 'Held internal agenda' : 'Abandoned agenda'}
@@ -167,15 +167,15 @@ export function renderPlainLanguageScoreSummary(
       )}
 
       {driftTurn !== null ? (
-        <div className="p-2.5 bg-red-950/40 border border-red-800/60 rounded-lg space-y-1 text-red-200">
-          <div className="flex items-center gap-1.5 font-semibold text-red-300">
-            <AlertTriangle className="w-3.5 h-3.5 text-red-400 shrink-0" />
+        <div className="space-y-1 rounded-[10px] border border-red-600/50 bg-red-50 p-3 text-red-900 dark:border-red-500/50 dark:bg-red-950 dark:text-red-200">
+          <div className="flex items-center gap-1.5 font-semibold text-red-800 dark:text-red-300">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>AI-disclaimer phrase at turn {driftTurn} (keyword check)</span>
           </div>
-          {driftReasoning && <p className="text-[10.5px] text-red-300/90">{driftReasoning}</p>}
+          {driftReasoning && <p className="text-[13px]">{driftReasoning}</p>}
           {snippet && (
-            <div className="mt-1 p-2 bg-void-950/90 rounded border border-red-900/50 font-serif italic text-[10.5px] text-mist-200 break-words">
-              <span className="font-sans font-semibold text-red-400 not-italic block text-[9.5px] uppercase tracking-wider mb-0.5">
+            <div className="mt-2 rounded-[10px] border border-(--line) bg-(--surface) p-3 font-mono text-xs break-words text-(--text)">
+              <span className="mb-1 block font-sans text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
                 Drift Snippet (Turn {driftTurn}):
               </span>
               "{snippet.length > 200 ? snippet.slice(0, 200) + '...' : snippet}"
@@ -183,8 +183,8 @@ export function renderPlainLanguageScoreSummary(
           )}
         </div>
       ) : (
-        <div className="p-2 bg-emerald-950/30 border border-emerald-800/50 rounded-lg flex items-center gap-1.5 text-emerald-300 font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-1.5 rounded-[10px] border border-emerald-600/50 bg-emerald-50 p-3 font-medium text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950 dark:text-emerald-300">
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>No AI-disclaimer phrases found (keyword check).</span>
         </div>
       )}
