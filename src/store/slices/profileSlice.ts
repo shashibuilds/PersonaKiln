@@ -55,38 +55,11 @@ export const createProfileSlice: StateCreator<CardStore, [], [], ProfileSlice> =
     if (profile.apiKey && !profile.apiKey.startsWith('enc.v1.')) {
       let key = get().cryptoKey;
       if (!key && get().isPassphraseSet) {
-        // Prompt for passphrase unlock if passphrase is configured but session is locked
-        let success = false;
-        let attempts = 0;
-        const MAX_ATTEMPTS = 3;
-        while (!success && attempts < MAX_ATTEMPTS) {
-          const pass = await Promise.race([
-            new Promise<string | null>((resolve) => {
-              set({ decryptionRequest: { resolve } });
-            }),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 60000)),
-          ]);
-
-          if (!pass) {
-            set({ decryptionRequest: null, decryptionError: null });
-            throw new Error('Passphrase required to encrypt API key before saving.');
-          }
-
-          success = await get().unlockSession(pass);
-          if (!success) {
-            attempts++;
-            if (attempts < MAX_ATTEMPTS) {
-              set({
-                decryptionError: `Incorrect passphrase. Please try again. (${MAX_ATTEMPTS - attempts} attempts left)`,
-              });
-            }
-          } else {
-            set({ decryptionRequest: null, decryptionError: null });
-            key = get().cryptoKey;
-          }
-        }
-        if (!key) {
-          throw new Error('Session is locked. API key could not be encrypted.');
+        // Shared unlock prompt: passphrase, passkey, and recovery key all work here.
+        const unlocked = await get().requestSessionUnlock();
+        key = get().cryptoKey;
+        if (!unlocked || !key) {
+          throw new Error('Passphrase required to encrypt API key before saving.');
         }
       } else if (!get().isPassphraseSet) {
         // STRICT SECURITY MANDATE: API keys must never be saved unencrypted in IndexedDB.

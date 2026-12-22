@@ -17,7 +17,7 @@ import {
 import type { CardStore, SessionSlice } from './types';
 
 let hasRequestedStoragePersist = false;
-function requestPersistentStorageOnce() {
+export function requestPersistentStorageOnce() {
   if (hasRequestedStoragePersist) return;
   hasRequestedStoragePersist = true;
   if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
