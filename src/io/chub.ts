@@ -81,14 +81,20 @@ function chubMetadataFromNode(node: unknown, chubPath: string): ChubMetadata | n
 // tried first; when its request fails, api.chub.ai is tried next.
 const CHUB_API_HOSTS = ['gateway.chub.ai', 'api.chub.ai'] as const;
 
+// A hanging Chub request must not hold up the import. Each request
+// gets its own timeout signal so a timed-out gateway request cannot
+// abort the api.chub.ai fallback before it starts.
+const CHUB_REQUEST_TIMEOUT_MS = 10000;
+
 async function fetchChubNodeJson(
-  chubPath: string,
-  init?: RequestInit
+  chubPath: string
 ): Promise<{ ok: true; json: unknown } | { ok: false; status: number }> {
   let lastStatus = 0;
   for (const host of CHUB_API_HOSTS) {
     try {
-      const res = await fetch(`https://${host}/api/characters/${chubPath}?full=true`, init);
+      const res = await fetch(`https://${host}/api/characters/${chubPath}?full=true`, {
+        signal: AbortSignal.timeout(CHUB_REQUEST_TIMEOUT_MS),
+      });
       if (res.ok) {
         return { ok: true, json: await res.json() };
       }
@@ -105,10 +111,7 @@ async function fetchChubNodeJson(
  * Returns null on any failure so metadata never blocks an import.
  */
 async function fetchChubMetadata(chubPath: string): Promise<ChubMetadata | null> {
-  const result = await fetchChubNodeJson(chubPath, {
-    // A hanging metadata request must not hold up the import.
-    signal: AbortSignal.timeout(10000),
-  });
+  const result = await fetchChubNodeJson(chubPath);
   if (!result.ok) return null;
   const json = result.json as { node?: unknown } | null;
   return chubMetadataFromNode(json?.node || json, chubPath);
@@ -145,7 +148,9 @@ export async function importChubCard(input: string): Promise<ImportResult> {
   // 1. Try fetching character PNG image from Chub's avatar CDN
   const cdnPngUrl = `https://avatars.charhub.io/avatars/${chubPath}/chara_card_v2.png`;
   try {
-    const pngRes = await fetch(cdnPngUrl);
+    const pngRes = await fetch(cdnPngUrl, {
+      signal: AbortSignal.timeout(CHUB_REQUEST_TIMEOUT_MS),
+    });
     if (pngRes.ok) {
       const arrayBuf = await pngRes.arrayBuffer();
       const bytes = new Uint8Array(arrayBuf);
