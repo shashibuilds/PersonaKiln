@@ -225,4 +225,107 @@ describe('chub import', () => {
     expect(reimportedCharx.card?.data.tags).toEqual(['NSFW', 'fantasy']);
     expect(reimportedCharx.card?.data.extensions?.chub?.topics).toEqual(['NSFW', 'fantasy']);
   });
+
+  it('tries api.chub.ai when the gateway request fails in the fallback import', async () => {
+    const fetchedUrls: string[] = [];
+    const mockFetch = vi.fn(async (url: string) => {
+      fetchedUrls.push(url);
+      if (url.includes('avatars.charhub.io')) {
+        return { ok: false, status: 404 } as Response;
+      }
+      if (url.includes('gateway.chub.ai')) {
+        return { ok: false, status: 403 } as Response;
+      }
+      if (url.includes('api.chub.ai')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            node: {
+              ...gatewayNode,
+              definition: {
+                spec: 'chara_card_v2',
+                spec_version: '2.0',
+                data: {
+                  name: 'Chub Mage',
+                  description: 'A powerful mage from chub.ai',
+                  personality: 'Wise',
+                  first_mes: 'Greetings traveler.',
+                },
+              },
+            },
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 400 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('https://chub.ai/characters/test/mage');
+
+    expect(fetchedUrls).toContain('https://api.chub.ai/api/characters/test/mage?full=true');
+    expect(result.card?.data.name).toBe('Chub Mage');
+    expect(result.card?.data.extensions?.chub).toEqual({
+      fullPath: 'test/mage',
+      id: 999,
+      topics: ['NSFW', 'fantasy'],
+      rating: 4,
+      ratingCount: 17,
+      nsfwImage: true,
+    });
+  });
+
+  it('tries api.chub.ai for PNG metadata when the gateway metadata request fails', async () => {
+    const pngBytes = await exportCardData(makeCard([]), 'png');
+    const fetchedUrls: string[] = [];
+    const mockFetch = vi.fn(async (url: string) => {
+      fetchedUrls.push(url);
+      if (url.includes('avatars.charhub.io')) {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => pngBytes.slice().buffer,
+        } as Response;
+      }
+      if (url.includes('gateway.chub.ai')) {
+        throw new Error('network down');
+      }
+      if (url.includes('api.chub.ai')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ node: gatewayNode }),
+        } as Response;
+      }
+      return { ok: false, status: 400 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('test/mage');
+
+    expect(fetchedUrls).toContain('https://api.chub.ai/api/characters/test/mage?full=true');
+    expect(result.card?.data.name).toBe('Chub Mage');
+    expect(result.card?.data.extensions?.chub?.topics).toEqual(['NSFW', 'fantasy']);
+    expect(result.card?.data.extensions?.chub?.rating).toBe(4);
+  });
+
+  it('still imports the PNG card when both gateway and api metadata fail', async () => {
+    const pngBytes = await exportCardData(makeCard(['my-tag']), 'png');
+    const mockFetch = vi.fn(async (url: string) => {
+      if (url.includes('avatars.charhub.io')) {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => pngBytes.slice().buffer,
+        } as Response;
+      }
+      return { ok: false, status: 403 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('test/mage');
+    expect(result.card?.data.name).toBe('Chub Mage');
+    expect(result.card?.data.tags).toEqual(['my-tag']);
+    expect(result.card?.data.extensions?.chub).toBeUndefined();
+  });
 });

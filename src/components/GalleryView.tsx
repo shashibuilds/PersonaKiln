@@ -31,7 +31,13 @@ import { Sheet, SheetRow } from './Sheet';
 import { CardAvatar } from './CardAvatar';
 import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer, Download, GraduationCap, Archive, FileCode } from 'lucide-react';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
-import { getCardCoverUrl, isMatureCard, type DuplicateChoice } from './gallery/galleryUtils';
+import {
+  getCardCoverUrl,
+  hiddenImportNote,
+  isMatureCard,
+  isMatureCardData,
+  type DuplicateChoice,
+} from './gallery/galleryUtils';
 
 export { getCardCoverUrl };
 
@@ -181,7 +187,8 @@ export const GalleryView: React.FC = () => {
 
     await importCardRecord(preview.card, preview.embeddedAssets, overwriteUuid);
     setImportSuccessMessage(
-      `Successfully imported "${preview.card.data.name || 'Card'}" from ${preview.sourceLabel}!`
+      `Successfully imported "${preview.card.data.name || 'Card'}" from ${preview.sourceLabel}!` +
+        hiddenImportNote(preview.isMature && !showMatureContent ? 1 : 0)
     );
     return true;
   };
@@ -204,7 +211,10 @@ export const GalleryView: React.FC = () => {
     }
 
     await importCardRecord(card, embeddedAssets, overwriteUuid);
-    setImportSuccessMessage(`Successfully imported "${card.data.name}" from pasted text!`);
+    setImportSuccessMessage(
+      `Successfully imported "${card.data.name}" from pasted text!` +
+        hiddenImportNote(isMatureCardData(card) && !showMatureContent ? 1 : 0)
+    );
     setIsPasteModalOpen(false);
     return true;
   };
@@ -245,6 +255,7 @@ export const GalleryView: React.FC = () => {
       const collectedWarnings: string[] = [];
       let importedCount = 0;
       let skippedCount = 0;
+      let hiddenCount = 0;
 
       const warnLorebookFile = (fileName: string) => {
         collectedWarnings.push(`${fileName}: This file is a lorebook, not a character card. Open a card and import it in the Lorebook tab.`);
@@ -275,6 +286,7 @@ export const GalleryView: React.FC = () => {
 
         const uuid = await importCardRecord(card, embeddedAssets, overwriteUuid);
         importedCount++;
+        if (isMatureCardData(card) && !showMatureContent) hiddenCount++;
 
         const sessionRecord: StoredCard = {
           uuid,
@@ -407,7 +419,8 @@ export const GalleryView: React.FC = () => {
       if (importedCount > 0) {
         setImportSuccessMessage(
           `Successfully imported ${importedCount} character card${importedCount > 1 ? 's' : ''}!` +
-            (skippedCount > 0 ? ` (${skippedCount} skipped as duplicate)` : '')
+            (skippedCount > 0 ? ` (${skippedCount} skipped as duplicate)` : '') +
+            hiddenImportNote(hiddenCount)
         );
       } else if (skippedCount > 0) {
         setImportSuccessMessage(`No new cards imported — ${skippedCount} duplicate${skippedCount > 1 ? 's' : ''} skipped.`);

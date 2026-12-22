@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isMatureCard } from '../src/components/gallery/galleryUtils';
+import { isMatureCard, hiddenImportNote } from '../src/components/gallery/galleryUtils';
 import type { StoredCard } from '../src/db';
 
 function makeCard(overrides: {
@@ -89,5 +89,51 @@ describe('isMatureCard', () => {
   it('is false for ordinary cards', () => {
     expect(isMatureCard(makeCard({ tags: ['fantasy', 'magic'] }))).toBe(false);
     expect(isMatureCard(makeCard())).toBe(false);
+  });
+
+  it('does not count "young adult" as mature', () => {
+    for (const tag of ['young adult', 'Young Adult', 'young-adult', 'YA young adult romance']) {
+      expect(isMatureCard(makeCard({ tags: [tag] })), tag).toBe(false);
+    }
+    expect(
+      isMatureCard(makeCard({ extensions: { chub: { topics: ['young adult', 'fantasy'] } } }))
+    ).toBe(false);
+  });
+
+  it('does not count "non-explicit" as mature', () => {
+    for (const tag of ['non-explicit', 'Non-Explicit', 'non explicit', 'wholesome non-explicit']) {
+      expect(isMatureCard(makeCard({ tags: [tag] })), tag).toBe(false);
+    }
+    expect(
+      isMatureCard(makeCard({ extensions: { chub: { topics: ['non-explicit'] } } }))
+    ).toBe(false);
+  });
+
+  it('still counts genuinely mature labels alongside the safe phrases', () => {
+    expect(isMatureCard(makeCard({ tags: ['young adult', 'explicit'] }))).toBe(true);
+    expect(isMatureCard(makeCard({ tags: ['young adult explicit'] }))).toBe(true);
+    expect(isMatureCard(makeCard({ tags: ['non-explicit', 'nsfw'] }))).toBe(true);
+    expect(isMatureCard(makeCard({ tags: ['adult'] }))).toBe(true);
+    expect(isMatureCard(makeCard({ tags: ['explicit content'] }))).toBe(true);
+  });
+});
+
+describe('hiddenImportNote', () => {
+  it('is empty when nothing will be hidden', () => {
+    expect(hiddenImportNote(0)).toBe('');
+  });
+
+  it('says a saved card will be hidden and where to unhide it', () => {
+    const note = hiddenImportNote(1);
+    expect(note).toContain('hidden');
+    expect(note).toContain('Show mature content');
+    expect(note).toContain('Settings');
+  });
+
+  it('counts multiple hidden cards', () => {
+    const note = hiddenImportNote(3);
+    expect(note).toContain('3');
+    expect(note).toContain('hidden');
+    expect(note).toContain('Show mature content');
   });
 });

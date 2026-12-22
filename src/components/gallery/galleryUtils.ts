@@ -30,12 +30,30 @@ const MATURE_KEYWORD_PATTERNS = MATURE_KEYWORDS.map(
     )
 );
 
+// Safe phrases that contain a mature keyword as a substring but are
+// not mature labels: "young adult" contains "adult" and
+// "non-explicit" contains "explicit". They are removed from a label
+// before keyword matching, so "young adult explicit" still matches
+// on the remaining "explicit".
+const SAFE_PHRASE_PATTERNS = [
+  /\byoung[\s_-]+adult\b/g,
+  /\bnon[\s_-]+explicit\b/g,
+] as const;
+
+function stripSafePhrases(label: string): string {
+  let stripped = label.toLowerCase();
+  for (const pattern of SAFE_PHRASE_PATTERNS) {
+    stripped = stripped.replace(pattern, ' ');
+  }
+  return stripped;
+}
+
 function hasMatureKeyword(labels: unknown): boolean {
   if (!Array.isArray(labels)) return false;
   return labels.some(
     (label) =>
       typeof label === 'string' &&
-      MATURE_KEYWORD_PATTERNS.some((pattern) => pattern.test(label.toLowerCase()))
+      MATURE_KEYWORD_PATTERNS.some((pattern) => pattern.test(stripSafePhrases(label)))
   );
 }
 
@@ -53,6 +71,28 @@ export function isMatureCard(cardRecord: StoredCard): boolean {
     return true;
   }
   return hasMatureKeyword(chub.topics);
+}
+
+// Same check for a card that has not been stored yet (import paths),
+// where only the card data is available.
+export function isMatureCardData(card: {
+  data?: { tags?: string[]; extensions?: Record<string, unknown> };
+}): boolean {
+  return isMatureCard({
+    tags: card.data?.tags ?? [],
+    cardData: card,
+  } as StoredCard);
+}
+
+// Success-message suffix for imports that will not appear in the
+// Library because "Show mature content" is off, so a saved card
+// never looks like it vanished. Empty when nothing is hidden.
+export function hiddenImportNote(hiddenCount: number): string {
+  if (hiddenCount <= 0) return '';
+  if (hiddenCount === 1) {
+    return ' It will be hidden in the Library because "Show mature content" is off — turn it on in Settings to see it.';
+  }
+  return ` ${hiddenCount} of them will be hidden in the Library because "Show mature content" is off — turn it on in Settings to see them.`;
 }
 
 export function getCardCoverUrl(cardRecord: StoredCard): string | null {

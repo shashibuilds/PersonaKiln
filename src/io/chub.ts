@@ -77,22 +77,41 @@ function chubMetadataFromNode(node: unknown, chubPath: string): ChubMetadata | n
   return metadata;
 }
 
+// Chub serves the same character API from two hosts. The gateway is
+// tried first; when its request fails, api.chub.ai is tried next.
+const CHUB_API_HOSTS = ['gateway.chub.ai', 'api.chub.ai'] as const;
+
+async function fetchChubNodeJson(
+  chubPath: string,
+  init?: RequestInit
+): Promise<{ ok: true; json: unknown } | { ok: false; status: number }> {
+  let lastStatus = 0;
+  for (const host of CHUB_API_HOSTS) {
+    try {
+      const res = await fetch(`https://${host}/api/characters/${chubPath}?full=true`, init);
+      if (res.ok) {
+        return { ok: true, json: await res.json() };
+      }
+      lastStatus = res.status;
+    } catch {
+      // Network error or timeout on this host; try the next one.
+    }
+  }
+  return { ok: false, status: lastStatus };
+}
+
 /**
  * Best-effort Chub node metadata (topics, star rating, nsfw_image).
  * Returns null on any failure so metadata never blocks an import.
  */
 async function fetchChubMetadata(chubPath: string): Promise<ChubMetadata | null> {
-  try {
-    const res = await fetch(`https://gateway.chub.ai/api/characters/${chubPath}?full=true`, {
-      // A hanging metadata request must not hold up the import.
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return chubMetadataFromNode(json?.node || json, chubPath);
-  } catch {
-    return null;
-  }
+  const result = await fetchChubNodeJson(chubPath, {
+    // A hanging metadata request must not hold up the import.
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!result.ok) return null;
+  const json = result.json as { node?: unknown } | null;
+  return chubMetadataFromNode(json?.node || json, chubPath);
 }
 
 function mergeChubMetadata(
@@ -145,17 +164,19 @@ export async function importChubCard(input: string): Promise<ImportResult> {
     console.warn('Failed to fetch Chub CDN PNG directly, trying Chub API JSON endpoint:', err);
   }
 
-  // 2. Try fetching definition from Chub API
-  const apiUrl = `https://gateway.chub.ai/api/characters/${chubPath}?full=true`;
-  const apiRes = await fetch(apiUrl);
-  if (!apiRes.ok) {
-    throw new Error(`Failed to fetch card from Chub.ai (HTTP ${apiRes.status}). Please verify the character URL or ID.`);
+  // 2. Try fetching definition from Chub API (gateway, then api.chub.ai)
+  const apiResult = await fetchChubNodeJson(chubPath);
+  if (!apiResult.ok) {
+    throw new Error(`Failed to fetch card from Chub.ai (HTTP ${apiResult.status}). Please verify the character URL or ID.`);
   }
 
-  const json = await apiRes.json();
-  const node = json?.node || json;
+  const json = apiResult.json as { node?: unknown } | null;
+  const node = (json?.node || json) as Record<string, unknown> | null;
 
-  let rawCardPayload = node?.definition || node?.card || node;
+  let rawCardPayload: Record<string, unknown> | string | null =
+    (node?.definition as Record<string, unknown> | string | undefined) ||
+    (node?.card as Record<string, unknown> | string | undefined) ||
+    node;
 
   if (typeof rawCardPayload === 'string') {
     try {
@@ -177,7 +198,10 @@ export async function importChubCard(input: string): Promise<ImportResult> {
     if (rawCardPayload.data) {
       const metadata = chubMetadataFromNode(node, chubPath);
       if (metadata) {
-        mergeChubMetadata(rawCardPayload.data, metadata);
+        mergeChubMetadata(
+          rawCardPayload.data as { tags?: string[]; extensions?: Record<string, unknown> },
+          metadata
+        );
       }
     }
   }
