@@ -8,6 +8,7 @@ import { createProfileSlice } from './slices/profileSlice';
 import { createSessionSlice } from './slices/sessionSlice';
 import { createAssistantSlice } from './slices/assistantSlice';
 import { writeAutosaveDraft } from './autosaveDraft';
+import { describeStorageError } from '../utils/storageErrors';
 
 export type { TabType, UndoState, CardStore };
 
@@ -52,9 +53,7 @@ if (typeof window !== 'undefined') {
               (typeof (err as { message?: unknown })?.message === 'string' &&
                 /quota|storage.*full/i.test((err as { message: string }).message))
                 ? 'Browser storage is full, so the latest edit could not be kept as a draft. Keep this tab open until the card saves.'
-                : err instanceof Error
-                  ? err.message
-                  : 'Database error',
+                : describeStorageError(err),
             type: 'error',
           });
         }
@@ -73,7 +72,7 @@ if (typeof window !== 'undefined') {
           console.error('Failed to flush editor history:', err);
           useToastStore.getState().showToast({
             title: 'Failed to save editor history',
-            message: err instanceof Error ? err.message : 'Database error',
+            message: describeStorageError(err),
             type: 'error',
           });
         });
@@ -83,6 +82,9 @@ if (typeof window !== 'undefined') {
           .where('uuid')
           .equals(state.activeCardUuid)
           .modify({
+            name: state.activeCard.data.name,
+            tags: state.activeCard.data.tags || [],
+            creator: state.activeCard.data.creator || '',
             cardData: state.activeCard,
             modification_date: Math.floor(Date.now() / 1000),
           })
@@ -90,7 +92,7 @@ if (typeof window !== 'undefined') {
             console.error('Failed to flush active card:', err);
             useToastStore.getState().showToast({
               title: 'Failed to save card',
-              message: err instanceof Error ? err.message : 'Database error',
+              message: describeStorageError(err),
               type: 'error',
             });
           });
