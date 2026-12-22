@@ -56,6 +56,7 @@ describe('GalleryView component', () => {
       selectedTag: null,
       selectedCardUuids: [],
       isLoadingCards: false,
+      showMatureContent: false,
     });
   });
 
@@ -73,6 +74,9 @@ describe('GalleryView component', () => {
 
     await db.cards.bulkAdd([sfwCard, nsfwCard, unratedCard]);
     await useCardStore.getState().loadCardsFromDb();
+    // This test covers the tag picker, so mature cards are shown here;
+    // hiding them by default is covered in matureContent.test.tsx.
+    useCardStore.setState({ showMatureContent: true });
 
     render(<GalleryView />);
 

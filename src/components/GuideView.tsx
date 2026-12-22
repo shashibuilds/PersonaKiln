@@ -195,7 +195,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       <div className="space-y-3 px-4 pt-5">
           <p className="flex items-center gap-2 text-[13px] font-medium text-(--accent)">
             <GraduationCap className="h-4 w-4 shrink-0" />
-            <span>PersonaKiln Field Guide & Reference</span>
+            <span>PersonaKiln (formerly RoleplayForge) Field Guide & Reference</span>
           </p>
           <h1 className="text-2xl font-semibold text-(--text)">
             Master Character Card Creation & Testing
@@ -431,10 +431,10 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           <div>
             <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
               <Download className="h-4 w-4 shrink-0 text-(--accent)" />
-              Chub.ai Direct Card Import
+              Add from Link (Chub or Direct Card Link)
             </h2>
             <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-              In the <strong>Gallery View</strong>, click <strong>Import from Chub</strong> and paste any Chub character URL or character ID/path (e.g. <code className="text-(--accent) font-mono">username/cardname</code> or <code className="text-(--accent) font-mono">12345</code>). PersonaKiln directly fetches the card definition or avatar PNG from Chub.ai and imports it into your local gallery.
+              In the <strong>Library</strong>, choose <strong>Add from link</strong> and paste a Chub character URL or character ID/path (e.g. <code className="text-(--accent) font-mono">username/cardname</code>), or a direct https link to a .png or .json card file. PersonaKiln fetches the card and shows a preview — name, cover, tags, source and rating — and nothing is saved until you confirm. Covers with no known rating stay blurred in the preview. If a site blocks the fetch, download the card and use file import or paste instead.
             </p>
           </div>
 

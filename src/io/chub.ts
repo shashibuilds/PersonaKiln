@@ -43,6 +43,77 @@ export function parseChubInput(input: string): string {
   return trimmed;
 }
 
+interface ChubMetadata {
+  fullPath: string;
+  id?: number | string;
+  topics: string[];
+  // Star score from Chub (for example 4), not a content rating.
+  rating?: number;
+  ratingCount?: number;
+  nsfwImage?: boolean;
+}
+
+function chubMetadataFromNode(node: unknown, chubPath: string): ChubMetadata | null {
+  if (!node || typeof node !== 'object') return null;
+  const record = node as Record<string, unknown>;
+  const metadata: ChubMetadata = {
+    fullPath: typeof record.fullPath === 'string' && record.fullPath ? record.fullPath : chubPath,
+    topics: Array.isArray(record.topics)
+      ? record.topics.filter((topic): topic is string => typeof topic === 'string')
+      : [],
+  };
+  if (typeof record.id === 'number' || typeof record.id === 'string') {
+    metadata.id = record.id;
+  }
+  if (typeof record.rating === 'number') {
+    metadata.rating = record.rating;
+  }
+  if (typeof record.ratingCount === 'number') {
+    metadata.ratingCount = record.ratingCount;
+  }
+  if (typeof record.nsfw_image === 'boolean') {
+    metadata.nsfwImage = record.nsfw_image;
+  }
+  return metadata;
+}
+
+/**
+ * Best-effort Chub node metadata (topics, star rating, nsfw_image).
+ * Returns null on any failure so metadata never blocks an import.
+ */
+async function fetchChubMetadata(chubPath: string): Promise<ChubMetadata | null> {
+  try {
+    const res = await fetch(`https://gateway.chub.ai/api/characters/${chubPath}?full=true`, {
+      // A hanging metadata request must not hold up the import.
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    return chubMetadataFromNode(json?.node || json, chubPath);
+  } catch {
+    return null;
+  }
+}
+
+function mergeChubMetadata(
+  data: { tags?: string[]; extensions?: Record<string, unknown> },
+  metadata: ChubMetadata
+): void {
+  if (!data.extensions || typeof data.extensions !== 'object') {
+    data.extensions = {};
+  }
+  const existing =
+    data.extensions.chub && typeof data.extensions.chub === 'object'
+      ? (data.extensions.chub as Record<string, unknown>)
+      : {};
+  data.extensions.chub = { ...existing, ...metadata };
+
+  // Preserve chub tags if card tags are empty
+  if ((!data.tags || data.tags.length === 0) && metadata.topics.length > 0) {
+    data.tags = [...metadata.topics];
+  }
+}
+
 /**
  * Imports a character card directly from chub.ai given a URL or character ID/path.
  */
@@ -61,6 +132,12 @@ export async function importChubCard(input: string): Promise<ImportResult> {
       const bytes = new Uint8Array(arrayBuf);
       const result = await importCardData(bytes, `chub_${chubPath.replace('/', '_')}.png`);
       if (result.card) {
+        // The PNG carries no Chub topics or rating, so fetch the node
+        // metadata too; a failure here still returns the imported card.
+        const metadata = await fetchChubMetadata(chubPath);
+        if (metadata) {
+          mergeChubMetadata(result.card.data, metadata);
+        }
         return result;
       }
     }
@@ -69,7 +146,7 @@ export async function importChubCard(input: string): Promise<ImportResult> {
   }
 
   // 2. Try fetching definition from Chub API
-  const apiUrl = `https://api.chub.ai/api/characters/${chubPath}?full=true`;
+  const apiUrl = `https://gateway.chub.ai/api/characters/${chubPath}?full=true`;
   const apiRes = await fetch(apiUrl);
   if (!apiRes.ok) {
     throw new Error(`Failed to fetch card from Chub.ai (HTTP ${apiRes.status}). Please verify the character URL or ID.`);
@@ -79,7 +156,7 @@ export async function importChubCard(input: string): Promise<ImportResult> {
   const node = json?.node || json;
 
   let rawCardPayload = node?.definition || node?.card || node;
-  
+
   if (typeof rawCardPayload === 'string') {
     try {
       rawCardPayload = JSON.parse(rawCardPayload);
@@ -98,19 +175,9 @@ export async function importChubCard(input: string): Promise<ImportResult> {
       };
     }
     if (rawCardPayload.data) {
-      if (!rawCardPayload.data.extensions) {
-        rawCardPayload.data.extensions = {};
-      }
-      rawCardPayload.data.extensions.chub = {
-        fullPath: chubPath,
-        id: node?.id || rawCardPayload.data.extensions?.chub?.id,
-        topics: node?.topics || [],
-        rating: node?.rating || node?.definition?.rating || 'unrated',
-      };
-      
-      // Preserve chub tags if card tags are empty
-      if ((!rawCardPayload.data.tags || rawCardPayload.data.tags.length === 0) && Array.isArray(node?.topics)) {
-        rawCardPayload.data.tags = node.topics;
+      const metadata = chubMetadataFromNode(node, chubPath);
+      if (metadata) {
+        mergeChubMetadata(rawCardPayload.data, metadata);
       }
     }
   }

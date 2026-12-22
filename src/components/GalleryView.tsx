@@ -1,7 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { useToastStore } from '../store/useToastStore';
-import { importCardData, exportCardData, importChubCard } from '../io';
+import { importCardData, exportCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
 import type { StoredCard } from '../db';
 import JSZip from 'jszip';
@@ -25,11 +25,13 @@ import { GalleryImportStatus } from './gallery/GalleryImportStatus';
 import { GalleryFilterBar } from './gallery/GalleryFilterBar';
 import { GalleryCardsGrid } from './gallery/GalleryCardsGrid';
 import { PasteImportModal } from './gallery/PasteImportModal';
+import { AddFromLinkModal } from './gallery/AddFromLinkModal';
+import type { LinkPreview } from './gallery/linkPreview';
 import { Sheet, SheetRow } from './Sheet';
 import { CardAvatar } from './CardAvatar';
 import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer, Download, GraduationCap, Archive, FileCode } from 'lucide-react';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
-import { getCardCoverUrl, type DuplicateChoice } from './gallery/galleryUtils';
+import { getCardCoverUrl, isMatureCard, type DuplicateChoice } from './gallery/galleryUtils';
 
 export { getCardCoverUrl };
 
@@ -53,6 +55,7 @@ export const GalleryView: React.FC = () => {
     importCardRecord,
     activeCardUuid,
     setIsOnboardingOpen,
+    showMatureContent,
   } = useCardStore();
 
   const [selectMode, setSelectMode] = useState(false);
@@ -75,10 +78,7 @@ export const GalleryView: React.FC = () => {
   const [importSuccessMessage, setImportSuccessMessage] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
-  // Chub.ai direct import modal state
-  const [isChubModalOpen, setIsChubModalOpen] = useState(false);
-  const [chubUrlInput, setChubUrlInput] = useState('');
-  const [isChubImporting, setIsChubImporting] = useState(false);
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
 
   // Import duplicate-detection modal state
@@ -163,29 +163,27 @@ export const GalleryView: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [importDropdownRef, exportDropdownRef]);
 
-  const handleChubImport = async () => {
-    if (!chubUrlInput.trim()) return;
-    setIsChubImporting(true);
+  // Saves a previewed link card. Duplicate handling matches the file
+  // and paste import paths: prompt, then overwrite / keep both / skip.
+  const handleSaveFromLink = async (preview: LinkPreview): Promise<boolean> => {
     setImportError(null);
+    setImportWarning(null);
     setImportSuccessMessage(null);
+    applyDuplicateChoiceToAllRef.current = null;
 
-    try {
-      const result = await importChubCard(chubUrlInput);
-      if (result.card) {
-        await importCardRecord(result.card, result.embeddedAssets);
-        setImportSuccessMessage(`Successfully imported "${result.card.data.name || 'Chub Card'}" from Chub.ai!`);
-        setIsChubModalOpen(false);
-        setChubUrlInput('');
-      } else {
-        throw new Error('No valid character card returned from Chub.ai.');
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      console.error('Chub import error:', err);
-      setImportError(message || 'Failed to import card from Chub.ai.');
-    } finally {
-      setIsChubImporting(false);
+    const match = findDuplicateCard(cards, preview.card);
+    let overwriteUuid: string | undefined;
+    if (match) {
+      const choice = await askDuplicateChoice(preview.fileLabel, match.existing.name, match.kind);
+      if (choice === 'cancel') return false;
+      if (choice === 'overwrite') overwriteUuid = match.existing.uuid;
     }
+
+    await importCardRecord(preview.card, preview.embeddedAssets, overwriteUuid);
+    setImportSuccessMessage(
+      `Successfully imported "${preview.card.data.name || 'Card'}" from ${preview.sourceLabel}!`
+    );
+    return true;
   };
 
   const handleCreateFromPaste = async (
@@ -211,11 +209,20 @@ export const GalleryView: React.FC = () => {
     return true;
   };
 
-  // Unique tags across all cards
-  const allTags = Array.from(new Set(cards.flatMap((c) => c.tags || [])));
+  // Mature-tagged cards stay out of the Library (and its tag list)
+  // until "Show mature content" is turned on in Settings.
+  const hiddenMatureCount = showMatureContent
+    ? 0
+    : cards.filter((card) => isMatureCard(card)).length;
+  const visibleCards = showMatureContent
+    ? cards
+    : cards.filter((card) => !isMatureCard(card));
+
+  // Unique tags across visible cards
+  const allTags = Array.from(new Set(visibleCards.flatMap((c) => c.tags || [])));
 
   // Filter cards by search query and tag
-  const filteredCards = cards.filter((card) => {
+  const filteredCards = visibleCards.filter((card) => {
     const matchesSearch =
       !searchQuery ||
       card.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -607,7 +614,7 @@ export const GalleryView: React.FC = () => {
             isExportDropdownOpen={isExportDropdownOpen}
             setIsExportDropdownOpen={setIsExportDropdownOpen}
             exportDropdownRef={exportDropdownRef}
-            onOpenChubModal={() => setIsChubModalOpen(true)}
+            onOpenLinkModal={() => setIsLinkModalOpen(true)}
             onOpenPasteModal={() => setIsPasteModalOpen(true)}
             onBulkExportAllZip={handleBulkExportAllZip}
             onBulkExportSelectedZip={handleBulkExportSelectedZip}
@@ -626,6 +633,15 @@ export const GalleryView: React.FC = () => {
             setSelectedTag={setSelectedTag}
           />
         </div>
+
+        {isLinkModalOpen && (
+          <AddFromLinkModal
+            isOpen={isLinkModalOpen}
+            onClose={() => setIsLinkModalOpen(false)}
+            showMatureContent={showMatureContent}
+            onSave={handleSaveFromLink}
+          />
+        )}
 
         {isPasteModalOpen && (
           <PasteImportModal
@@ -651,12 +667,6 @@ export const GalleryView: React.FC = () => {
           duplicatePrompt={duplicatePrompt}
           duplicateModalRef={duplicateModalRef}
           handleDuplicateChoice={handleDuplicateChoice}
-          isChubModalOpen={isChubModalOpen}
-          setIsChubModalOpen={setIsChubModalOpen}
-          chubUrlInput={chubUrlInput}
-          setChubUrlInput={setChubUrlInput}
-          isChubImporting={isChubImporting}
-          handleChubImport={handleChubImport}
         />
         </div>
 
@@ -681,6 +691,8 @@ export const GalleryView: React.FC = () => {
             createNewCard={createNewCard}
             setActiveTab={setActiveTab}
             hasActiveFilters={Boolean(searchQuery.trim() || selectedTag)}
+            hiddenMatureCount={hiddenMatureCount}
+            onOpenSettings={() => setActiveTab('settings')}
             onClearFilters={() => {
               setSearchQuery('');
               setSelectedTag(null);
@@ -754,7 +766,9 @@ export const GalleryView: React.FC = () => {
           </div>
         ) : (
           <p className="text-[15px] text-(--muted)">
-            Cards you add will appear here. Tap Add card to create or import one.
+            {cards.length > 0
+              ? 'No cards match the current filters.'
+              : 'Cards you add will appear here. Tap Add card to create or import one.'}
           </p>
         )}
       </aside>
@@ -792,10 +806,10 @@ export const GalleryView: React.FC = () => {
           icon={<Sparkles className="h-5 w-5 shrink-0 text-(--accent)" />}
           onClick={() => {
             setIsAddSheetOpen(false);
-            setIsChubModalOpen(true);
+            setIsLinkModalOpen(true);
           }}
         >
-          Import from Chub
+          Add from link (Chub or direct card link)
         </SheetRow>
       </Sheet>
 

@@ -27,7 +27,7 @@ export interface GalleryToolbarProps {
   isExportDropdownOpen: boolean;
   setIsExportDropdownOpen: React.Dispatch<React.SetStateAction<boolean>>;
   exportDropdownRef: React.RefObject<HTMLDivElement | null>;
-  onOpenChubModal: () => void;
+  onOpenLinkModal: () => void;
   onOpenPasteModal: () => void;
   onBulkExportAllZip: (format?: 'png' | 'json' | 'charx') => void;
   onBulkExportSelectedZip: (format?: 'png' | 'json' | 'charx') => void;
@@ -51,7 +51,7 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
   isExportDropdownOpen,
   setIsExportDropdownOpen,
   exportDropdownRef,
-  onOpenChubModal,
+  onOpenLinkModal,
   onOpenPasteModal,
   onBulkExportAllZip,
   onBulkExportSelectedZip,
@@ -248,14 +248,14 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
               <button
                 onClick={() => {
                   setIsImportDropdownOpen(false);
-                  onOpenChubModal();
+                  onOpenLinkModal();
                 }}
                 className="w-full min-h-11 flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-mist-100 hover:bg-maroon-950/60 hover:text-maroon-300 transition-colors text-left border-t border-knight-800/60 pt-2.5 mt-1"
               >
                 <Sparkles className="w-4 h-4 text-maroon-400 shrink-0" />
                 <div>
-                  <div className="font-semibold text-maroon-300">Import from Chub.ai</div>
-                  <div className="text-[10px] text-knight-400">Paste Chub URL or Character ID</div>
+                  <div className="font-semibold text-maroon-300">Add from link</div>
+                  <div className="text-[10px] text-knight-400">Chub link, or a direct PNG/JSON card link</div>
                 </div>
               </button>
             </div>

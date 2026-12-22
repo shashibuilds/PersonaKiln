@@ -150,17 +150,21 @@ describe('rebrand', () => {
     expect(hits).toEqual([]);
   });
 
-  it('the old brand name is gone except for the three frozen strings', () => {
+  it('the old brand name is gone except for frozen strings and former-name notes', () => {
     const root = fileURLToPath(new URL('..', import.meta.url));
     // Built from two pieces so this file does not itself match the pattern.
     const pattern = new RegExp('roleplay' + '[ _-]?forge', 'i');
     // Exactly three frozen strings are allowed, each in its own file, plus
-    // the tests that reference them. They are stripped before scanning, so
-    // any other occurrence in any scanned file is a failure.
+    // the tests that reference them and the two explicit former-name notes
+    // in Guide and Settings. They are stripped before scanning, so any
+    // other occurrence in any scanned file is a failure.
+    const formerName = 'Roleplay' + 'Forge';
     const frozen = [
       'RoleplayForgeDB',
       'RoleplayForgeVerifier',
       'RoleplayForge-Passkey-Wrap-v1',
+      `PersonaKiln (formerly ${formerName}) Field Guide & Reference`,
+      `PersonaKiln (formerly ${formerName}) ·`,
     ];
     const binaryExtensions = new Set([
       'png', 'jpg', 'jpeg', 'gif', 'ico', 'webp', 'avif',

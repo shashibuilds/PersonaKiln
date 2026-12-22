@@ -15,6 +15,10 @@ export interface UISlice {
   theme: 'dark' | 'light';
   setTheme: (theme: 'dark' | 'light') => Promise<void>;
   loadThemeFromDb: () => Promise<void>;
+  // Mature-tagged cards stay hidden in the Library until this is on.
+  showMatureContent: boolean;
+  setShowMatureContent: (show: boolean) => Promise<void>;
+  loadShowMatureContentFromDb: () => Promise<void>;
 
   // Gallery Filter/Selection State
   searchQuery: string;

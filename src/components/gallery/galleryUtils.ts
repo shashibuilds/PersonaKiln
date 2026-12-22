@@ -2,6 +2,59 @@ import type { StoredCard } from '../../db';
 
 export type DuplicateChoice = 'overwrite' | 'duplicate' | 'cancel';
 
+// A card counts as mature only from explicit labels, never from prose:
+// a mature keyword in its tags or Chub topics, a true Chub nsfwImage
+// flag, or the legacy Chub rating string 'nsfw'. The numeric Chub star
+// rating is not a content rating, and descriptions are not scanned, so
+// a card that merely mentions a word stays visible.
+const MATURE_KEYWORDS = [
+  'nsfw',
+  '18+',
+  'adult',
+  'explicit',
+  'erotic',
+  'hentai',
+  'mature',
+  'r18',
+  'nc-17',
+  'lewd',
+] as const;
+
+// Boundary matching: the keyword must not be glued to other letters or
+// digits, so "Mature Themes" and "adult-content" match while
+// "adultery" and "matured-cheese" do not.
+const MATURE_KEYWORD_PATTERNS = MATURE_KEYWORDS.map(
+  (keyword) =>
+    new RegExp(
+      `(?:^|[^a-z0-9])${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`
+    )
+);
+
+function hasMatureKeyword(labels: unknown): boolean {
+  if (!Array.isArray(labels)) return false;
+  return labels.some(
+    (label) =>
+      typeof label === 'string' &&
+      MATURE_KEYWORD_PATTERNS.some((pattern) => pattern.test(label.toLowerCase()))
+  );
+}
+
+export function isMatureCard(cardRecord: StoredCard): boolean {
+  const data = cardRecord.cardData?.data;
+  if (hasMatureKeyword(cardRecord.tags) || hasMatureKeyword(data?.tags)) {
+    return true;
+  }
+  const chub = data?.extensions?.chub as
+    | { topics?: unknown; nsfwImage?: unknown; rating?: unknown }
+    | undefined;
+  if (!chub || typeof chub !== 'object') return false;
+  if (chub.nsfwImage === true) return true;
+  if (typeof chub.rating === 'string' && chub.rating.toLowerCase() === 'nsfw') {
+    return true;
+  }
+  return hasMatureKeyword(chub.topics);
+}
+
 export function getCardCoverUrl(cardRecord: StoredCard): string | null {
   const data = cardRecord.cardData?.data;
   if (!data) return null;

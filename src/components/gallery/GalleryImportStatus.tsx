@@ -26,12 +26,6 @@ export interface GalleryImportStatusProps {
   } | null;
   duplicateModalRef: React.RefObject<HTMLDivElement | null>;
   handleDuplicateChoice: (choice: DuplicateChoice, applyToAll: boolean) => void;
-  isChubModalOpen: boolean;
-  setIsChubModalOpen: (open: boolean) => void;
-  chubUrlInput: string;
-  setChubUrlInput: (url: string) => void;
-  isChubImporting: boolean;
-  handleChubImport: () => Promise<void>;
 }
 
 export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
@@ -48,12 +42,6 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
   duplicatePrompt,
   duplicateModalRef,
   handleDuplicateChoice,
-  isChubModalOpen,
-  setIsChubModalOpen,
-  chubUrlInput,
-  setChubUrlInput,
-  isChubImporting,
-  handleChubImport,
 }) => {
   const [isWarningsExpanded, setIsWarningsExpanded] = useState(false);
 
@@ -246,57 +234,6 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
         </div>
       )}
 
-      {/* Chub.ai Import Modal */}
-      {isChubModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-void-900 border border-knight-700/60 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-knight-800 pb-3">
-              <h3 className="text-sm font-bold text-mist-100 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
-                Import from Chub.ai
-              </h3>
-              <button
-                onClick={() => setIsChubModalOpen(false)}
-                aria-label="Close Chub modal"
-                className="text-knight-400 hover:text-mist-100 p-2 min-w-10 min-h-10 flex items-center justify-center rounded-lg touch-fast active:scale-95"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs text-knight-400 leading-relaxed">
-              Paste a direct Chub character URL (e.g., <code className="text-cyan-300 font-mono text-[10px]">https://chub.ai/characters/author/cardname</code>) or character ID/path.
-            </p>
-
-            <input
-              type="text"
-              placeholder="e.g. https://chub.ai/characters/author/cardname or 12345"
-              value={chubUrlInput}
-              onChange={(e) => setChubUrlInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleChubImport();
-              }}
-              className="w-full px-3.5 py-2.5 bg-void-950 border border-knight-700/80 rounded-xl text-xs text-mist-100 focus:outline-none focus:border-cyan-400"
-            />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                onClick={() => setIsChubModalOpen(false)}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-knight-400 hover:text-mist-100"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleChubImport}
-                disabled={isChubImporting || !chubUrlInput.trim()}
-                className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white text-xs font-semibold rounded-xl disabled:opacity-50 flex items-center gap-2 shadow-md shadow-cyan-950"
-              >
-                {isChubImporting ? 'Fetching...' : 'Import Character'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </>
   );
 };
