@@ -11,7 +11,7 @@ npm test
 npm run build
 ```
 
-`npm run lint` includes TypeScript checking and ESLint. CI runs the production PWA build after the tests pass. Check the latest [GitHub Actions run](https://github.com/KarlMuzen/RoleplayForge/actions) for the status of the current commit; do not infer current status from an earlier run.
+`npm run lint` includes TypeScript checking and ESLint. CI runs the production PWA build after the tests pass. Check the latest [GitHub Actions run](https://github.com/shashibuilds/PersonaKiln/actions) for the status of the current commit; do not infer current status from an earlier run.
 
 Run the same checks locally before tagging a release:
 

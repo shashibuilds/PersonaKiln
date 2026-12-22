@@ -39,6 +39,7 @@ export default function App() {
     loadProfilesFromDb,
     checkPassphraseSetup,
     loadThemeFromDb,
+    loadShowMatureContentFromDb,
     loadAssistantChatsFromDb,
     isOnboardingOpen,
     setIsOnboardingOpen,
@@ -48,6 +49,7 @@ export default function App() {
 
   useEffect(() => {
     loadThemeFromDb();
+    loadShowMatureContentFromDb();
     // Seed the starter personas into a fresh database first, so the
     // Library never opens on an empty screen; failures are logged only.
     seedStarterPersonas()
@@ -57,7 +59,7 @@ export default function App() {
     checkPassphraseSetup();
     loadAssistantChatsFromDb();
     useTokenTracker.getState().loadStats();
-  }, [loadThemeFromDb, loadCardsFromDb, loadProfilesFromDb, checkPassphraseSetup, loadAssistantChatsFromDb]);
+  }, [loadThemeFromDb, loadShowMatureContentFromDb, loadCardsFromDb, loadProfilesFromDb, checkPassphraseSetup, loadAssistantChatsFromDb]);
 
   // Guide overlay: Back button / Escape close it, and focus is trapped while open.
   const guideRef = useModalA11y(isOnboardingOpen, () => setIsOnboardingOpen(false));

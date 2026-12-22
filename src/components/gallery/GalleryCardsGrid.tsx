@@ -170,6 +170,9 @@ export interface GalleryCardsGridProps {
   setActiveTab: (tab: TabType) => void;
   hasActiveFilters: boolean;
   onClearFilters: () => void;
+  // Cards kept out of the list by the mature-content setting.
+  hiddenMatureCount?: number;
+  onOpenSettings?: () => void;
 }
 
 export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
@@ -192,7 +195,12 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   setActiveTab,
   hasActiveFilters,
   onClearFilters,
+  hiddenMatureCount = 0,
+  onOpenSettings,
 }) => {
+  // Every card is hidden by the mature-content setting: say so instead
+  // of claiming the library is empty or that filters matched nothing.
+  const matureOnlyEmpty = !hasActiveFilters && hiddenMatureCount > 0 && filteredCards.length === 0;
   return (
     <>
       {/* Bulk Operations Toolbar */}
@@ -248,16 +256,26 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
 
           <div>
             <h3 className="text-lg font-semibold text-(--text)">
-              {hasActiveFilters || allCards.length > 0 ? 'No matching characters' : 'No Character Cards Yet'}
+              {matureOnlyEmpty
+                ? 'Mature content is hidden'
+                : hasActiveFilters || allCards.length > 0
+                  ? 'No matching characters'
+                  : 'No Character Cards Yet'}
             </h3>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-(--muted)">
-              {hasActiveFilters || allCards.length > 0
-                ? 'Nothing matches these filters yet. Try a different search or reset the filters to see your full collection.'
-                : <>Import existing <span className="font-mono text-(--accent)">PNG / JSON / CHARX</span> cards, or create a character to start building your library.</>}
+              {matureOnlyEmpty
+                ? `${hiddenMatureCount} ${hiddenMatureCount === 1 ? 'card' : 'cards'} in your library ${hiddenMatureCount === 1 ? 'is' : 'are'} hidden because "Show mature content" is off. Turn it on in Settings to see ${hiddenMatureCount === 1 ? 'it' : 'them'}.`
+                : hasActiveFilters || allCards.length > 0
+                  ? 'Nothing matches these filters yet. Try a different search or reset the filters to see your full collection.'
+                  : <>Import existing <span className="font-mono text-(--accent)">PNG / JSON / CHARX</span> cards, or create a character to start building your library.</>}
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 pt-1">
-            {hasActiveFilters || allCards.length > 0 ? (
+            {matureOnlyEmpty && onOpenSettings ? (
+              <button onClick={onOpenSettings} className="min-h-11 rounded-[10px] bg-(--clay) px-4 py-2.5 text-sm font-semibold text-white touch-fast">
+                Open Settings
+              </button>
+            ) : hasActiveFilters || allCards.length > 0 ? (
               <button onClick={onClearFilters} className="min-h-11 rounded-[10px] border border-(--line) bg-(--bg) px-4 py-2.5 text-sm font-medium text-(--text) touch-fast">
                 Clear filters
               </button>

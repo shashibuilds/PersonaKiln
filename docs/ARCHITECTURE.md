@@ -1,12 +1,12 @@
 # Architecture
 
-Three diagrams of how RoleplayForge is built. GitHub draws the Mermaid blocks; any AI can read them as text. Edges in diagrams 1 and 2 come from the `import` lines and function calls in `src/` read at `main` `48c6eae` (2026-10-30), except where a note below says otherwise. They are not a full call trace. Device sync was removed by card 034 (PR #32, merge `b2f1afe`), so its boxes and arrows were taken out of diagrams 1 and 2 on 2026-10-31 from `PROJECT_STATE.md`; the restore path was re-read in `src/io/backup.ts` and `src/db/index.ts` on 2026-10-31 (see the open item under diagram 2); the rest was not re-read in `src/` since `48c6eae`. If a diagram and the code disagree, the code wins; fix the diagram.
+Three diagrams of how PersonaKiln (formerly RoleplayForge) is built. GitHub draws the Mermaid blocks; any AI can read them as text. Edges in diagrams 1 and 2 come from the `import` lines and function calls in `src/` read at `main` `48c6eae` (2026-10-30), except where a note below says otherwise. They are not a full call trace. Device sync was removed by card 034 (PR #32, merge `b2f1afe`), so its boxes and arrows were taken out of diagrams 1 and 2 on 2026-10-31 from `PROJECT_STATE.md`; the restore path was re-read in `src/io/backup.ts` and `src/db/index.ts` on 2026-10-31 (see the open item under diagram 2); the rest was not re-read in `src/` since `48c6eae`. If a diagram and the code disagree, the code wins; fix the diagram.
 
 An editable FigJam copy exists on the owner's Figma board. It is a picture only; this file is the source.
 
 ## 1. App layers
 
-No backend. Everything runs in the browser; the only network calls are to the model providers and to Chub (card import by URL). Since Task 028 no file under `src/components` imports the `db` object (a lint rule fails the build if one does), so screens read through the store; services, routing and `src/io` may use the database. Not re-checked since: how Chat and Test Lab save their data.
+No backend. Everything runs in the browser; the only network calls are to the model providers and to card links the user pastes (Chub or a direct PNG/JSON card link). Since Task 028 no file under `src/components` imports the `db` object (a lint rule fails the build if one does), so screens read through the store; services, routing and `src/io` may use the database. Not re-checked since: how Chat and Test Lab save their data.
 
 ```mermaid
 flowchart LR

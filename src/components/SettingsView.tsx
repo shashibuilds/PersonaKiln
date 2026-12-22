@@ -19,8 +19,11 @@ import {
   Smartphone,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { getBuildLabel } from '../utils/appInfo';
+import { useDialogStore } from '../store/useDialogStore';
 
 export const SettingsView: React.FC = () => {
   const { isInstallable, isInstalled, promptInstall } = usePWAInstall();
@@ -42,6 +45,8 @@ export const SettingsView: React.FC = () => {
     removePasskeyUnlock,
     theme,
     setTheme,
+    showMatureContent,
+    setShowMatureContent,
     loadCardsFromDb,
     settingsSection,
     setSettingsSection,
@@ -71,6 +76,23 @@ export const SettingsView: React.FC = () => {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
+  // Turning mature content on needs an 18+ confirmation; turning it
+  // off applies straight away.
+  const handleToggleMatureContent = async () => {
+    if (showMatureContent) {
+      await setShowMatureContent(false);
+      return;
+    }
+    const confirmed = await useDialogStore.getState().showConfirm(
+      'Mature-tagged cards are hidden in the Library while this is off. Turn it on only if you are 18 or older.',
+      'Show mature content?',
+      { confirmText: 'I am 18 or older', cancelText: 'Cancel' }
+    );
+    if (confirmed) {
+      await setShowMatureContent(true);
+    }
+  };
+
   const appearanceSection = (
     <section aria-label="Appearance">
       <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
@@ -94,6 +116,41 @@ export const SettingsView: React.FC = () => {
           <span>{theme === 'dark' ? 'Light Theme' : 'Dark Theme'}</span>
         </button>
       </div>
+      <div className="flex min-h-14 items-center gap-3 border-b border-(--line) px-4 py-2">
+        {showMatureContent ? (
+          <Eye className="h-5 w-5 shrink-0 text-(--accent)" />
+        ) : (
+          <EyeOff className="h-5 w-5 shrink-0 text-(--accent)" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-(--text)">Show mature content</p>
+          <p className="text-[13px] text-(--muted)">
+            {showMatureContent
+              ? 'Mature-tagged cards are shown in the Library'
+              : 'Mature-tagged cards are hidden in the Library'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={showMatureContent}
+          aria-label="Show mature content"
+          onClick={handleToggleMatureContent}
+          className="flex min-h-11 min-w-14 shrink-0 items-center justify-center touch-fast"
+        >
+          <span
+            className={`relative h-8 w-14 rounded-full transition-colors ${
+              showMatureContent ? 'bg-(--clay)' : 'bg-(--line)'
+            }`}
+          >
+            <span
+              className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${
+                showMatureContent ? 'left-7' : 'left-1'
+              }`}
+            />
+          </span>
+        </button>
+      </div>
     </section>
   );
 
@@ -108,7 +165,7 @@ export const SettingsView: React.FC = () => {
     {
       key: 'appearance',
       title: 'Appearance',
-      subtitle: theme === 'dark' ? 'Dark theme' : 'Light theme',
+      subtitle: `${theme === 'dark' ? 'Dark theme' : 'Light theme'} · Mature content ${showMatureContent ? 'shown' : 'hidden'}`,
       icon: <Palette className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
       content: appearanceSection,
     },
@@ -207,7 +264,7 @@ export const SettingsView: React.FC = () => {
   // Build info footer - include this in bug reports so we know which build you're on
   const buildFooter = (
     <p className="select-text px-4 pt-5 text-center text-xs text-(--muted)">
-      {getBuildLabel()}
+      PersonaKiln (formerly RoleplayForge) · {getBuildLabel()}
     </p>
   );
 

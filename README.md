@@ -1,10 +1,10 @@
 # PersonaKiln — Local-First AI Roleplay Workbench (Character Card V2/V3, CHARX & Lorebook Editor)
 
-**Live App (PWA):** [roleplayforge.vercel.app](https://roleplayforge.vercel.app) · **Source:** [github.com/shashibuilds/PersonaKiln](https://github.com/shashibuilds/PersonaKiln) · **Docs:** [Platform Support](docs/PLATFORM_SUPPORT.md) | [Roadmap](docs/ROADMAP.md)
+**Live App (PWA):** [personakiln.vercel.app](https://personakiln.vercel.app) · **Source:** [github.com/shashibuilds/PersonaKiln](https://github.com/shashibuilds/PersonaKiln) · **Docs:** [Platform Support](docs/PLATFORM_SUPPORT.md) | [Roadmap](docs/ROADMAP.md)
 
-**PersonaKiln** is a local-first browser workbench for authoring, organizing, converting, and testing AI roleplay assets. The aim is to give creators a reliable place to manage **Character Cards (V2/V3, PNG, JSON, CHARX)**, **lorebooks**, **generation presets**, and **repeatable LLM evaluations** without overstating cross-platform compatibility.
+**PersonaKiln** (formerly RoleplayForge) is a local-first browser workbench for authoring, organizing, converting, and testing AI roleplay assets. The aim is to give creators a reliable place to manage **Character Cards (V2/V3, PNG, JSON, CHARX)**, **lorebooks**, **generation presets**, and **repeatable LLM evaluations** without overstating cross-platform compatibility.
 
-> **Repository state (2026-11-03 — v1.0.0):** Production deploys from `main` to [roleplayforge.vercel.app](https://roleplayforge.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a context bar (undo, redo, save status), paste-to-card import, a chat test bench for cards (with alternate greeting and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, 62 test suites, and a production PWA build.
+> **Repository state (2026-11-03 — v1.0.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a context bar (undo, redo, save status), paste-to-card import, a chat test bench for cards (with alternate greeting and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, 62 test suites, and a production PWA build.
 
 ---
 
@@ -13,7 +13,7 @@
 The current codebase includes:
 
 - **Character Card V2 & V3 Studio:** A searchable card gallery and full Character Card V2/V3 editing workflows.
-- **Multi-Format Import & Export:** PNG card metadata (with V2 backfill and extra-asset chunk preservation), JSON, CHARX, and multi-card ZIP import/export paths, plus a public Chub card import path and paste-to-card import.
+- **Multi-Format Import & Export:** PNG card metadata (with V2 backfill and extra-asset chunk preservation), JSON, CHARX, and multi-card ZIP import/export paths, plus an "Add from link" path (Chub links and direct PNG/JSON card links, previewed before saving) and paste-to-card import.
 - **Lorebook Editor & Diagnostics:** Lorebook entry editing, activation keys, regex options, position preservation, and overlap utilities.
 - **Schema-Validated AI Patching:** AI-proposed card patches with diff review, selective application, and undo/redo support.
 - **Scenario Testing & Model Evaluation:** Card variants, comparison tools, chat test bench, scenario runs, transcript review, and diagnostic metrics.

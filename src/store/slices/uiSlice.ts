@@ -57,6 +57,29 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
     }
   },
 
+  showMatureContent: false,
+  loadShowMatureContentFromDb: async () => {
+    try {
+      const rec = await db.settings.get('show_mature_content');
+      set({ showMatureContent: rec?.value === true });
+    } catch (e) {
+      console.error('Failed to load mature content setting:', e);
+    }
+  },
+  setShowMatureContent: async (show) => {
+    set({ showMatureContent: show });
+    try {
+      await db.settings.put({ key: 'show_mature_content', value: show });
+    } catch (e) {
+      console.error('Failed to save mature content setting:', e);
+      useToastStore.getState().showToast({
+        title: 'Failed to save setting',
+        message: e instanceof Error ? e.message : 'Database write error',
+        type: 'error',
+      });
+    }
+  },
+
   searchQuery: '',
   setSearchQuery: (q) => set({ searchQuery: q }),
   selectedTag: null,

@@ -9,7 +9,7 @@
 | PNG cards with `chara` / `ccv3` metadata | Implemented path | Keep malformed, missing and oversized metadata covered by regression tests. |
 | Character Card JSON | Implemented path | Test round trips for known and unknown fields. |
 | CHARX archives | Implemented path | Bundled assets, archive safety and lorebook references need explicit fixtures. |
-| Public Chub card import | Implemented path exists | Network/CORS failures, inaccessible cards and upstream schema changes can affect it; this is not an API-partnership claim. |
+| Add from link (Chub or direct PNG/JSON card link) | Implemented path exists, with a preview before saving | Network/CORS failures, inaccessible cards and upstream schema changes can affect it; this is not an API-partnership claim. |
 | Lorebook editing | Implemented | Cross-platform export parity and actual runtime activation need platform-specific tests. |
 | Preset authoring/import/export across platforms | Planned | Do not advertise general portable preset support until schemas and adapters are implemented and tested. |
 | SillyTavern-specific behavior | Candidate first adapter | Field overlap is not enough; validate settings, lorebook semantics and export behavior against current docs or a test instance. |

@@ -1,10 +1,10 @@
-# Roleplay Forge: Product Vision
+# PersonaKiln: Product Vision
 
 ## Mission
 
 Build one local-first AI roleplay workbench where creators can author, organize, configure, validate, compare and test roleplay assets without losing important data when moving between supported formats and platforms.
 
-Roleplay Forge is an authoring and testing workspace, not a replacement for every roleplay frontend. It helps users prepare assets and understand their behavior in target runtimes.
+PersonaKiln is an authoring and testing workspace, not a replacement for every roleplay frontend. It helps users prepare assets and understand their behavior in target runtimes.
 
 ## Shared workspace
 
