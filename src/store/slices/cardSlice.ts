@@ -14,6 +14,7 @@ import {
   writeAutosaveDraft,
 } from '../autosaveDraft';
 import type { CardStore, CardSlice, UndoState } from './types';
+import { requestPersistentStorageOnce } from './sessionSlice';
 
 const MAX_UNDO_STACK_SIZE = 50;
 let lastUndoPushTime = 0;
@@ -378,6 +379,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   },
 
   createNewCard: async (name = 'New Character') => {
+    requestPersistentStorageOnce();
     const newCard = createNewDefaultCard(name);
     const uuid = crypto.randomUUID();
     const currentCards = get().cards;
@@ -402,6 +404,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   },
 
   createVariant: async (sourceUuid: string, label = 'Variant'): Promise<string> => {
+    requestPersistentStorageOnce();
     const source = await db.cards.where('uuid').equals(sourceUuid).first();
     if (!source) {
       throw new Error(`Source card with UUID ${sourceUuid} not found`);
@@ -465,6 +468,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   },
 
   saveActiveCard: async () => {
+    requestPersistentStorageOnce();
     try {
       const { activeCardUuid, activeCard, activeCardEmbeddedAssets, isAssetsDirty } = get();
       if (!activeCardUuid || !activeCard) return;
@@ -545,6 +549,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   },
 
   saveActiveCardMetadata: async () => {
+    requestPersistentStorageOnce();
     try {
       const { activeCardUuid, activeCard } = get();
       if (!activeCardUuid || !activeCard) return;
@@ -991,6 +996,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   },
 
   importCardRecord: async (card, embeddedAssets = {}, overwriteUuid) => {
+    requestPersistentStorageOnce();
     const currentCards = get().cards;
 
     if (overwriteUuid) {

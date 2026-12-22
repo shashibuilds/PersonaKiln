@@ -145,13 +145,14 @@ export async function sendSingleLLMRequest(
   profile: ConnectionProfile,
   options: LLMRequestOptions
 ): Promise<LLMResponse> {
-  let apiKey = profile.apiKey;
-  try {
-    const decrypted = await useCardStore.getState().getDecryptedApiKey(profile);
-    if (decrypted) apiKey = decrypted;
-  } catch {
-    // fallback to profile.apiKey
+  const decrypted = await useCardStore.getState().getDecryptedApiKey(profile);
+  if (
+    profile.apiKey?.startsWith('enc.v1.') &&
+    (!decrypted || decrypted.startsWith('enc.v1.'))
+  ) {
+    throw new Error('Encrypted API key could not be unlocked. Unlock the vault and try again.');
   }
+  const apiKey = decrypted || profile.apiKey;
 
   const { messages, temperature = 0.7, maxTokens = 1000, systemPrompt } = options;
 
