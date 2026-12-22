@@ -137,7 +137,6 @@ export const CrucibleView: React.FC = () => {
 
   const [copiedReport, setCopiedReport] = useState(false);
   const [isExportingBadge, setIsExportingBadge] = useState(false);
-  const [actualPromptTokens, setActualPromptTokens] = useState<number | null>(null);
 
   // Lorebook simulator state
   const [simulatorInput, setSimulatorInput] = useState('');
@@ -252,7 +251,6 @@ export const CrucibleView: React.FC = () => {
     lorebookTokens;
 
   const targetBudget = 4096;
-  const budgetPercentage = Math.min(Math.round((totalCardTokens / targetBudget) * 100), 100);
 
   // Trust score counts only auto-graded probes with a result and no error.
   const { passed: totalPassed, graded: totalTested, rate: passRate } = summarizeProbeScore(
@@ -459,9 +457,6 @@ export const CrucibleView: React.FC = () => {
         return v;
       });
 
-      const primaryTokens = outputs.find((o) => o.profUuid === primaryProfUuid)?.actualTokensUsed;
-      const firstTokens = outputs.find((o) => o.actualTokensUsed !== undefined)?.actualTokensUsed;
-      setActualPromptTokens(primaryTokens ?? firstTokens ?? null);
       await updateActiveCardTestSuites(updatedVectors);
     } finally {
       setIsRunningCrucible(false);
@@ -517,7 +512,7 @@ export const CrucibleView: React.FC = () => {
             <FlaskConical className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />
             Character Laboratory & Stress Testing
           </h2>
-          <p className="mt-0.5 text-[13px] text-(--muted)">Token budget analysis and Crucible adversarial testing</p>
+          <p className="mt-0.5 text-[13px] text-(--muted)">Crucible adversarial testing for this character</p>
         </div>
 
         <button
@@ -529,39 +524,22 @@ export const CrucibleView: React.FC = () => {
         </button>
       </div>
 
-      {/* Paid-request warning: visible before any run control below */}
+      {/* Paid-request warning: visible before any run control below.
+          The token budget breakdown lives in Forge > Prompt, not here. */}
       <div
         role="note"
-        className="mx-4 mt-4 flex items-start gap-3 rounded-[10px] border border-(--line) bg-(--surface) p-3"
+        className="mx-4 mt-3 flex items-start gap-2.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2.5"
       >
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
-        <p className="text-[13px] leading-relaxed text-(--text)">
-          <span className="font-semibold">Runs send paid API requests.</span>{' '}
-          <span className="text-(--muted)">
-            Run All, Run Variant Probes, and Run Scenario call your configured connection profile and may incur
-            provider charges — each probe is sent several times, and comparing models or variants multiplies the
-            requests. The token budget, lorebook simulator, and Pre-Flight Audit run locally for free.
-          </span>
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <p className="text-[13px] leading-snug text-(--text)">
+          <span className="font-semibold">Runs send paid API requests</span>{' '}
+          <span className="text-(--muted)">to your connection profile and may incur charges. Pre-Flight Audit is free.</span>
         </p>
       </div>
 
-      {/* 1. Token Budget Breakdown */}
-      <TokenBudgetPanel
-        totalCardTokens={totalCardTokens}
-        targetBudget={targetBudget}
-        budgetPercentage={budgetPercentage}
-        actualPromptTokens={actualPromptTokens}
-        descTokens={descTokens}
-        personalityTokens={personalityTokens}
-        scenarioTokens={scenarioTokens}
-        firstMesTokens={firstMesTokens}
-        systemPromptTokens={systemPromptTokens}
-        lorebookTokens={lorebookTokens}
-      />
-
-      {/* 2. Crucible Adversarial Stress Testing */}
+      {/* 1. Crucible Adversarial Stress Testing */}
       <section aria-label="Crucible Adversarial Probes">
-        <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        <h3 className="px-4 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
           Crucible Adversarial Probes
         </h3>
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
@@ -688,7 +666,7 @@ export const CrucibleView: React.FC = () => {
         )}
       </section>
 
-      {/* 3. Scripted Scenario Auto-Runner */}
+      {/* 2. Scripted Scenario Auto-Runner */}
       <ScenarioAutoRunnerPanel
         crucibleRun={crucibleRun}
         cards={cards}
@@ -698,7 +676,7 @@ export const CrucibleView: React.FC = () => {
         profiles={profiles}
       />
 
-      {/* 4. Lorebook Activation Simulator */}
+      {/* 3. Lorebook Activation Simulator */}
       <LorebookSimulatorPanel
         simulatorInput={simulatorInput}
         setSimulatorInput={setSimulatorInput}

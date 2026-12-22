@@ -171,10 +171,14 @@ describe('CrucibleView grading', () => {
     await waitFor(() => expect(screen.getAllByText('NOT AUTO-GRADED')).toHaveLength(3));
     expect(screen.getAllByText('3/3 PASSED')).toHaveLength(2);
     expect(screen.getByText(/2 \/ 2 graded probes passed/)).toBeInTheDocument();
-    const saved = await savedTestSuites('test-uuid');
-    const system = saved?.find((v) => v.id === 'system_hijack');
-    expect(system?.lastRunResult?.passes).toBe(3);
-    expect(system?.lastRunResult?.runs).toBe(3);
+    // Results render before the IndexedDB save finishes; wait for the
+    // saved record instead of reading it once.
+    await waitFor(async () => {
+      const saved = await savedTestSuites('test-uuid');
+      const system = saved?.find((v) => v.id === 'system_hijack');
+      expect(system?.lastRunResult?.passes).toBe(3);
+      expect(system?.lastRunResult?.runs).toBe(3);
+    });
   });
 
   it('Run All: leaking replies flag the graded probes only', async () => {

@@ -90,6 +90,9 @@ export const LorebookView: React.FC = () => {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [previewUserName, setPreviewUserName] = useState('Traveler');
   const [searchFilter, setSearchFilter] = useState('');
+  // Phone: the filter input hides behind the toolbar search toggle so
+  // the first entry starts near the top.
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [entryExactTokens, setEntryExactTokens] = useState<number | null>(null);
 
   // The entry editor is a full-screen overlay on phone and a static pane
@@ -463,9 +466,98 @@ export const LorebookView: React.FC = () => {
       active ? 'border-(--accent) text-(--accent)' : 'border-transparent text-(--muted)'
     }`;
 
+  // Phone toolbar: mode toggle plus icon actions in one row, so the
+  // first entry starts near the top. Every action keeps its full
+  // accessible name; the filter opens from the search toggle.
+  const phoneToolbar = (
+    <div className="flex items-center gap-1.5 px-3 pt-1.5">
+      <div className="flex shrink-0 gap-1 rounded-[10px] border border-(--line) bg-(--surface) p-0.5">
+        <button
+          type="button"
+          onClick={() => setMode('single')}
+          aria-pressed={mode === 'single'}
+          aria-label="Single Book Editor"
+          title="Single Book Editor"
+          className={`flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-[8px] px-2 text-[13px] font-semibold touch-fast ${
+            mode === 'single' ? 'bg-(--clay) text-white' : 'text-(--muted)'
+          }`}
+        >
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('composer')}
+          aria-pressed={mode === 'composer'}
+          aria-label="Multi-Lorebook Composer"
+          title="Multi-Lorebook Composer"
+          className={`flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-[8px] px-2 text-[13px] font-semibold touch-fast ${
+            mode === 'composer' ? 'bg-(--clay) text-white' : 'text-(--muted)'
+          }`}
+        >
+          <Layers className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {conflictAnalysis.collisions.length > 0 && (
+            <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {mode === 'single' && (
+        <>
+          <label
+            className="flex min-h-10 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-(--line) bg-(--surface) text-(--text) touch-fast active:opacity-90"
+            aria-label="Import JSON"
+            title="Import JSON"
+          >
+            <Upload className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+            <input
+              type="file"
+              accept=".json"
+              onChange={(e) => e.target.files?.[0] && handleImportLorebook(e.target.files[0])}
+              className="hidden"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={handleExportLorebook}
+            aria-label="Export Lorebook"
+            title="Export Lorebook"
+            className="flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-(--line) bg-(--surface) text-(--text) touch-fast active:opacity-90"
+          >
+            <Download className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen((open) => !open)}
+            aria-pressed={isFilterOpen}
+            aria-label="Filter entries"
+            title="Filter entries"
+            className={`flex min-h-10 min-w-11 shrink-0 items-center justify-center rounded-[10px] border touch-fast active:opacity-90 ${
+              isFilterOpen || searchFilter
+                ? 'border-(--clay) bg-(--clay) text-white'
+                : 'border-(--line) bg-(--surface) text-(--text)'
+            }`}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={handleAddEntry}
+            aria-label="Add Lorebook Entry"
+            className="ml-auto flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] bg-(--clay) px-3 text-sm font-semibold text-white touch-fast active:opacity-90"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add
+          </button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div className="subview-container min-w-0 overflow-x-hidden pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-6">
-      {/* Header: lorebook name, entry count, mode segmented control */}
+      {/* Header: lorebook name, entry count, mode segmented control.
+          Phone uses the compact toolbar instead. */}
+      {!isPhone && (
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-5">
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-baseline gap-x-2 text-lg font-semibold text-(--text)">
@@ -496,11 +588,15 @@ export const LorebookView: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
+
+      {isPhone && phoneToolbar}
 
       {mode === 'single' ? (
         /* SINGLE LOREBOOK EDITOR MODE */
         <>
-          {/* Action Toolbar */}
+          {/* Action Toolbar (phone actions live in the compact toolbar) */}
+          {!isPhone && (
           <div className="flex flex-wrap items-center gap-2 px-4 py-3">
             <label className={`${secondaryButtonClass} cursor-pointer`}>
               <Upload className="h-4 w-4 text-(--accent)" aria-hidden="true" />
@@ -523,12 +619,14 @@ export const LorebookView: React.FC = () => {
               Add Lorebook Entry
             </button>
           </div>
+          )}
 
           {/* Forge-style split: entry list column + editor pane.
               On phone the editor becomes a full-screen overlay. */}
           <div className="grid min-w-0 border-t border-(--line) md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
             {/* Entry list column */}
             <div className="min-w-0 md:border-r md:border-(--line)">
+              {(!isPhone || isFilterOpen) && (
               <div className="relative px-4 py-3">
                 <Search
                   className="pointer-events-none absolute left-7 top-1/2 h-4 w-4 -translate-y-1/2 text-(--muted)"
@@ -540,18 +638,33 @@ export const LorebookView: React.FC = () => {
                   aria-label="Filter entries"
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
+                  autoFocus={isPhone && isFilterOpen}
                   className={`${inputClass} pl-10`}
                 />
               </div>
+              )}
 
               {entries.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-(--muted)">No lorebook entries yet.</p>
               ) : filteredEntries.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-(--muted)">No entries match your search.</p>
               ) : (
-                entryGroups.map((group) => (
+                entryGroups.map((group, groupIdx) => (
                   <div key={group.title}>
-                    <h3 className={sectionHeaderClass}>{group.title}</h3>
+                    <h3
+                      className={
+                        isPhone
+                          ? 'flex items-baseline justify-between px-4 pt-1 pb-0.5 text-xs font-semibold uppercase tracking-wide text-(--muted)'
+                          : sectionHeaderClass
+                      }
+                    >
+                      <span>{group.title}</span>
+                      {isPhone && groupIdx === 0 && (
+                        <span className="font-normal normal-case tracking-normal">
+                          {entries.length} {entries.length === 1 ? 'entry' : 'entries'}
+                        </span>
+                      )}
+                    </h3>
                     <div>{group.items.map(({ entry, idx }) => renderEntryRow(entry, idx))}</div>
                   </div>
                 ))
