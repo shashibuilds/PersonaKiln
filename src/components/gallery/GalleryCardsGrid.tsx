@@ -86,7 +86,7 @@ export const SortableCard: React.FC<SortableCardProps> = ({
       <div
         {...attributes}
         {...listeners}
-        className="drag-handle absolute top-2 left-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/50 text-white hover:text-white hover:bg-black/80 backdrop-blur-md cursor-grab active:cursor-grabbing border border-knight-700/40 opacity-80 group-hover:opacity-100 transition-all shadow-md touch-none"
+        className="drag-handle absolute top-2 left-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:text-white hover:bg-black/80 cursor-grab active:cursor-grabbing border border-knight-700/40 opacity-80 group-hover:opacity-100 transition-all shadow-md touch-none"
         title="Drag to reorder card"
       >
         <GripVertical className="w-4 h-4 text-white group-hover:text-maroon-300" />
@@ -98,7 +98,7 @@ export const SortableCard: React.FC<SortableCardProps> = ({
           onSelect(card.uuid);
         }}
         aria-label={isSelected ? `Deselect ${card.name}` : `Select ${card.name}`}
-        className="select-btn absolute top-2 right-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/40 text-white hover:bg-black/60 backdrop-blur-md touch-fast active:scale-90 border border-knight-700/40"
+        className="select-btn absolute top-2 right-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 touch-fast active:scale-90 border border-knight-700/40"
       >
         {isSelected ? (
           <CheckSquare className="w-4 h-4 text-maroon-400" />
@@ -128,13 +128,13 @@ export const SortableCard: React.FC<SortableCardProps> = ({
           <div className="flex flex-wrap gap-1">
             {card.variantOf ? (
               <span
-                className="px-2 py-0.5 rounded-md bg-black/55 text-white text-[10px] font-medium border border-white/20 backdrop-blur-md truncate max-w-[130px]"
+                className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-white/20 truncate max-w-[130px]"
                 title={`Variant of ${parentCard?.name || 'parent'}${card.variantLabel ? ` (${card.variantLabel})` : ''}`}
               >
                 Variant of {parentCard?.name || 'parent'}
               </span>
             ) : variantCount > 0 ? (
-              <span className="px-2 py-0.5 rounded-md bg-black/55 text-white text-[10px] font-medium border border-white/20 backdrop-blur-md">
+              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-white/20">
                 {variantCount} {variantCount === 1 ? 'variant' : 'variants'}
               </span>
             ) : null}
@@ -142,13 +142,13 @@ export const SortableCard: React.FC<SortableCardProps> = ({
               card.tags.slice(0, 1).map((t) => (
                 <span
                   key={t}
-                  className="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-md text-knight-300 text-[10px] font-medium border border-knight-700/40"
+                  className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-knight-700/40"
                 >
                   {t}
                 </span>
               ))
             ) : (
-              <span className="px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-md text-knight-400 text-[10px] font-medium border border-knight-700/40">
+              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-knight-700/40">
                 {card.cardData.spec_version === '3.0' ? 'CCv3' : 'CCv2'}
               </span>
             )}
