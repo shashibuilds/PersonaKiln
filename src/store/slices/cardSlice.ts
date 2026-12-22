@@ -3,6 +3,7 @@ import { db, type StoredCard, type StoredLorebook, type CrucibleVector, type Cru
 import type { CharacterCardV3 } from '../../schemas/cardSchema';
 import { createNewDefaultCard } from '../../utils/cardDefaults';
 import { describeStorageError } from '../../utils/storageErrors';
+import { LIMITS } from '../../schemas/limits';
 import { useToastStore } from '../useToastStore';
 import {
   clearAutosaveDraft,
@@ -169,6 +170,24 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         set({ saveState: 'idle' });
       }
     }
+  };
+
+  // After saving one card, swap just that record into the in-memory list
+  // instead of reloading every card from IndexedDB. Existing order is
+  // kept; a full reload happens only when the card is not in the list yet
+  // (or could not be read back).
+  const syncSavedCardInList = async (
+    savedRecord: StoredCard | undefined,
+  ): Promise<void> => {
+    if (!savedRecord || !get().cards.some((card) => card.uuid === savedRecord.uuid)) {
+      await get().loadCardsFromDb();
+      return;
+    }
+    set({
+      cards: get().cards.map((card) =>
+        card.uuid === savedRecord.uuid ? savedRecord : card,
+      ),
+    });
   };
 
   return {
@@ -405,6 +424,9 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
 
   createVariant: async (sourceUuid: string, label = 'Variant'): Promise<string> => {
     requestPersistentStorageOnce();
+    // Flush a pending autosave first, so an edit made inside the 800 ms
+    // window is in IndexedDB before the source card is read and cloned.
+    await flushAutosave();
     const source = await db.cards.where('uuid').equals(sourceUuid).first();
     if (!source) {
       throw new Error(`Source card with UUID ${sourceUuid} not found`);
@@ -415,7 +437,14 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
     const now = Math.floor(Date.now() / 1000);
 
     const cleanLabel = label.trim() || 'Variant';
-    const variantName = `${source.name} (${cleanLabel})`;
+    // Cap the generated name at the storage limit, trimming the base name
+    // first so the label survives; a label that alone fills the limit is
+    // trimmed inside the parentheses.
+    const labelSuffix = ` (${cleanLabel})`;
+    const variantName =
+      labelSuffix.length <= LIMITS.NAME
+        ? `${source.name.slice(0, LIMITS.NAME - labelSuffix.length)}${labelSuffix}`
+        : `(${cleanLabel.slice(0, LIMITS.NAME - 2)})`;
 
     // Deep-clone cardData, testSuites, scenarios, embeddedAssets
     const clonedCardData: CharacterCardV3 = JSON.parse(JSON.stringify(source.cardData));
@@ -536,7 +565,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
           activeCardRecord: savedRecord ?? get().activeCardRecord,
         });
       }
-      await get().loadCardsFromDb();
+      await syncSavedCardInList(savedRecord);
     } catch (err) {
       console.error('Failed to save card metadata:', err);
       set({ saveState: 'error' });
@@ -604,7 +633,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
           activeCardRecord: savedRecord ?? get().activeCardRecord,
         });
       }
-      await get().loadCardsFromDb();
+      await syncSavedCardInList(savedRecord);
     } catch (err) {
       console.error('Failed to save card metadata:', err);
       set({ saveState: 'error' });
