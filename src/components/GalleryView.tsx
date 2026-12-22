@@ -25,6 +25,9 @@ import { GalleryImportStatus } from './gallery/GalleryImportStatus';
 import { GalleryFilterBar } from './gallery/GalleryFilterBar';
 import { GalleryCardsGrid } from './gallery/GalleryCardsGrid';
 import { PasteImportModal } from './gallery/PasteImportModal';
+import { Sheet, SheetRow } from './Sheet';
+import { CardAvatar } from './CardAvatar';
+import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer } from 'lucide-react';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
 import { getCardCoverUrl, type DuplicateChoice } from './gallery/galleryUtils';
 
@@ -48,7 +51,11 @@ export const GalleryView: React.FC = () => {
     createNewCard,
     setActiveTab,
     importCardRecord,
+    activeCardUuid,
   } = useCardStore();
+
+  const [selectMode, setSelectMode] = useState(false);
+  const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
@@ -534,98 +541,243 @@ export const GalleryView: React.FC = () => {
     setActiveTab('editor');
   };
 
+  const summaryCard =
+    filteredCards.find((c) => c.uuid === activeCardUuid) ?? filteredCards[0] ?? null;
+
+  const openCard = async (uuid: string) => {
+    if (selectMode) {
+      toggleSelectCardUuid(uuid);
+      return;
+    }
+    await handleCardClick(uuid);
+  };
+
   return (
-    <div className="subview-container p-4 md:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Search & Action Bar */}
-      <GalleryToolbar
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        isImporting={isImporting}
-        cardsCount={cards.length}
-        selectedCount={selectedCardUuids.length}
-        fileInputRef={fileInputRef}
-        zipInputRef={zipInputRef}
-        folderInputRef={folderInputRef}
-        isImportDropdownOpen={isImportDropdownOpen}
-        setIsImportDropdownOpen={setIsImportDropdownOpen}
-        importDropdownRef={importDropdownRef}
-        isExportDropdownOpen={isExportDropdownOpen}
-        setIsExportDropdownOpen={setIsExportDropdownOpen}
-        exportDropdownRef={exportDropdownRef}
-        onOpenChubModal={() => setIsChubModalOpen(true)}
-        onOpenPasteModal={() => setIsPasteModalOpen(true)}
-        onBulkExportAllZip={handleBulkExportAllZip}
-        onBulkExportSelectedZip={handleBulkExportSelectedZip}
-        onExportAllJsonBundle={handleExportAllJsonBundle}
-        onFileUpload={handleFileUpload}
-        onCreateCard={async () => {
-          await createNewCard('New Character');
-          setActiveTab('editor');
-        }}
-      />
+    <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+      {/* List column */}
+      <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
+        <div className="flex min-h-[52px] shrink-0 items-center gap-1 px-4">
+          <h2 className="flex-1 truncate text-xl font-semibold text-(--text)">Library</h2>
+          <button
+            type="button"
+            onClick={() => setSelectMode((mode) => !mode)}
+            aria-pressed={selectMode}
+            className={`min-h-11 rounded-[10px] px-3 text-sm touch-fast ${
+              selectMode ? 'font-semibold text-(--accent)' : 'text-(--muted)'
+            }`}
+          >
+            {selectMode ? 'Done' : 'Select'}
+          </button>
+        </div>
 
-      {isPasteModalOpen && (
-        <PasteImportModal
-          isOpen={isPasteModalOpen}
-          onClose={() => setIsPasteModalOpen(false)}
-          onCreateCard={handleCreateFromPaste}
+        <div className="shrink-0 space-y-3 px-4 pb-3">
+          {/* Search & Action Bar */}
+          <GalleryToolbar
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            isImporting={isImporting}
+            cardsCount={cards.length}
+            selectedCount={selectedCardUuids.length}
+            fileInputRef={fileInputRef}
+            zipInputRef={zipInputRef}
+            folderInputRef={folderInputRef}
+            isImportDropdownOpen={isImportDropdownOpen}
+            setIsImportDropdownOpen={setIsImportDropdownOpen}
+            importDropdownRef={importDropdownRef}
+            isExportDropdownOpen={isExportDropdownOpen}
+            setIsExportDropdownOpen={setIsExportDropdownOpen}
+            exportDropdownRef={exportDropdownRef}
+            onOpenChubModal={() => setIsChubModalOpen(true)}
+            onOpenPasteModal={() => setIsPasteModalOpen(true)}
+            onBulkExportAllZip={handleBulkExportAllZip}
+            onBulkExportSelectedZip={handleBulkExportSelectedZip}
+            onExportAllJsonBundle={handleExportAllJsonBundle}
+            onFileUpload={handleFileUpload}
+            onCreateCard={async () => {
+              await createNewCard('New Character');
+              setActiveTab('editor');
+            }}
+          />
+
+          {/* Tag Filter Bar */}
+          <GalleryFilterBar
+            allTags={allTags}
+            selectedTag={selectedTag}
+            setSelectedTag={setSelectedTag}
+          />
+        </div>
+
+        {isPasteModalOpen && (
+          <PasteImportModal
+            isOpen={isPasteModalOpen}
+            onClose={() => setIsPasteModalOpen(false)}
+            onCreateCard={handleCreateFromPaste}
+          />
+        )}
+
+        {/* Import Status & Modals */}
+        <div className="shrink-0 space-y-3 px-4 pb-3">
+        <GalleryImportStatus
+          dragOver={dragOver}
+          setDragOver={setDragOver}
+          onFileUpload={handleFileUpload}
+          fileInputRef={fileInputRef}
+          importSuccessMessage={importSuccessMessage}
+          setImportSuccessMessage={setImportSuccessMessage}
+          importError={importError}
+          setImportError={setImportError}
+          importWarning={importWarning}
+          setImportWarning={setImportWarning}
+          duplicatePrompt={duplicatePrompt}
+          duplicateModalRef={duplicateModalRef}
+          handleDuplicateChoice={handleDuplicateChoice}
+          isChubModalOpen={isChubModalOpen}
+          setIsChubModalOpen={setIsChubModalOpen}
+          chubUrlInput={chubUrlInput}
+          setChubUrlInput={setChubUrlInput}
+          isChubImporting={isChubImporting}
+          handleChubImport={handleChubImport}
         />
-      )}
+        </div>
 
-      {/* Import Status & Modals */}
-      <GalleryImportStatus
-        dragOver={dragOver}
-        setDragOver={setDragOver}
-        onFileUpload={handleFileUpload}
-        fileInputRef={fileInputRef}
-        importSuccessMessage={importSuccessMessage}
-        setImportSuccessMessage={setImportSuccessMessage}
-        importError={importError}
-        setImportError={setImportError}
-        importWarning={importWarning}
-        setImportWarning={setImportWarning}
-        duplicatePrompt={duplicatePrompt}
-        duplicateModalRef={duplicateModalRef}
-        handleDuplicateChoice={handleDuplicateChoice}
-        isChubModalOpen={isChubModalOpen}
-        setIsChubModalOpen={setIsChubModalOpen}
-        chubUrlInput={chubUrlInput}
-        setChubUrlInput={setChubUrlInput}
-        isChubImporting={isChubImporting}
-        handleChubImport={handleChubImport}
-      />
+        {/* Card rows */}
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-4">
+          <GalleryCardsGrid
+            isLoadingCards={isLoadingCards}
+            filteredCards={filteredCards}
+            allCards={cards}
+            selectedCardUuids={selectedCardUuids}
+            selectMode={selectMode}
+            toggleSelectCardUuid={toggleSelectCardUuid}
+            clearCardSelections={clearCardSelections}
+            bulkDeleteCards={bulkDeleteCards}
+            handleBulkExportSelectedZip={handleBulkExportSelectedZip}
+            handleCardClick={openCard}
+            sensors={sensors}
+            activeId={activeId}
+            handleDragStart={handleDragStart}
+            handleDragEnd={handleDragEnd}
+            fileInputRef={fileInputRef}
+            createNewCard={createNewCard}
+            setActiveTab={setActiveTab}
+            hasActiveFilters={Boolean(searchQuery.trim() || selectedTag)}
+            onClearFilters={() => {
+              setSearchQuery('');
+              setSelectedTag(null);
+            }}
+          />
 
-      {/* Tag Filter Bar */}
-      <GalleryFilterBar
-        allTags={allTags}
-        selectedTag={selectedTag}
-        setSelectedTag={setSelectedTag}
-      />
+          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] flex justify-end px-4 pt-3 md:bottom-4">
+            <button
+              type="button"
+              onClick={() => setIsAddSheetOpen(true)}
+              className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-[15px] font-semibold text-white shadow-lg touch-fast active:opacity-90"
+            >
+              <Plus className="h-5 w-5" />
+              Add card
+            </button>
+          </div>
+        </div>
+      </div>
 
-      {/* Cards Grid & Bulk Actions */}
-      <GalleryCardsGrid
-        isLoadingCards={isLoadingCards}
-        filteredCards={filteredCards}
-        allCards={cards}
-        selectedCardUuids={selectedCardUuids}
-        toggleSelectCardUuid={toggleSelectCardUuid}
-        clearCardSelections={clearCardSelections}
-        bulkDeleteCards={bulkDeleteCards}
-        handleBulkExportSelectedZip={handleBulkExportSelectedZip}
-        handleCardClick={handleCardClick}
-        sensors={sensors}
-        activeId={activeId}
-        handleDragStart={handleDragStart}
-        handleDragEnd={handleDragEnd}
-        fileInputRef={fileInputRef}
-        createNewCard={createNewCard}
-        setActiveTab={setActiveTab}
-        hasActiveFilters={Boolean(searchQuery.trim() || selectedTag)}
-        onClearFilters={() => {
-          setSearchQuery('');
-          setSelectedTag(null);
-        }}
-      />
+      {/* Summary pane (tablet and up) */}
+      <aside className="hidden min-h-0 overflow-y-auto p-6 md:block" aria-label="Card summary">
+        {summaryCard ? (
+          <div className="mx-auto max-w-xl space-y-4">
+            <div className="flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-(--clay) text-lg font-semibold text-white">
+                <CardAvatar
+                  src={getCardCoverUrl(summaryCard)}
+                  name={summaryCard.name}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover"
+                  fallbackClassName="text-lg"
+                  fallbackIconClassName="w-7 h-7"
+                />
+              </div>
+              <div className="min-w-0">
+                <h3 className="truncate text-xl font-semibold text-(--text)">
+                  {summaryCard.name || 'Untitled'}
+                </h3>
+                <p className="truncate text-sm text-(--muted)">
+                  {[
+                    summaryCard.tags?.join(', '),
+                    (() => {
+                      const loreCount =
+                        summaryCard.cardData?.data?.character_book?.entries?.length ?? 0;
+                      return loreCount > 0
+                        ? `${loreCount} lore ${loreCount === 1 ? 'entry' : 'entries'}`
+                        : '';
+                    })(),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'No tags yet'}
+                </p>
+              </div>
+            </div>
+            {summaryCard.cardData?.data?.description ? (
+              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-(--text)">
+                {summaryCard.cardData.data.description}
+              </p>
+            ) : (
+              <p className="text-[15px] text-(--muted)">No description yet.</p>
+            )}
+            <button
+              type="button"
+              onClick={() => void handleCardClick(summaryCard.uuid)}
+              className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-[15px] font-semibold text-white touch-fast active:opacity-90"
+            >
+              <Hammer className="h-4 w-4" />
+              Open in Forge
+            </button>
+          </div>
+        ) : (
+          <p className="text-[15px] text-(--muted)">
+            Cards you add will appear here. Tap Add card to create or import one.
+          </p>
+        )}
+      </aside>
+
+      <Sheet open={isAddSheetOpen} onClose={() => setIsAddSheetOpen(false)} label="Add card">
+        <SheetRow
+          icon={<Plus className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={async () => {
+            setIsAddSheetOpen(false);
+            await createNewCard('New Character');
+            setActiveTab('editor');
+          }}
+        >
+          New card
+        </SheetRow>
+        <SheetRow
+          icon={<FileUp className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsAddSheetOpen(false);
+            fileInputRef.current?.click();
+          }}
+        >
+          Import file
+        </SheetRow>
+        <SheetRow
+          icon={<ClipboardPaste className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsAddSheetOpen(false);
+            setIsPasteModalOpen(true);
+          }}
+        >
+          Paste text
+        </SheetRow>
+        <SheetRow
+          icon={<Sparkles className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsAddSheetOpen(false);
+            setIsChubModalOpen(true);
+          }}
+        >
+          Import from Chub
+        </SheetRow>
+      </Sheet>
     </div>
   );
 };

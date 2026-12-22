@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Sparkles,
   ChevronUp,
   ChevronDown,
   ImageIcon,
@@ -24,8 +23,8 @@ export interface CharacterRelationship {
 export interface AdvancedPromptsSectionProps {
   cardData: CharacterCardV3['data'];
   updateActiveCardData: (updater: (prev: CharacterCardV3) => CharacterCardV3) => void;
-  systemPromptTokens: number;
-  postHistoryTokens: number;
+  /** Increment to expand the snapshots section (overflow menu request). */
+  snapshotsOpenSignal?: number;
   storedCard?: StoredCard;
   cards: StoredCard[];
   activeCardUuid: string | null;
@@ -39,8 +38,7 @@ export interface AdvancedPromptsSectionProps {
 export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
   cardData: d,
   updateActiveCardData,
-  systemPromptTokens,
-  postHistoryTokens,
+  snapshotsOpenSignal = 0,
   storedCard,
   cards,
   activeCardUuid,
@@ -51,11 +49,16 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
   showConfirmDialog,
 }) => {
   const [expandedSections, setExpandedSections] = React.useState<Record<string, boolean>>({
-    advancedPrompting: false,
     assets: false,
     historySnapshots: false,
     relationships: false,
   });
+
+  React.useEffect(() => {
+    if (snapshotsOpenSignal > 0) {
+      setExpandedSections((prev) => ({ ...prev, historySnapshots: true }));
+    }
+  }, [snapshotsOpenSignal]);
 
   const toggleSection = (key: string) => {
     setExpandedSections((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -66,101 +69,7 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Advanced Prompting */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
-        <button
-          onClick={() => toggleSection('advancedPrompting')}
-          className="w-full p-4 flex items-center justify-between text-left text-mist-100 font-medium hover:bg-void-800/50 transition-colors"
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-maroon-400" />
-            <span className="text-sm">Prompt Engineering (System Prompt & Post-History)</span>
-          </div>
-          {expandedSections.advancedPrompting ? (
-            <ChevronUp className="w-4 h-4 text-knight-400" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-knight-400" />
-          )}
-        </button>
-
-        {expandedSections.advancedPrompting && (
-          <div className="p-4 border-t border-knight-700/40 space-y-4 bg-void-950/40">
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label className="block text-xs font-medium text-knight-400">System Prompt Overrides</label>
-                <span className="text-[10px] text-knight-500 font-mono">{systemPromptTokens} tokens</span>
-              </div>
-              <textarea
-                rows={3}
-                value={d.system_prompt || ''}
-                onChange={(e) =>
-                  updateActiveCardData((c) => ({
-                    ...c,
-                    data: { ...c.data, system_prompt: e.target.value },
-                  }))
-                }
-                placeholder="Optional system-level instructions specifically for this character."
-                className="w-full px-3.5 py-2 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 resize-y"
-              />
-            </div>
-
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label className="block text-xs font-medium text-knight-400">Post-History Instructions</label>
-                <span className="text-[10px] text-knight-500 font-mono">{postHistoryTokens} tokens</span>
-              </div>
-              <textarea
-                rows={3}
-                value={d.post_history_instructions || ''}
-                onChange={(e) =>
-                  updateActiveCardData((c) => ({
-                    ...c,
-                    data: { ...c.data, post_history_instructions: e.target.value },
-                  }))
-                }
-                placeholder="Instructions injected after the chat history log (e.g. formatting guidelines)."
-                className="w-full px-3.5 py-2 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 resize-y"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-knight-400 mb-1">
-                Message Examples (mes_example)
-              </label>
-              <textarea
-                rows={3}
-                value={d.mes_example || ''}
-                onChange={(e) =>
-                  updateActiveCardData((c) => ({
-                    ...c,
-                    data: { ...c.data, mes_example: e.target.value },
-                  }))
-                }
-                placeholder="<START>&#10;{{user}}: Hi!&#10;{{char}}: Hello there."
-                className="w-full px-3.5 py-2 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 font-mono text-xs resize-y"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-knight-400 mb-1">Creator Notes</label>
-              <textarea
-                rows={2}
-                value={d.creator_notes || ''}
-                onChange={(e) =>
-                  updateActiveCardData((c) => ({
-                    ...c,
-                    data: { ...c.data, creator_notes: e.target.value },
-                  }))
-                }
-                placeholder="Private authoring notes, intended models, prompting tips, or lore origins."
-                className="w-full px-3.5 py-2 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 resize-y"
-              />
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 2. Assets Manager */}
+      {/* Assets Manager */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggleSection('assets')}
@@ -216,7 +125,7 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
         )}
       </div>
 
-      {/* 3. History & Snapshots */}
+      {/* History & Snapshots */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggleSection('historySnapshots')}
@@ -320,7 +229,7 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
         )}
       </div>
 
-      {/* 4. Character Relationships Section */}
+      {/* Character Relationships Section */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggleSection('relationships')}

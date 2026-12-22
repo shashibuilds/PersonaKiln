@@ -23,7 +23,7 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
         // The IndexedDB preference remains authoritative when storage is unavailable.
       }
       document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-        ?.setAttribute('content', theme === 'dark' ? '#191816' : '#f7f4ee');
+        ?.setAttribute('content', theme === 'dark' ? '#1a1817' : '#f6f1e7');
     } catch (e) {
       console.error('Failed to load theme:', e);
     }
@@ -41,7 +41,7 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
       // Theme still applies in-session; IndexedDB remains the persistent source.
     }
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#191816' : '#f7f4ee');
+      ?.setAttribute('content', theme === 'dark' ? '#1a1817' : '#f6f1e7');
     try {
       await db.settings.put({ key: 'app_theme', value: theme });
     } catch (e) {
@@ -76,4 +76,9 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
   setIsOnboardingOpen: (open) => set({ isOnboardingOpen: open }),
   isPreFlightAuditOpen: false,
   setPreFlightAuditOpen: (open) => set({ isPreFlightAuditOpen: open }),
+
+  editorField: null,
+  setEditorField: (field) => set({ editorField: field }),
+  editorSectionRequest: null,
+  setEditorSectionRequest: (request) => set({ editorSectionRequest: request }),
 });

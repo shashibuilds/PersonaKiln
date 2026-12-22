@@ -1,16 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Ellipsis, Zap } from 'lucide-react';
 
+export interface ContextMenuItem {
+  label: string;
+  onSelect: () => void;
+}
+
 interface ContextMoreMenuProps {
   showPreFlight: boolean;
   onPreFlightAudit: () => void;
   onHelp: () => void;
+  /** Extra card actions shown above the audit/help entries. */
+  items?: ContextMenuItem[];
 }
 
+/**
+ * Overflow menu for the Forge/Test header: bottom sheet on phone,
+ * dropdown from tablet up. Escape and outside tap close it and
+ * return focus to the trigger.
+ */
 export const ContextMoreMenu: React.FC<ContextMoreMenuProps> = ({
   showPreFlight,
   onPreFlightAudit,
   onHelp,
+  items = [],
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -41,18 +54,16 @@ export const ContextMoreMenu: React.FC<ContextMoreMenuProps> = ({
     };
   }, [isOpen]);
 
-  const choosePreFlightAudit = () => {
+  const choose = (action: () => void) => {
     setIsOpen(false);
-    onPreFlightAudit();
+    action();
   };
 
-  const chooseHelp = () => {
-    setIsOpen(false);
-    onHelp();
-  };
+  const rowClass =
+    'flex min-h-14 w-full items-center gap-3 border-b border-(--line) px-4 py-2 text-left text-[15px] text-(--text) touch-fast last:border-b-0 active:bg-(--bg) sm:min-h-11 sm:rounded-lg sm:border-b-0 sm:px-3 sm:text-sm sm:hover:bg-(--bg)';
 
   return (
-    <div ref={containerRef} className="relative sm:hidden">
+    <div ref={containerRef} className="relative shrink-0">
       <button
         ref={triggerRef}
         type="button"
@@ -60,40 +71,56 @@ export const ContextMoreMenu: React.FC<ContextMoreMenuProps> = ({
         aria-expanded={isOpen}
         aria-controls="context-more-actions"
         onClick={() => setIsOpen((open) => !open)}
-        className="flex min-w-11 min-h-11 items-center justify-center rounded-lg border border-knight-700/50 bg-void-900/60 text-knight-300 transition-colors hover:bg-void-800 hover:text-mist-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 touch-fast"
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-(--muted) touch-fast active:text-(--text)"
       >
-        <Ellipsis className="w-5 h-5" aria-hidden="true" />
+        <Ellipsis className="h-5 w-5" aria-hidden="true" />
       </button>
       {isOpen && (
-        <div
-          id="context-more-actions"
-          role="group"
-          aria-label="More actions"
-          className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-knight-700 bg-void-950 p-2 shadow-xl"
-        >
-          {showPreFlight && (
-            <button
-              type="button"
-              onClick={choosePreFlightAudit}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs font-semibold text-mist-100 transition-colors hover:bg-void-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
-            >
-              <span className="flex items-center gap-2">
-                <Zap className="w-3.5 h-3.5 text-maroon-400" aria-hidden="true" />
-                Pre-Flight Audit
-              </span>
-              <span className="rounded border border-emerald-800 bg-emerald-950 px-1 py-0.5 font-mono text-[9px] text-emerald-400">
-                Free
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={chooseHelp}
-            className="flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-left text-xs font-semibold text-mist-100 transition-colors hover:bg-void-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => {
+              setIsOpen(false);
+              triggerRef.current?.focus();
+            }}
+            className="fixed inset-0 z-40 bg-black/50 sm:hidden"
+          />
+          <div
+            id="context-more-actions"
+            role="group"
+            aria-label="More actions"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-(--line) bg-(--surface) pb-[env(safe-area-inset-bottom,0px)] shadow-2xl animate-fadeIn sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:top-full sm:mt-2 sm:w-64 sm:rounded-xl sm:border sm:p-1.5 sm:pb-1.5"
           >
-            Help and documentation
-          </button>
-        </div>
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => choose(item.onSelect)}
+                className={rowClass}
+              >
+                {item.label}
+              </button>
+            ))}
+            {showPreFlight && (
+              <button
+                type="button"
+                onClick={() => choose(onPreFlightAudit)}
+                className={`${rowClass} justify-between`}
+              >
+                <span className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 text-(--accent)" aria-hidden="true" />
+                  Pre-Flight Audit
+                </span>
+                <span className="rounded border border-emerald-800 bg-emerald-950 px-1 py-0.5 font-mono text-[9px] text-emerald-400">
+                  Free
+                </span>
+              </button>
+            )}
+            <button type="button" onClick={() => choose(onHelp)} className={rowClass}>
+              Help and documentation
+            </button>
+          </div>
+        </>
       )}
     </div>
   );

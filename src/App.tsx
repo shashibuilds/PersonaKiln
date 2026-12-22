@@ -1,7 +1,7 @@
 import React, { useEffect, Suspense, lazy } from 'react';
 import { useCardStore } from './store/useCardStore';
 import { useTokenTracker } from './store/useTokenTracker';
-import { Navigation } from './components/Navigation';
+import { Navigation, MobileTopBar } from './components/Navigation';
 import { DecryptionModal } from './components/DecryptionModal';
 import { PassphraseSetupModal } from './components/PassphraseSetupModal';
 import { GuideView } from './components/GuideView';
@@ -11,7 +11,6 @@ import { ContextBar } from './components/ContextBar';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PreFlightAuditModal } from './components/PreFlightAuditModal';
 import { ToastContainer } from './components/ToastContainer';
-import { WORKSPACE_TABS, LAB_TABS } from './constants/navigation';
 import { usePWAUpdate } from './hooks/usePWAUpdate';
 import { useHashRouting } from './routing/useHashRouting';
 import { useModalA11y } from './hooks/useModalA11y';
@@ -26,6 +25,9 @@ const AssistantView = lazy(() => import('./components/AssistantView').then(modul
 const SettingsView = lazy(() => import('./components/SettingsView').then(module => ({ default: module.SettingsView })));
 const PayloadView = lazy(() => import('./components/PayloadView').then(module => ({ default: module.PayloadView })));
 
+// Tabs whose view renders its own list/pane split (Forge header included).
+const SPLIT_TABS = ['gallery', 'editor', 'payload'] as const;
+
 export default function App() {
   usePWAUpdate();
   useHashRouting();
@@ -37,7 +39,6 @@ export default function App() {
     checkPassphraseSetup,
     loadThemeFromDb,
     loadAssistantChatsFromDb,
-    theme,
     isOnboardingOpen,
     setIsOnboardingOpen,
     isPreFlightAuditOpen,
@@ -57,40 +58,45 @@ export default function App() {
     useTokenTracker.getState().loadStats();
   }, [loadThemeFromDb, loadCardsFromDb, loadProfilesFromDb, checkPassphraseSetup, loadAssistantChatsFromDb]);
 
-  // Each screen starts at the top instead of inheriting the previous scroll position.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeTab]);
-
   // Guide overlay: Back button / Escape close it, and focus is trapped while open.
   const guideRef = useModalA11y(isOnboardingOpen, () => setIsOnboardingOpen(false));
 
-  const isWorkspaceTab = WORKSPACE_TABS.includes(activeTab);
-  const isLabTab = LAB_TABS.includes(activeTab);
+  const isSplitTab = (SPLIT_TABS as readonly string[]).includes(activeTab);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row antialiased font-sans selection:bg-maroon-500/30 selection:text-maroon-200 bg-void-950 text-mist-100">
+    <div className="grid h-dvh overflow-hidden bg-(--bg) font-sans text-(--text) antialiased selection:bg-maroon-500/30 selection:text-maroon-200 md:grid-cols-[76px_minmax(0,1fr)] xl:grid-cols-[200px_minmax(0,1fr)]">
       <Navigation />
 
-      <main className="flex-1 overflow-y-auto min-h-screen pb-28 md:pb-0">
-        {(isWorkspaceTab || isLabTab) && <ContextBar />}
+      <main className="flex min-h-0 min-w-0 flex-col">
+        {(activeTab === 'gallery' || activeTab === 'settings') && <MobileTopBar />}
+        {/* Details and Prompt render the Forge header inside their list
+            column; the remaining Forge/Test tabs get it above their scroll. */}
+        {!isSplitTab && activeTab !== 'settings' && <ContextBar />}
         <ErrorBoundary resetKey={activeTab}>
           <Suspense fallback={
-            <div className="flex-1 flex items-center justify-center p-8 min-h-screen">
-              <div className="text-knight-400 font-mono text-xs flex flex-col items-center gap-2">
-                <div className="w-4 h-4 rounded-full border-2 border-knight-400 border-t-transparent animate-spin" />
+            <div className="flex flex-1 items-center justify-center p-8">
+              <div className="flex flex-col items-center gap-2 font-mono text-xs text-(--muted)">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-(--muted) border-t-transparent" />
                 Loading...
               </div>
             </div>
           }>
             {activeTab === 'gallery' && <GalleryView />}
             {activeTab === 'editor' && <EditorView />}
-            {activeTab === 'lorebook' && <LorebookView />}
             {activeTab === 'payload' && <PayloadView />}
-            {activeTab === 'crucible' && <CrucibleView />}
-            {activeTab === 'enhancer' && <EnhancerView />}
-            {activeTab === 'assistant' && <AssistantView />}
-            {activeTab === 'settings' && <SettingsView />}
+            {activeTab === 'assistant' && (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <AssistantView />
+              </div>
+            )}
+            {(activeTab === 'lorebook' || activeTab === 'crucible' || activeTab === 'enhancer' || activeTab === 'settings') && (
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                {activeTab === 'lorebook' && <LorebookView />}
+                {activeTab === 'crucible' && <CrucibleView />}
+                {activeTab === 'enhancer' && <EnhancerView />}
+                {activeTab === 'settings' && <SettingsView />}
+              </div>
+            )}
           </Suspense>
         </ErrorBoundary>
       </main>

@@ -508,7 +508,7 @@ export const CrucibleView: React.FC = () => {
   };
 
   return (
-    <div className="subview-container p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-24">
+    <div className="subview-container p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-24 md:pb-6">
       {/* Header */}
       <div className="bg-void-900 border border-knight-700/40 p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>

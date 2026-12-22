@@ -5,6 +5,7 @@ import {
   Sparkles,
   CheckSquare,
   GripVertical,
+  ChevronRight,
 } from 'lucide-react';
 import type { StoredCard } from '../../db';
 import type { TabType } from '../../store/useCardStore';
@@ -21,7 +22,7 @@ import {
 } from '@dnd-kit/core';
 import {
   SortableContext,
-  rectSortingStrategy,
+  verticalListSortingStrategy,
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -30,20 +31,41 @@ export interface SortableCardProps {
   card: StoredCard;
   allCards: StoredCard[];
   isSelected: boolean;
+  selectMode: boolean;
   onSelect: (uuid: string) => void;
   onClick: (uuid: string) => void;
+}
+
+function cardMeta(card: StoredCard, allCards: StoredCard[]): string {
+  const parts: string[] = [];
+  if (card.variantOf) {
+    const parent = allCards.find((c) => c.uuid === card.variantOf);
+    parts.push(`Variant of ${parent?.name || 'parent'}${card.variantLabel ? ` (${card.variantLabel})` : ''}`);
+  } else {
+    const variantCount = allCards.filter((c) => c.variantOf === card.uuid).length;
+    if (variantCount > 0) parts.push(`${variantCount} ${variantCount === 1 ? 'variant' : 'variants'}`);
+  }
+  if (card.tags && card.tags.length > 0) {
+    parts.push(card.tags.join(', '));
+  }
+  const loreCount = card.cardData?.data?.character_book?.entries?.length ?? 0;
+  if (loreCount > 0) {
+    parts.push(`${loreCount} lore ${loreCount === 1 ? 'entry' : 'entries'}`);
+  }
+  if (parts.length === 0) {
+    parts.push(card.cardData.spec_version === '3.0' ? 'CCv3' : 'CCv2');
+  }
+  return parts.join(' · ');
 }
 
 export const SortableCard: React.FC<SortableCardProps> = ({
   card,
   allCards,
   isSelected,
+  selectMode,
   onSelect,
   onClick,
 }) => {
-  const parentCard = card.variantOf ? allCards.find((c) => c.uuid === card.variantOf) : null;
-  const variantCount = allCards.filter((c) => c.variantOf === card.uuid).length;
-
   const {
     attributes,
     listeners,
@@ -73,88 +95,57 @@ export const SortableCard: React.FC<SortableCardProps> = ({
           return;
         onClick(card.uuid);
       }}
-      className={`group relative rounded-2xl overflow-hidden transition-all flex flex-col bg-void-900 cursor-pointer ${
-        isDragging
-          ? 'opacity-30 scale-95 border-2 border-dashed border-maroon-400'
-          : ''
-      } ${
-        isSelected && !isDragging
-          ? 'ring-2 ring-maroon-400/60 ring-offset-2 ring-offset-void-950 shadow-lg shadow-maroon-400/20'
-          : 'hover:shadow-xl hover:shadow-black/50'
-      }`}
+      className={`group relative flex min-h-14 cursor-pointer items-center gap-3 border-b border-(--line) px-4 py-2 text-left ${
+        isDragging ? 'bg-(--surface) opacity-60' : ''
+      } ${isSelected && !isDragging ? 'bg-(--surface)' : ''}`}
     >
       <div
         {...attributes}
         {...listeners}
-        className="drag-handle absolute top-2 left-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:text-white hover:bg-black/80 cursor-grab active:cursor-grabbing border border-knight-700/40 opacity-80 group-hover:opacity-100 transition-all shadow-md touch-none"
+        className="drag-handle -ml-2 flex min-h-11 min-w-8 shrink-0 cursor-grab items-center justify-center text-(--muted) touch-none active:cursor-grabbing"
         title="Drag to reorder card"
       >
-        <GripVertical className="w-4 h-4 text-white group-hover:text-maroon-300" />
+        <GripVertical className="h-4 w-4" />
       </div>
 
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(card.uuid);
-        }}
-        aria-label={isSelected ? `Deselect ${card.name}` : `Select ${card.name}`}
-        className="select-btn absolute top-2 right-2 z-20 min-w-10 min-h-10 flex items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 touch-fast active:scale-90 border border-knight-700/40"
-      >
-        {isSelected ? (
-          <CheckSquare className="w-4 h-4 text-maroon-400" />
-        ) : (
-          <div className="w-4 h-4 border-2 border-white/40 rounded-sm" />
-        )}
-      </button>
+      {selectMode && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(card.uuid);
+          }}
+          aria-label={isSelected ? `Deselect ${card.name}` : `Select ${card.name}`}
+          className="select-btn flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--accent) touch-fast"
+        >
+          {isSelected ? (
+            <CheckSquare className="h-5 w-5" />
+          ) : (
+            <span className="h-5 w-5 rounded border-2 border-(--line)" />
+          )}
+        </button>
+      )}
 
-      <div className="relative aspect-[2/3] w-full bg-void-900 overflow-hidden">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--clay) text-xs font-semibold text-white">
         <CardAvatar
           src={previewUri}
           name={card.name}
-          alt={card.name}
+          alt=""
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover"
           loading="lazy"
-          fallbackClassName="text-4xl"
-          fallbackIconClassName="w-12 h-12"
+          fallbackClassName="text-[11px]"
+          fallbackIconClassName="w-4 h-4"
         />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-90 pointer-events-none" />
-
-        <div className="absolute bottom-3 left-3 right-3 flex flex-col items-start gap-1.5 pointer-events-none">
-          <h4 className="font-semibold text-[15px] truncate leading-tight text-white drop-shadow-md w-full">
-            {card.name || 'Untitled'}
-          </h4>
-          <div className="flex flex-wrap gap-1">
-            {card.variantOf ? (
-              <span
-                className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-white/20 truncate max-w-[130px]"
-                title={`Variant of ${parentCard?.name || 'parent'}${card.variantLabel ? ` (${card.variantLabel})` : ''}`}
-              >
-                Variant of {parentCard?.name || 'parent'}
-              </span>
-            ) : variantCount > 0 ? (
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-white/20">
-                {variantCount} {variantCount === 1 ? 'variant' : 'variants'}
-              </span>
-            ) : null}
-            {card.tags && card.tags.length > 0 ? (
-              card.tags.slice(0, 1).map((t) => (
-                <span
-                  key={t}
-                  className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-knight-700/40"
-                >
-                  {t}
-                </span>
-              ))
-            ) : (
-              <span className="px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium border border-knight-700/40">
-                {card.cardData.spec_version === '3.0' ? 'CCv3' : 'CCv2'}
-              </span>
-            )}
-          </div>
-        </div>
       </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">
+          {card.name || 'Untitled'}
+        </p>
+        <p className="truncate text-[13px] leading-tight text-(--muted)">{cardMeta(card, allCards)}</p>
+      </div>
+
+      <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
     </div>
   );
 };
@@ -164,6 +155,7 @@ export interface GalleryCardsGridProps {
   filteredCards: StoredCard[];
   allCards: StoredCard[];
   selectedCardUuids: string[];
+  selectMode: boolean;
   toggleSelectCardUuid: (uuid: string) => void;
   clearCardSelections: () => void;
   bulkDeleteCards: () => void;
@@ -185,6 +177,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   filteredCards,
   allCards,
   selectedCardUuids,
+  selectMode,
   toggleSelectCardUuid,
   clearCardSelections,
   bulkDeleteCards,
@@ -204,28 +197,28 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
     <>
       {/* Bulk Operations Toolbar */}
       {selectedCardUuids.length > 0 && (
-        <div className="sticky top-2 z-20 flex flex-col sm:flex-row items-stretch sm:items-center justify-between p-3 bg-void-900/95 backdrop-blur-md border border-maroon-400/25 rounded-xl text-sm text-maroon-200 gap-3 min-w-0 shadow-lg shadow-black/10">
-          <span className="font-semibold text-center sm:text-left">
+        <div className="sticky top-2 z-20 mx-3 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-(--line) bg-(--surface) p-3 text-sm text-(--text) shadow-lg">
+          <span className="text-center font-semibold">
             {selectedCardUuids.length} {selectedCardUuids.length === 1 ? 'card' : 'cards'} selected
           </span>
-          <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto sm:items-center">
+          <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => handleBulkExportSelectedZip('png')}
-              className="min-h-11 flex items-center justify-center gap-1.5 px-3 py-2 border border-transparent bg-maroon-500 hover:bg-maroon-600 text-white text-sm font-medium whitespace-nowrap rounded-lg touch-fast"
+              className="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-(--clay) px-3 py-2 text-sm font-semibold text-white touch-fast"
             >
-              <Download className="w-4 h-4 shrink-0" />
+              <Download className="h-4 w-4 shrink-0" />
               Export ZIP
             </button>
             <button
               onClick={bulkDeleteCards}
-              className="min-h-11 flex items-center justify-center gap-1.5 px-3 py-2 bg-red-900/80 hover:bg-red-800 border border-red-800 text-white text-sm font-medium whitespace-nowrap rounded-lg touch-fast"
+              className="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-red-700 px-3 py-2 text-sm font-semibold text-white touch-fast"
             >
-              <Trash2 className="w-4 h-4 shrink-0" />
+              <Trash2 className="h-4 w-4 shrink-0" />
               Delete
             </button>
             <button
               onClick={clearCardSelections}
-              className="col-span-2 sm:col-span-1 min-h-11 px-3 py-2 border border-knight-700/60 rounded-lg text-sm text-knight-300 hover:text-mist-100 font-medium touch-fast"
+              className="col-span-2 min-h-11 rounded-[10px] border border-(--line) px-3 py-2 text-sm font-medium text-(--text) touch-fast"
             >
               Cancel
             </button>
@@ -233,33 +226,39 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
         </div>
       )}
 
-      {/* Cards Grid */}
+      {/* Card rows */}
       {isLoadingCards ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 pb-24 md:pb-0">
+        <div aria-hidden="true">
           {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="aspect-[2/3] bg-void-900/60 animate-pulse rounded-2xl" />
+            <div key={i} className="flex min-h-14 items-center gap-3 border-b border-(--line) px-4 py-2">
+              <div className="h-9 w-9 shrink-0 animate-pulse rounded-lg bg-(--surface)" />
+              <div className="flex-1 space-y-1.5">
+                <div className="h-3.5 w-1/2 animate-pulse rounded bg-(--surface)" />
+                <div className="h-3 w-2/3 animate-pulse rounded bg-(--surface)" />
+              </div>
+            </div>
           ))}
         </div>
       ) : filteredCards.length === 0 ? (
         /* Empty State */
-        <div className="p-8 text-center bg-void-900/80 border border-mist-100/5 rounded-2xl max-w-lg mx-auto space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-maroon-400/10 text-maroon-400 flex items-center justify-center mx-auto shadow-inner shadow-maroon-400/10">
-            <Sparkles className="w-6 h-6" />
+        <div className="mx-4 my-6 space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-6 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-(--bg) text-(--accent)">
+            <Sparkles className="h-6 w-6" />
           </div>
 
           <div>
-            <h3 className="font-display text-lg font-semibold text-mist-100">
+            <h3 className="text-lg font-semibold text-(--text)">
               {hasActiveFilters || allCards.length > 0 ? 'No matching characters' : 'No Character Cards Yet'}
             </h3>
-            <p className="text-sm text-knight-400 mt-2 leading-relaxed max-w-sm mx-auto">
+            <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-(--muted)">
               {hasActiveFilters || allCards.length > 0
                 ? 'Nothing matches these filters yet. Try a different search or reset the filters to see your full collection.'
-                : <>Import existing <span className="text-maroon-400 font-mono">PNG / JSON / CHARX</span> cards, or create a character to start building your library.</>}
+                : <>Import existing <span className="font-mono text-(--accent)">PNG / JSON / CHARX</span> cards, or create a character to start building your library.</>}
             </p>
           </div>
-          <div className="flex flex-wrap justify-center gap-2 pt-3">
+          <div className="flex flex-wrap justify-center gap-2 pt-1">
             {hasActiveFilters || allCards.length > 0 ? (
-              <button onClick={onClearFilters} className="px-4 py-2.5 bg-void-800 hover:bg-void-700 text-mist-100 text-sm font-medium rounded-xl border border-knight-700/70 touch-fast transition-colors">
+              <button onClick={onClearFilters} className="min-h-11 rounded-[10px] border border-(--line) bg-(--bg) px-4 py-2.5 text-sm font-medium text-(--text) touch-fast">
                 Clear filters
               </button>
             ) : (
@@ -268,7 +267,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
                   await createNewCard('New Character');
                   setActiveTab('editor');
                 }}
-                className="px-4 py-2.5 bg-maroon-500 hover:bg-maroon-600 text-white text-sm font-medium rounded-xl touch-fast transition-colors"
+                className="min-h-11 rounded-[10px] bg-(--clay) px-4 py-2.5 text-sm font-semibold text-white touch-fast"
               >
                 Create character
               </button>
@@ -282,14 +281,15 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <SortableContext items={filteredCards.map((c) => c.uuid)} strategy={rectSortingStrategy}>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5 pb-24 md:pb-0">
+          <SortableContext items={filteredCards.map((c) => c.uuid)} strategy={verticalListSortingStrategy}>
+            <div>
               {filteredCards.map((card) => (
                 <SortableCard
                   key={card.uuid}
                   card={card}
                   allCards={allCards}
                   isSelected={selectedCardUuids.includes(card.uuid)}
+                  selectMode={selectMode}
                   onSelect={toggleSelectCardUuid}
                   onClick={handleCardClick}
                 />
@@ -302,6 +302,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
                 card={allCards.find((c) => c.uuid === activeId)!}
                 allCards={allCards}
                 isSelected={selectedCardUuids.includes(activeId)}
+                selectMode={selectMode}
                 onSelect={() => {}}
                 onClick={() => {}}
               />

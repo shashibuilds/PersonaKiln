@@ -313,7 +313,7 @@ export const LorebookView: React.FC = () => {
   }
 
   return (
-    <div className="subview-container p-4 md:p-6 max-w-6xl mx-auto space-y-6 pb-24 min-w-0 overflow-x-hidden">
+    <div className="subview-container p-4 md:p-6 max-w-6xl mx-auto space-y-6 pb-24 md:pb-6 min-w-0 overflow-x-hidden">
       {/* Header Bar with Sub-Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-void-900 border border-knight-700/40 p-4 rounded-2xl shadow-sm">
         <div>

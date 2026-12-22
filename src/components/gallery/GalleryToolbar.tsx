@@ -95,9 +95,9 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
   ]);
 
   return (
-    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 min-w-0">
+    <div className="flex flex-col gap-3 min-w-0">
       {/* Search Input */}
-      <div className="relative flex-1 max-w-2xl min-w-0 w-full">
+      <div className="relative w-full min-w-0">
         <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-knight-500 shrink-0 pointer-events-none" />
         <input
           type="text"
@@ -109,7 +109,7 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
       </div>
 
       {/* Import & Create Buttons */}
-      <div className="grid grid-cols-2 gap-2 w-full min-w-0 sm:flex sm:w-auto sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 w-full min-w-0">
         {/* Hidden Inputs */}
         <input
           ref={fileInputRef}
@@ -140,7 +140,7 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
 
 
         {/* Start a new character without leaving the Library first. */}
-        <button onClick={onCreateCard} className="col-span-2 sm:col-span-1 sm:flex-initial min-w-0 min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-maroon-500 hover:bg-maroon-600 text-white text-sm font-semibold transition-colors touch-fast active:scale-95">
+        <button onClick={onCreateCard} className="col-span-2 min-w-0 min-h-11 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-maroon-500 hover:bg-maroon-600 text-white text-sm font-semibold transition-colors touch-fast active:scale-95">
           <Plus className="w-4 h-4 shrink-0" />
           <span className="leading-tight">New character</span>
         </button>
