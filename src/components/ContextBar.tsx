@@ -272,9 +272,16 @@ export const ContextBar: React.FC = () => {
                   : 'border-transparent text-(--muted)'
               }`}
             >
-              <span className={showDetailWarning ? 'text-amber-500' : undefined}>
-                {showDetailWarning ? <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : tab.icon}
-              </span>
+              {/* Decorative icons hide in the 320px tablet list column,
+                  where icon + label clipped the last tab ("Assi…").
+                  The warning triangle always shows. */}
+              {showDetailWarning ? (
+                <span className="text-amber-500">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                </span>
+              ) : (
+                <span className="block md:hidden xl:block">{tab.icon}</span>
+              )}
               <span>{tab.label}</span>
             </button>
           );
