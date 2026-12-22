@@ -7,6 +7,7 @@ import { createCardSlice } from './slices/cardSlice';
 import { createProfileSlice } from './slices/profileSlice';
 import { createSessionSlice } from './slices/sessionSlice';
 import { createAssistantSlice } from './slices/assistantSlice';
+import { writeAutosaveDraft } from './autosaveDraft';
 
 export type { TabType, UndoState, CardStore };
 
@@ -26,6 +27,39 @@ if (typeof window !== 'undefined') {
   const flushPendingSave = () => {
     const state = useCardStore.getState();
     if (state.activeCardUuid && state.saveState === 'saving') {
+      // Synchronous draft first: the IndexedDB writes below are async and
+      // may lose the race with tab close, but this copy survives for
+      // recovery on the next load.
+      if (state.activeCard) {
+        const baseRecord =
+          state.activeCardRecord?.uuid === state.activeCardUuid
+            ? state.activeCardRecord
+            : state.cards.find((card) => card.uuid === state.activeCardUuid);
+        try {
+          writeAutosaveDraft({
+            cardUuid: state.activeCardUuid,
+            cardData: state.activeCard,
+            baseCardData: baseRecord?.cardData,
+            baseModificationDate:
+              baseRecord?.modification_date ?? baseRecord?.cardData.data.modification_date,
+          });
+        } catch (err) {
+          console.error('Failed to save autosave draft:', err);
+          useToastStore.getState().showToast({
+            title: 'Autosave draft could not be saved',
+            message:
+              (err as { name?: unknown })?.name === 'QuotaExceededError' ||
+              (typeof (err as { message?: unknown })?.message === 'string' &&
+                /quota|storage.*full/i.test((err as { message: string }).message))
+                ? 'Browser storage is full, so the latest edit could not be kept as a draft. Keep this tab open until the card saves.'
+                : err instanceof Error
+                  ? err.message
+                  : 'Database error',
+            type: 'error',
+          });
+        }
+      }
+
       // Fire-and-forget sync write, hoping the browser lets it finish
       db.settings
         .put({

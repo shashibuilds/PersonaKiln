@@ -4,6 +4,15 @@ import type { CharacterCardV3 } from '../../schemas/cardSchema';
 import { createNewDefaultCard } from '../../utils/cardDefaults';
 import { describeStorageError } from '../../utils/storageErrors';
 import { useToastStore } from '../useToastStore';
+import {
+  clearAutosaveDraft,
+  fingerprintCardData,
+  listAutosaveDrafts,
+  readAutosaveDraft,
+  reconcileAutosaveDraftAfterSave,
+  shouldRecoverAutosaveDraft,
+  writeAutosaveDraft,
+} from '../autosaveDraft';
 import type { CardStore, CardSlice, UndoState } from './types';
 
 const MAX_UNDO_STACK_SIZE = 50;
@@ -11,8 +20,65 @@ let lastUndoPushTime = 0;
 let loadCardsRequestId = 0;
 let loadLorebooksRequestId = 0;
 let autosaveInFlight: Promise<void> | null = null;
+let draftStorageErrorShown = false;
 
 export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set, get) => {
+  const reportDraftStorageError = (err: unknown) => {
+    console.error('Failed to save autosave draft:', err);
+    if (draftStorageErrorShown) return;
+    draftStorageErrorShown = true;
+    const errorName = err instanceof Error ? err.name : (err as { name?: unknown })?.name;
+    const errorMessage =
+      err instanceof Error ? err.message : (err as { message?: unknown })?.message;
+    const isQuotaError =
+      errorName === 'QuotaExceededError' ||
+      (typeof errorMessage === 'string' && /quota|storage.*full/i.test(errorMessage));
+    useToastStore.getState().showToast({
+      title: 'Autosave draft could not be saved',
+      message: isQuotaError
+        ? 'Browser storage is full, so the latest edit could not be kept as a draft. Keep this tab open until the card saves.'
+        : describeStorageError(err),
+      type: 'error',
+    });
+  };
+
+  // Writes the unsaved card synchronously, before the debounced autosave.
+  // This is the copy that survives a reload or tab close inside the 800 ms
+  // window, when the async IndexedDB exit save may not finish.
+  const persistActiveCardDraft = () => {
+    const { activeCardUuid, activeCard, activeCardRecord, cards } = get();
+    if (!activeCardUuid || !activeCard) return;
+    const baseRecord =
+      activeCardRecord?.uuid === activeCardUuid
+        ? activeCardRecord
+        : cards.find((card) => card.uuid === activeCardUuid);
+    try {
+      writeAutosaveDraft({
+        cardUuid: activeCardUuid,
+        cardData: activeCard,
+        baseCardData: baseRecord?.cardData,
+        baseModificationDate:
+          baseRecord?.modification_date ?? baseRecord?.cardData.data.modification_date,
+      });
+      draftStorageErrorShown = false;
+    } catch (err) {
+      reportDraftStorageError(err);
+    }
+  };
+
+  const reconcileDraftAfterSave = (
+    cardUuid: string,
+    submittedCardData: CharacterCardV3,
+    savedRecord: StoredCard,
+  ) => {
+    try {
+      reconcileAutosaveDraftAfterSave(cardUuid, submittedCardData, savedRecord);
+      draftStorageErrorShown = false;
+    } catch (err) {
+      reportDraftStorageError(err);
+    }
+  };
+
   // Flushes a pending or running autosave of the previous card while it is
   // still active, so a card switch never drops, re-saves or hides it. It
   // never throws: a failed save is already reported by its own toast, and
@@ -52,6 +118,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
   saveTimeoutId: null,
 
   triggerAutosave: () => {
+    persistActiveCardDraft();
     const { saveTimeoutId } = get();
     if (saveTimeoutId) clearTimeout(saveTimeoutId);
 
@@ -100,7 +167,36 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
     try {
       const allCards = await db.cards.toArray();
       if (currentReq !== loadCardsRequestId) return;
-      allCards.sort((a, b) => {
+
+      // Surface recoverable drafts in the Library on load. Drafts for
+      // deleted cards, or cards saved again since the draft was made, are
+      // discarded here so they can never overwrite newer data.
+      const recoverableDrafts = new Map<string, ReturnType<typeof listAutosaveDrafts>[number]>();
+      for (const draft of listAutosaveDrafts()) {
+        const record = allCards.find((card) => card.uuid === draft.cardUuid);
+        if (shouldRecoverAutosaveDraft(draft, record)) {
+          recoverableDrafts.set(draft.cardUuid, draft);
+        } else {
+          clearAutosaveDraft(draft.cardUuid);
+        }
+      }
+      const cardsWithDrafts = allCards.map((record) => {
+        const draft = recoverableDrafts.get(record.uuid);
+        if (!draft) return record;
+        return {
+          ...record,
+          name: draft.cardData.data.name || record.name,
+          tags: draft.cardData.data.tags || [],
+          creator: draft.cardData.data.creator || '',
+          modification_date: Math.max(
+            record.modification_date || 0,
+            Math.floor(draft.savedAt / 1000),
+          ),
+          cardData: draft.cardData,
+        };
+      });
+
+      cardsWithDrafts.sort((a, b) => {
         if (a.order !== undefined && b.order !== undefined) {
           return a.order - b.order;
         }
@@ -108,7 +204,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         if (b.order !== undefined) return 1;
         return (b.modification_date || 0) - (a.modification_date || 0);
       });
-      set({ cards: allCards, isLoadingCards: false });
+      set({ cards: cardsWithDrafts, isLoadingCards: false });
     } catch (error) {
       if (currentReq !== loadCardsRequestId) return;
       console.error('Failed to load cards from IndexedDB:', error);
@@ -148,16 +244,44 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         console.error('Failed to load undo history:', err);
       }
 
+      const draft = readAutosaveDraft(uuid);
+      const recoverDraft = !!draft && shouldRecoverAutosaveDraft(draft, record);
+      if (draft && !recoverDraft) {
+        clearAutosaveDraft(uuid);
+      }
+      if (recoverDraft && draft) {
+        const topUndo = initialUndoStack[initialUndoStack.length - 1];
+        if (
+          !topUndo ||
+          fingerprintCardData(topUndo.cardData) !== fingerprintCardData(record.cardData)
+        ) {
+          initialUndoStack = [
+            ...initialUndoStack,
+            { cardData: JSON.parse(JSON.stringify(record.cardData)) },
+          ].slice(-MAX_UNDO_STACK_SIZE);
+        }
+        initialRedoStack = [];
+      }
+
       set({
         activeCardUuid: uuid,
         editorField: null,
-        activeCard: record.cardData,
+        activeCard: recoverDraft && draft ? draft.cardData : record.cardData,
         activeCardRecord: record,
         activeCardEmbeddedAssets: record.embeddedAssets || {},
         isAssetsDirty: false,
         undoStack: initialUndoStack,
         redoStack: initialRedoStack,
       });
+
+      if (recoverDraft) {
+        // Persist the recovered edit through the normal autosave path. The
+        // draft stays in localStorage until that save succeeds.
+        get().triggerAutosave();
+      }
+    } else {
+      // Deleted cards are never restored from a draft.
+      clearAutosaveDraft(uuid);
     }
   },
 
@@ -263,6 +387,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       };
 
       const existingRecord = await db.cards.where('uuid').equals(activeCardUuid).first();
+      let savedRecord: StoredCard | undefined;
       if (existingRecord && existingRecord.id) {
         const updatePayload: Partial<StoredCard> = {
           name: updatedCard.data.name,
@@ -277,8 +402,18 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         }
 
         await db.cards.update(existingRecord.id, updatePayload);
+        savedRecord = await db.cards.where('uuid').equals(activeCardUuid).first();
+        if (savedRecord) {
+          reconcileDraftAfterSave(activeCardUuid, updatedCard, savedRecord);
+        } else {
+          clearAutosaveDraft(activeCardUuid);
+        }
 
-        if (isAssetsDirty) {
+        if (
+          isAssetsDirty &&
+          get().activeCardUuid === activeCardUuid &&
+          get().activeCardEmbeddedAssets === activeCardEmbeddedAssets
+        ) {
           set({ isAssetsDirty: false });
         }
 
@@ -289,9 +424,22 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
             redoStack: get().redoStack,
           },
         });
+      } else {
+        clearAutosaveDraft(activeCardUuid);
       }
 
-      set({ activeCard: updatedCard });
+      if (get().activeCardUuid === activeCardUuid) {
+        const currentCard = get().activeCard;
+        set({
+          // Do not overwrite an edit made while this save was running.
+          activeCard:
+            currentCard &&
+            fingerprintCardData(currentCard) === fingerprintCardData(activeCard)
+              ? updatedCard
+              : currentCard,
+          activeCardRecord: savedRecord ?? get().activeCardRecord,
+        });
+      }
       await get().loadCardsFromDb();
     } catch (err) {
       console.error('Failed to save card metadata:', err);
@@ -319,6 +467,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       };
 
       const existingRecord = await db.cards.where('uuid').equals(activeCardUuid).first();
+      let savedRecord: StoredCard | undefined;
       if (existingRecord && existingRecord.id) {
         await db.cards.update(existingRecord.id, {
           name: updatedCard.data.name,
@@ -327,6 +476,12 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
           modification_date: now,
           cardData: updatedCard,
         });
+        savedRecord = await db.cards.where('uuid').equals(activeCardUuid).first();
+        if (savedRecord) {
+          reconcileDraftAfterSave(activeCardUuid, updatedCard, savedRecord);
+        } else {
+          clearAutosaveDraft(activeCardUuid);
+        }
 
         // Persist undo/redo history to settings
         await db.settings.put({
@@ -336,9 +491,22 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
             redoStack: get().redoStack,
           },
         });
+      } else {
+        clearAutosaveDraft(activeCardUuid);
       }
 
-      set({ activeCard: updatedCard });
+      if (get().activeCardUuid === activeCardUuid) {
+        const currentCard = get().activeCard;
+        set({
+          // Do not overwrite an edit made while this save was running.
+          activeCard:
+            currentCard &&
+            fingerprintCardData(currentCard) === fingerprintCardData(activeCard)
+              ? updatedCard
+              : currentCard,
+          activeCardRecord: savedRecord ?? get().activeCardRecord,
+        });
+      }
       await get().loadCardsFromDb();
     } catch (err) {
       console.error('Failed to save card metadata:', err);
@@ -436,6 +604,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       ),
     }));
 
+    persistActiveCardDraft();
     get().saveActiveCardMetadata();
   },
 
@@ -455,6 +624,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       redoStack: newRedoStack,
     }));
 
+    persistActiveCardDraft();
     get().saveActiveCardMetadata();
   },
 
@@ -469,6 +639,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
       await db.cards.where('uuid').equals(uuid).delete();
       await db.settings.delete(`editor_history_${uuid}`);
     });
+    clearAutosaveDraft(uuid);
 
     if (get().activeCardUuid === uuid) {
       lastUndoPushTime = 0;
@@ -516,6 +687,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         delete updatedChats[uuid];
       }
     });
+    for (const uuid of uuids) clearAutosaveDraft(uuid);
 
     if (deletingActiveCard) {
       lastUndoPushTime = 0;
@@ -599,6 +771,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
         value: { undoStack, redoStack: [] },
       });
     });
+    clearAutosaveDraft(activeCardUuid);
 
     lastUndoPushTime = 0;
     if (get().activeCardUuid === activeCardUuid) {
@@ -679,8 +852,15 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
     }
 
     try {
+      const recordAfterWrite = await db.cards.where('uuid').equals(uuid).first();
+      if (
+        !recordAfterWrite ||
+        fingerprintCardData(recordAfterWrite.cardData) !== fingerprintCardData(before.cardData)
+      ) {
+        clearAutosaveDraft(uuid);
+      }
       if (get().activeCardUuid === uuid) {
-        const record = await db.cards.where('uuid').equals(uuid).first();
+        const record = recordAfterWrite;
         if (record && fingerprintOf(record) !== fingerprint) {
           lastUndoPushTime = 0;
           const old = get().activeCard;
