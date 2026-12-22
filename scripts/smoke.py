@@ -6,10 +6,15 @@ Usage (from repo root, after `npm ci && npx vite build`):
   RF_URL=http://127.0.0.1:4173/ RF_OUT=/tmp/rf-smoke python3 scripts/smoke.py
 
 What it does: writes a small CCv3 test card to a temp file, imports it through
-the Library file input, edits and saves it, reloads to prove it persisted in
-IndexedDB, walks Library/Details/Lorebook/Prompt/Assist/Test/Enhancer/Settings/
-Guide at 390x844 (touch), exports the card as JSON, then proves a full backup
-round trip: Settings > Backup exports the database (API keys unticked), a fresh
+the Library file input, edits it (autosave, no Save button), reloads to prove
+it persisted in IndexedDB, edits again and reloads immediately, inside the
+800 ms autosave window, to prove the local draft recovery keeps the edit,
+walks Library/Forge (Details/Lorebook/Prompt/Assist)/Test (Stress tests/
+Enhancer)/Settings/Guide at 390x844 (touch) using the bottom tab bar, the
+Forge/Test section tabs, the Details field rows and editor pane, and the
+Settings section rows, exports the card as JSON from Cover art & export, then
+proves a full backup round trip: Settings > Backup and restore exports the
+database (API keys unticked), a fresh
 browser context restores it and the card with its saved edit is back, and
 restoring the same file again leaves the card count unchanged. It repeats the
 load/import/open checks at 1280x800. It prints one JSON object with a pass/fail
@@ -106,7 +111,35 @@ async def settle(pg):
     await pg.wait_for_timeout(700)
 
 
+async def visible(loc):
+    return await loc.count() > 0 and await loc.first.is_visible()
+
+
+async def close_pane(pg):
+    # On phone a field/section editor pane covers the whole screen,
+    # tab bar included; Done returns to the Details rows. On desktop
+    # Done is hidden and the pane is a column, so this is a no-op.
+    done = pg.get_by_role("button", name="Done", exact=True)
+    if await visible(done):
+        await done.first.click()
+        await settle(pg)
+
+
+async def primary_tab(pg, label):
+    # Bottom tab bar on phone, nav rail on desktop: Library/Forge/Test/Settings.
+    await close_pane(pg)
+    await pg.get_by_role("navigation", name="Primary").get_by_role(
+        "button", name=label, exact=True).click()
+    await settle(pg)
+
+
 async def open_card(pg):
+    # A reload restores the Forge route for the open card, so the card may
+    # already be open on its Details rows; only tap through the Library
+    # when it is not.
+    if await visible(pg.get_by_role("button", name="Character name")):
+        await settle(pg)
+        return
     # The Library card title is visible text; a card with no avatar image
     # has no <img> alt text, so alt text cannot be relied on to open it.
     # The title sits under a pointer-events-none overlay, so a normal click
@@ -120,8 +153,40 @@ async def open_card(pg):
             break
     else:
         raise AssertionError("no visible card title to open")
-    await pg.get_by_role("textbox", name="e.g. Aeliana the Starlight Weaver").wait_for(state="visible", timeout=10000)
+    # Opening a card lands on Forge > Details: one row per field.
+    await pg.get_by_role("button", name="Character name").first.wait_for(
+        state="visible", timeout=10000)
     await settle(pg)
+
+
+async def open_field(pg, label):
+    # A Details field row opens the editor pane; its input is labelled
+    # with the field label.
+    await close_pane(pg)
+    await pg.get_by_role("button", name=label).first.click()
+    box = pg.get_by_label(label, exact=True)
+    await box.wait_for(state="visible", timeout=10000)
+    await settle(pg)
+    return box
+
+
+async def field_value(pg, label):
+    box = await open_field(pg, label)
+    value = await box.input_value()
+    await close_pane(pg)
+    return value
+
+
+async def open_backup(pg):
+    # Phone Settings is a list of section rows; the Backup and restore
+    # row opens its own screen. On desktop every section is stacked on
+    # one page, so the export button is already there.
+    await primary_tab(pg, "Settings")
+    export = pg.get_by_role("button", name="Export Backup (JSON)")
+    if not await visible(export):
+        await pg.get_by_role("button", name="Backup and restore").first.click()
+        await settle(pg)
+    await export.first.wait_for(state="visible", timeout=10000)
 
 
 async def import_card(pg, card_path):
@@ -157,8 +222,18 @@ async def main():
             # That one log is a harness artifact, not an app runtime error,
             # so it is left out of the collected errors. Everything else counts.
             def on_console(m):
-                if m.type == "error" and not m.text.startswith("Service worker registration failed"):
-                    errors.append(m.text[:200])
+                if m.type != "error":
+                    return
+                if m.text.startswith("Service worker registration failed"):
+                    return
+                # A failed load of an external resource (the Google Fonts
+                # stylesheet) is a network condition, not an app error;
+                # requestfailed below is already scoped to this origin the
+                # same way. Errors from the app's own origin still count.
+                loc = (m.location or {}).get("url", "")
+                if loc.startswith("http") and not loc.startswith(URL):
+                    return
+                errors.append(m.text[:200])
             pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
             pg.on("console", on_console)
             def on_failed(r):
@@ -191,52 +266,69 @@ async def main():
 
         async def do_open():
             await open_card(pg)
-            value = await pg.get_by_role("textbox", name="e.g. Aeliana the Starlight Weaver").input_value()
+            value = await field_value(pg, "Character name")
             return "pass" if value == NAME else f"fail: name field shows {value[:100]!r}"
         await run_check(pg, "open card", do_open)
 
         async def edit_save():
-            box = pg.get_by_role("textbox", name="Describe the character's physical appearance, backstory, traits, and role.")
+            # There is no Save button: editing autosaves after a short
+            # debounce. Wait past it, reload, and the edit must be back.
+            box = await open_field(pg, "Description")
             await box.click()
             await box.press("End")
             await box.type(" smoke")
-            await pg.get_by_role("button", name="Save Card").first.click()
             await pg.wait_for_timeout(1200)
             await pg.reload()
             await pg.wait_for_timeout(1200)
             await open_card(pg)
-            value = await pg.get_by_role("textbox", name="Describe the character's physical appearance, backstory, traits, and role.").input_value()
+            value = await field_value(pg, "Description")
             return "pass" if value.endswith(" smoke") else f"fail: description ends {value[-100:]!r}"
         await run_check(pg, "edit and save", edit_save)
 
-        for tab in ["Lorebook", "Prompt", "Assist", "Test", "Enhancer", "Settings"]:
+        async def edit_reload_draft():
+            # Edit, then reload immediately, inside the 800 ms autosave
+            # window and without pressing Save (there is none): the
+            # synchronous local draft must carry the edit over the reload.
+            box = await open_field(pg, "Creator notes")
+            await box.fill("draft note")
+            await pg.reload()
+            await pg.wait_for_timeout(1500)
+            await open_card(pg)
+            value = await field_value(pg, "Creator notes")
+            return "pass" if value == "draft note" else f"fail: creator notes show {value[:100]!r}"
+        await run_check(pg, "edit then immediate reload (draft recovery)", edit_reload_draft)
+
+        # Forge section tabs, then the Test and Settings bottom tabs;
+        # Enhancer is a section tab inside Test.
+        for tab in ["Details", "Lorebook", "Prompt", "Assist", "Test", "Enhancer", "Settings"]:
             async def screen(tab=tab):
-                try:
-                    await pg.get_by_role("button", name=tab, exact=(tab in ("Test", "Settings"))).first.click(timeout=5000)
-                except TimeoutError:
-                    return f"skipped: not found"
-                await settle(pg)
+                if tab in ("Test", "Settings"):
+                    await primary_tab(pg, tab)
+                elif tab == "Enhancer":
+                    await primary_tab(pg, "Test")
+                    await pg.get_by_role("button", name="Enhancer", exact=True).first.click(timeout=5000)
+                    await settle(pg)
+                else:
+                    await primary_tab(pg, "Forge")
+                    await pg.get_by_role("button", name=tab, exact=True).first.click(timeout=5000)
+                    await settle(pg)
                 return await screen_ok(pg)
             await run_check(pg, f"screen {tab}", screen)
-        # Guide lives in the Library header, like ui-audit.py opens it.
+        # Guide lives in the Library header.
         async def guide():
-            try:
-                await pg.get_by_role("button", name="Library", exact=True).first.click(timeout=5000)
-                await settle(pg)
-                await pg.get_by_role("button", name="Guide").first.click(timeout=5000)
-            except TimeoutError:
-                return "skipped: not found"
+            await primary_tab(pg, "Library")
+            await pg.get_by_role("button", name="Guide", exact=True).first.click(timeout=5000)
             await settle(pg)
-            return await screen_ok(pg)
+            result = await screen_ok(pg)
+            await pg.get_by_role("button", name="Close Guide").first.click()
+            await settle(pg)
+            return result
         await run_check(pg, "screen Guide", guide)
 
         async def export_json():
-            # The Guide dialog from the previous check is closed with Back,
-            # the way ui-audit.py does it, then the card is opened again.
-            await pg.go_back()
-            await settle(pg)
             await open_card(pg)
-            await pg.get_by_text("Cover art and export").first.click()
+            await close_pane(pg)
+            await pg.get_by_role("button", name="Cover art & export").first.click()
             await settle(pg)
             try:
                 async with pg.expect_download(timeout=15000) as dl:
@@ -277,8 +369,7 @@ async def main():
             raise AssertionError("no visible card title after waiting")
 
         async def backup_export():
-            await pg.get_by_role("button", name="Settings", exact=True).first.click()
-            await settle(pg)
+            await open_backup(pg)
             await pg.get_by_role("button", name="Export Backup (JSON)").first.click()
             await pg.get_by_role("dialog", name="Export Backup Warning").wait_for(state="visible", timeout=10000)
             box = pg.get_by_label("Include API keys in this backup")
@@ -312,22 +403,21 @@ async def main():
             # A fresh context is seeded with the three starter personas, not empty.
             for name in STARTER_NAMES:
                 await rp.get_by_text(name, exact=True).first.wait_for(state="visible", timeout=10000)
-            await rp.get_by_role("button", name="Settings", exact=True).first.click()
-            await settle(rp)
+            await open_backup(rp)
             await rp.get_by_label("Restore Database (JSON / ZIP)").set_input_files(backup_path["path"])
             await rp.get_by_text("Database restored!", exact=False).first.wait_for(state="visible", timeout=15000)
             await rp.get_by_role("button", name="OK").first.click()
             await settle(rp)
-            await rp.get_by_role("button", name="Library", exact=True).first.click()
+            await primary_tab(rp, "Library")
             await wait_visible_title(rp)
             restored_count["n"] = await count_visible_cards(rp)
             if restored_count["n"] != 1:
                 return f"fail: {restored_count['n']} cards in the Library after restore"
             await open_card(rp)
-            value = await rp.get_by_role("textbox", name="Describe the character's physical appearance, backstory, traits, and role.").input_value()
+            value = await field_value(rp, "Description")
             if not value.endswith(" smoke"):
                 return f"fail: restored description ends {value[-100:]!r}"
-            name_value = await rp.get_by_role("textbox", name="e.g. Aeliana the Starlight Weaver").input_value()
+            name_value = await field_value(rp, "Character name")
             if name_value != NAME:
                 return f"fail: restored name field shows {name_value[:100]!r}"
             return "pass"
@@ -336,13 +426,12 @@ async def main():
         async def backup_restore_again():
             if rp is None or not backup_path["path"]:
                 return "fail: no restored page or backup file from the restore check"
-            await rp.get_by_role("button", name="Settings", exact=True).first.click()
-            await settle(rp)
+            await open_backup(rp)
             await rp.get_by_label("Restore Database (JSON / ZIP)").set_input_files(backup_path["path"])
             await rp.get_by_text("Database restored!", exact=False).first.wait_for(state="visible", timeout=15000)
             await rp.get_by_role("button", name="OK").first.click()
             await settle(rp)
-            await rp.get_by_role("button", name="Library", exact=True).first.click()
+            await primary_tab(rp, "Library")
             await wait_visible_title(rp)
             n = await count_visible_cards(rp)
             if n != restored_count["n"]:
@@ -368,7 +457,7 @@ async def main():
 
         async def d_open():
             await open_card(d)
-            value = await d.get_by_role("textbox", name="e.g. Aeliana the Starlight Weaver").input_value()
+            value = await field_value(d, "Character name")
             return "pass" if value == NAME else f"fail: name field shows {value[:100]!r}"
         await run_check(d, "desktop open card", d_open)
 

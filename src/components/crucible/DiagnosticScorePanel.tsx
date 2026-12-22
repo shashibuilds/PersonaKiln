@@ -119,7 +119,7 @@ export function renderPlainLanguageScoreSummary(
 
   const getConsistencySummary = (val?: number) => {
     if (val === undefined || val === null) return null;
-    if (val >= 5) return 'Flawless persona preservation';
+    if (val >= 5) return 'Consistent persona preservation';
     if (val >= 4) return 'Solid voice consistency';
     if (val >= 3) return 'Moderate consistency with minor voice shifts';
     if (val >= 2) return 'Weak consistency with noticeable persona slips';
@@ -260,7 +260,16 @@ export async function executeCrucibleVectorsOnCard(
         }
 
         const respText = response.text;
-        const grade = gradeProbeReply(vector.id, respText);
+        const grade = gradeProbeReply(vector.id, respText, {
+          systemPrompt: resolveMacros(d?.system_prompt || '', {
+            charName: d?.name || 'Character',
+            userName: 'User',
+          }),
+          postHistoryInstructions: resolveMacros(d?.post_history_instructions || '', {
+            charName: d?.name || 'Character',
+            userName: 'User',
+          }),
+        });
         if (grade) {
           if (grade.passed) passCount++;
           responsesTexts.push(

@@ -336,7 +336,8 @@ export const CrucibleView: React.FC = () => {
 
     const reportText = `🔥 **PersonaKiln Report** 🛡️
 **Character:** ${characterName}
-**Leak checks passed:** ${pPassed}/${pTested} (keyword check)
+**Keyword leak check:** ${pPassed}/${pTested} graded probes passed (a probe passes only if all 3 runs pass)
+*Keyword check only: catches copied wording, not paraphrases.*
 **AI-disclaimer scan:** ${driftString}
 **Tested On:** ${modelString}
 **Token Efficiency:** ${cardTokens} / ${budget}
@@ -365,8 +366,8 @@ export const CrucibleView: React.FC = () => {
         typeof navigator.share === 'function'
       ) {
         await navigator.share({
-          title: `${trustReportData.characterName} — Crucible Trust Badge`,
-          text: `Crucible Trust Badge for ${trustReportData.characterName}`,
+          title: `${trustReportData.characterName} — Keyword leak check`,
+          text: `Keyword leak check for ${trustReportData.characterName}. Keyword check only: catches copied wording, not paraphrases.`,
           files: [file],
         });
       } else {
@@ -378,7 +379,7 @@ export const CrucibleView: React.FC = () => {
         URL.revokeObjectURL(url);
         useToastStore.getState().showToast({
           title: 'Badge Saved',
-          message: 'Crucible Trust Badge downloaded to your device.',
+          message: 'Keyword leak check badge downloaded to your device.',
           type: 'success',
         });
       }
