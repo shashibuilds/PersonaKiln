@@ -23,7 +23,11 @@ import { CardAvatar } from './CardAvatar';
 import { getCardCoverUrl } from './gallery/galleryUtils';
 import type { StoredCard } from '../db';
 
-
+/**
+ * Primary navigation, one element at every width:
+ * phone = fixed bottom tab bar, tablet = 76px icon rail,
+ * desktop = 200px labelled nav. All items keep 44px touch targets.
+ */
 export const Navigation: React.FC = () => {
   const { isInstallable, promptInstall } = usePWAInstall();
   const {
@@ -102,195 +106,161 @@ export const Navigation: React.FC = () => {
     setActiveTab('editor');
   };
 
+  const footerButtonClass =
+    'flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-2 text-xs text-(--muted) touch-fast xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-sm';
+
   return (
-    <>
-      {/* Desktop Sidebar (md:flex) */}
-      <aside className="hidden md:flex flex-col w-64 bg-void-950/90 backdrop-blur-md border-r border-knight-700/30 shadow-[inset_-1px_0_0_rgba(255,255,255,0.03)] text-knight-300 select-none shrink-0 h-screen sticky top-0 z-30">
-        {/* Header */}
-        <div className="p-4 border-b border-knight-700/40 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-void-800 p-0.5 border border-knight-700/50 overflow-hidden shrink-0">
-              <img src="/forge-mark.svg" alt="PersonaKiln mark" className="w-full h-full object-cover rounded-[10px]" referrerPolicy="no-referrer" />
-            </div>
-            <div>
-              <h1 className="font-display text-mist-100 tracking-tight text-sm flex items-center gap-1.5">
-                PERSONAKILN
-                
-              </h1>
-              <p className="text-[10px] text-knight-400 tracking-wide">The AI roleplay workbench</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            {isInstallable && (
-              <button
-                onClick={promptInstall}
-                className="p-2 rounded-xl bg-maroon-950/80 hover:bg-maroon-900 border border-maroon-800/60 text-maroon-300 transition-colors touch-fast active:scale-95"
-                title="Install PersonaKiln App"
-              >
-                <DownloadCloud className="w-4 h-4 text-maroon-400" />
-              </button>
-            )}
-            <button
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              className="p-2 rounded-xl hover:bg-void-800 text-knight-400 hover:text-knight-300 transition-colors touch-fast active:scale-95"
-              title="Toggle Theme"
-            >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-maroon-400" />}
-            </button>
-          </div>
+    <nav
+      aria-label="Primary"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-(--line) bg-(--bg) pb-[env(safe-area-inset-bottom,0px)] md:static md:z-auto md:flex md:h-full md:w-[76px] md:shrink-0 md:flex-col md:border-r md:border-t-0 md:pb-0 xl:w-[200px]"
+    >
+      {/* Brand: mark on the rail, name and tagline on desktop. */}
+      <div className="hidden items-center gap-2.5 px-3 pt-4 md:flex xl:px-4">
+        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[9px] border border-(--line) bg-(--surface)">
+          <img src="/forge-mark.svg" alt="PersonaKiln mark" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
         </div>
-
-        {/* Quick Action Button */}
-        <div className="p-3.5">
-          <button
-            onClick={handleCreate}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 active:scale-[0.98] text-white font-semibold rounded-xl shadow-lg shadow-maroon-950/50 transition-all touch-fast"
-          >
-            <Plus className="w-4 h-4" />
-            New Character
-          </button>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-          {primaryItems.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={item.onClick}
-                className={`w-full relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all touch-fast active:scale-[0.98] ${
-                  isActive
-                    ? 'bg-void-800 text-maroon-300 border border-maroon-500/40 shadow-sm shadow-maroon-950'
-                    : 'text-knight-400 hover:text-knight-300 hover:bg-void-800/40'
-                }`}
-              >
-                <span className={isActive ? 'text-maroon-400' : 'text-knight-400'}>{item.icon}</span>
-                <span>{item.label}</span>
-                {item.id === 'workspace' && activeCard && !isActive && (
-                  <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-maroon-400" />
-                )}
-              </button>
-            );
-          })}
-
-          <div className="pt-3 space-y-2">
-            <button
-              onClick={() => setIsOnboardingOpen(true)}
-              className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-maroon-400 hover:text-maroon-300 hover:bg-maroon-950/40 border border-maroon-900/40 transition-all touch-fast active:scale-[0.98]"
-            >
-              <GraduationCap className="w-4 h-4 text-maroon-400" />
-              <span>Guide & Samples</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('settings')}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-amber-300 hover:bg-amber-950/30 border border-amber-800/40 bg-void-900/60 transition-all touch-fast active:scale-[0.98]"
-              title="View Settings & Running Cost Breakdown. Pricing estimates may not reflect current provider rates — verify at provider."
-            >
-              <span className="flex items-center gap-2">
-                <Coins className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-[11px] text-knight-300">Est. Cost:</span>
-              </span>
-              <span className="font-mono font-bold text-amber-400">${totalEstimatedCost.toFixed(4)}</span>
-            </button>
-          </div>
-        </nav>
-
-        {/* Active Character Quick Status & Test Chat */}
-        {activeCard && (
-          <div className="p-3.5 border-t border-knight-700/40 bg-void-900/50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-void-800 border border-knight-700 shrink-0 overflow-hidden flex items-center justify-center">
-                  <CardAvatar
-                    src={coverUrl}
-                    name={activeCard.data.name}
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                    fallbackClassName="text-[10px]"
-                    fallbackIconClassName="w-4 h-4"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-[10px] text-knight-500 font-mono uppercase tracking-wider">Active</p>
-                  <p className="text-xs text-mist-100 font-semibold truncate">
-                    {activeCard.data.name || 'Untitled'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={() => setChatPreviewOpen(true)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 bg-maroon-600/20 hover:bg-maroon-600/30 text-maroon-300 border border-maroon-500/30 rounded-lg text-xs font-semibold transition-all touch-fast active:scale-95 shrink-0"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-maroon-400" />
-                <span>Test Chat</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </aside>
-
-      {/* Mobile Header Topbar (md:hidden) - Only shown when NOT in workspace or lab view */}
-      {activeSection !== 'workspace' && activeSection !== 'lab' && (
-        <header className="md:hidden flex items-center justify-between px-4 py-2.5 bg-void-950/90 backdrop-blur-md border-b border-knight-700/20 text-mist-100 sticky top-0 z-30 pt-[max(0.625rem,env(safe-area-inset-top,0px))]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-void-800 flex items-center justify-center text-maroon-400 font-bold text-xs shadow-inner border border-knight-700/40 overflow-hidden shrink-0">
-              <img src="/forge-mark.svg" alt="PersonaKiln mark" className="w-full h-full object-cover rounded-md" referrerPolicy="no-referrer" />
-            </div>
-            <span className="font-semibold text-sm text-mist-100 tracking-tight">PERSONAKILN</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {isInstallable && (
-              <button
-                onClick={promptInstall}
-                className="min-h-10 px-2.5 py-1.5 bg-maroon-950/90 text-maroon-300 border border-maroon-800/80 rounded-lg touch-fast active:scale-95 text-xs font-medium flex items-center gap-1.5"
-                title="Install App"
-              >
-                <DownloadCloud className="w-4 h-4 text-maroon-400" />
-                <span>Install</span>
-              </button>
-            )}
-            <button
-              onClick={() => setIsOnboardingOpen(true)}
-              className="min-h-10 px-2.5 py-1.5 bg-void-800/80 text-knight-400 hover:text-mist-100 rounded-lg touch-fast active:scale-95 text-xs font-medium flex items-center gap-1.5 border border-knight-700/40"
-              title="Onboarding Guide"
-            >
-              <GraduationCap className="w-4 h-4 text-maroon-400" />
-              <span>Guide</span>
-            </button>
-          </div>
-        </header>
-      )}
-
-      {/* Mobile Bottom Navigation Bar & Contextual Action Sheet (md:hidden) */}
-      <div className="md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-sm flex flex-col items-center">
-        {/* Floating Bottom Navigation */}
-        <div className="w-full bg-void-900/95 backdrop-blur-xl border border-knight-700/50 shadow-2xl rounded-[1.35rem] px-2 py-2 flex justify-around items-center select-none">
-          {primaryItems.map((item) => {
-            const isActive = activeSection === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={item.onClick}
-                aria-label={item.label}
-                className={`relative flex flex-col items-center justify-center gap-1 min-w-[3.75rem] min-h-12 px-2 py-1.5 rounded-xl transition-all touch-fast active:scale-95 ${
-                  isActive ? 'text-maroon-400 bg-maroon-950/80' : 'text-knight-500 hover:text-mist-100 hover:bg-void-800/70'
-                }`}
-              >
-                <span className="flex items-center justify-center">{item.icon}</span>
-                <span className="text-xs leading-none font-medium">{item.label}</span>
-                
-              </button>
-            );
-          })}
+        <div className="hidden min-w-0 xl:block">
+          <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">PersonaKiln</p>
+          <p className="truncate text-[11px] text-(--muted)">The AI roleplay workbench</p>
         </div>
       </div>
-    </>
+
+      <button
+        type="button"
+        onClick={handleCreate}
+        aria-label="New character"
+        className="mx-3 mt-4 hidden min-h-11 items-center justify-center gap-2 rounded-[10px] bg-(--clay) px-3 text-[15px] font-semibold text-white touch-fast active:opacity-90 md:flex xl:mx-4"
+      >
+        <Plus className="h-5 w-5 shrink-0" />
+        <span className="hidden xl:inline">New Character</span>
+      </button>
+
+      <div className="flex md:mt-4 md:flex-col md:gap-1 md:px-2 xl:px-3">
+        {primaryItems.map((item) => {
+          const isActive = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={item.onClick}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-1 text-xs touch-fast md:min-h-11 md:flex-none md:rounded-[10px] md:py-2 xl:flex-row xl:justify-start xl:gap-3 xl:px-3 xl:text-[15px] ${
+                isActive
+                  ? 'font-semibold text-(--accent) md:bg-(--surface)'
+                  : 'text-(--muted) active:text-(--text)'
+              }`}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+              {item.id === 'workspace' && activeCard && !isActive && (
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-(--accent)" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Rail and desktop footer actions; on phone these live in the top
+          bar, the Forge overflow menu and Settings. */}
+      <div className="mt-auto hidden flex-col gap-1 px-2 pb-4 md:flex xl:px-3">
+        {isInstallable && (
+          <button type="button" onClick={promptInstall} className={footerButtonClass}>
+            <DownloadCloud className="h-5 w-5 shrink-0" />
+            <span>Install App</span>
+          </button>
+        )}
+        <button type="button" onClick={() => setIsOnboardingOpen(true)} className={footerButtonClass}>
+          <GraduationCap className="h-5 w-5 shrink-0" />
+          <span className="xl:hidden">Guide</span>
+          <span className="hidden xl:inline">Guide &amp; Samples</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          className={footerButtonClass}
+        >
+          {theme === 'dark' ? <Sun className="h-5 w-5 shrink-0" /> : <Moon className="h-5 w-5 shrink-0" />}
+          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('settings')}
+          title="View Settings & Running Cost Breakdown. Pricing estimates may not reflect current provider rates — verify at provider."
+          className="hidden min-h-11 items-center justify-between gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-left touch-fast xl:flex"
+        >
+          <span className="flex items-center gap-1.5 text-xs text-(--muted)">
+            <Coins className="h-3.5 w-3.5" />
+            Est. Cost:
+          </span>
+          <span className="font-mono text-sm font-semibold text-(--text)">${totalEstimatedCost.toFixed(4)}</span>
+        </button>
+
+        {activeCard && (
+          <div className="mt-2 hidden border-t border-(--line) pt-3 xl:block">
+            <div className="flex items-center gap-2.5 px-1">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-(--clay) text-xs font-semibold text-white">
+                <CardAvatar
+                  src={coverUrl}
+                  name={activeCard.data.name}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  fallbackClassName="text-[10px]"
+                  fallbackIconClassName="w-4 h-4"
+                />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-(--text)">{activeCard.data.name || 'Untitled'}</p>
+                <p className="text-xs text-(--muted)">Active card</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChatPreviewOpen(true)}
+              className="mt-2.5 flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-semibold text-(--text) touch-fast"
+            >
+              <MessageSquare className="h-4 w-4" />
+              Test Chat
+            </button>
+          </div>
+        )}
+      </div>
+    </nav>
   );
 };
 
- 
+/** Phone top bar for Settings (Library has its own header). */
+export const MobileTopBar: React.FC = () => {
+  const { isInstallable, promptInstall } = usePWAInstall();
+  const setIsOnboardingOpen = useCardStore((state) => state.setIsOnboardingOpen);
 
+  return (
+    <header className="flex min-h-[52px] shrink-0 items-center gap-1 border-b border-(--line) bg-(--bg) px-2 pt-[env(safe-area-inset-top,0px)] md:hidden">
+      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[9px] border border-(--line) bg-(--surface)">
+        <img src="/forge-mark.svg" alt="PersonaKiln mark" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+      </div>
+      <span className="min-w-0 flex-1 truncate px-1 text-[15px] font-semibold text-(--text)">PersonaKiln</span>
+      {isInstallable && (
+        <button
+          type="button"
+          onClick={promptInstall}
+          title="Install App"
+          className="flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-(--accent) touch-fast"
+        >
+          <DownloadCloud className="h-4 w-4" />
+          Install
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setIsOnboardingOpen(true)}
+        title="Onboarding Guide"
+        className="flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium text-(--muted) touch-fast"
+      >
+        <GraduationCap className="h-4 w-4" />
+        Guide
+      </button>
+    </header>
+  );
+};

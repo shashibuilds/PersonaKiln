@@ -20,11 +20,18 @@ export const PortraitGuard: React.FC = () => {
             (window.screen && window.screen.width > window.screen.height)
           ));
 
-      const isMobileViewport = window.innerWidth < 900 || window.innerHeight < 600;
+      // Phone-sized short edge: phones sit under ~500 CSS px on their
+      // short side, tablets at 600px or more. The responsive shell
+      // supports tablet landscape, so only phones trigger the guard.
+      // Screen dimensions (not innerWidth/innerHeight) keep browser
+      // chrome and the soft keyboard from shrinking a tablet into range.
+      const screenWidth = window.screen?.width ?? window.innerWidth;
+      const screenHeight = window.screen?.height ?? window.innerHeight;
+      const isPhoneSized = Math.min(screenWidth, screenHeight) < 600;
       const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
-      // Only trigger guard if physically in landscape on a mobile-sized touch screen
-      if (isScreenLandscape && isMobileViewport && isTouchDevice) {
+      // Only trigger guard if physically in landscape on a phone-sized touch screen
+      if (isScreenLandscape && isPhoneSized && isTouchDevice) {
         setIsLandscapeMobile(true);
         // Attempt lock automatically
         const orientation = screen.orientation as unknown as { lock?: (orientation: string) => Promise<void> };

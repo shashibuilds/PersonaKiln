@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { MessageSquare, Plus, Trash2, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { MessageSquare, Plus, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterCardV3 } from '../../schemas/cardSchema';
-import { useFieldRegeneration } from './useFieldRegeneration';
 import { useCardStore } from '../../store/useCardStore';
 import { useDialogStore } from '../../store/useDialogStore';
 import { sendLLMRequest } from '../../services/llmAdapter';
@@ -9,17 +8,14 @@ import { sendLLMRequest } from '../../services/llmAdapter';
 export interface GreetingsSectionProps {
   cardData: CharacterCardV3['data'];
   updateActiveCardData: (updater: (prev: CharacterCardV3) => CharacterCardV3) => void;
-  greetingTokens: number;
   onOpenChatPreviewWithGreeting: (idx: number) => void;
 }
 
 export const GreetingsSection: React.FC<GreetingsSectionProps> = ({
   cardData: d,
   updateActiveCardData,
-  greetingTokens,
   onOpenChatPreviewWithGreeting,
 }) => {
-  const { pendingFieldEdits, handleRegenerateField, renderFieldDiff } = useFieldRegeneration();
   const { profiles, activeProfileUuid } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
   const [isGeneratingAltGreeting, setIsGeneratingAltGreeting] = useState(false);
@@ -86,46 +82,6 @@ Primary Greeting: ${d.first_mes || ''}`;
         <span className="text-[10px] text-knight-400 font-mono">
           {altGreetings.length} Alternate / {groupGreetings.length} Group Openers
         </span>
-      </div>
-
-      {/* First Message (Primary Greeting) */}
-      <div>
-        <div className="flex justify-between items-center mb-1">
-          <label className="flex items-center gap-2 text-xs font-medium text-knight-400">
-            Primary First Message *
-            <button
-              onClick={() => handleRegenerateField('first_mes', 'First Message')}
-              disabled={pendingFieldEdits['first_mes']?.isGenerating}
-              className="p-1 rounded text-maroon-300 hover:bg-maroon-900/30 transition-colors disabled:opacity-50"
-              title="Regenerate with AI"
-            >
-              {pendingFieldEdits['first_mes']?.isGenerating ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                <Sparkles className="w-3 h-3" />
-              )}
-            </button>
-          </label>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => onOpenChatPreviewWithGreeting(0)}
-              className="text-[11px] text-maroon-300 hover:text-maroon-200 underline font-medium"
-            >
-              Test in Chat Preview
-            </button>
-            <span className="text-[10px] text-knight-500 font-mono">{greetingTokens} tokens</span>
-          </div>
-        </div>
-        <textarea
-          rows={3}
-          value={d.first_mes || ''}
-          onChange={(e) =>
-            updateActiveCardData((c) => ({ ...c, data: { ...c.data, first_mes: e.target.value } }))
-          }
-          placeholder="The initial greeting sent by {{char}} when starting a session."
-          className="w-full px-3.5 py-2.5 bg-void-800/80 border border-knight-700/80 rounded-xl text-mist-100 text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 resize-y"
-        />
-        {renderFieldDiff('first_mes', 'First Message')}
       </div>
 
       {/* Alternate Greetings List */}

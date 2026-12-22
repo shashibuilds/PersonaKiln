@@ -1,235 +1,220 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useCardStore } from '../store/useCardStore';
-import { countTokens, countTokensAsync, getTokenSchemeName } from '../utils/tokenizer';
-import { resolveMacros } from '../utils/macroParser';
-import { scanLorebook } from '../utils/lorebookScan';
-import { FlaskConical, Hash, Layers, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2 } from 'lucide-react';
+import { getTokenSchemeName } from '../utils/tokenizer';
+import { buildSentPrompt } from '../utils/sentPrompt';
+import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
+import { ContextBar } from './ContextBar';
 
 export const PayloadView: React.FC = () => {
-  const { activeCard, activeCardRecord, profiles, activeProfileUuid } = useCardStore();
+  const {
+    activeCard,
+    profiles,
+    activeProfileUuid,
+    setActiveTab,
+    setEditorField,
+    payloadSampleInput: sampleUserInput,
+    setPayloadSampleInput: setSampleUserInput,
+  } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
   const provider = activeProfile?.provider;
 
   const d = activeCard?.data;
 
-  // Interactive sample user input for testing lorebook triggers
-  const [sampleUserInput, setSampleUserInput] = useState<string>('');
-  const [exactTokens, setExactTokens] = useState<number | null>(null);
-
-  const {
-    sections,
-    totalTokens,
-    lorebookEntriesTriggered,
-    triggeredLorebookDetails,
-  } = useMemo(() => {
-    if (!d) return { sections: [], totalTokens: 0, lorebookEntriesTriggered: 0, triggeredLorebookDetails: [] };
-
-    const userName = 'User';
-    const transcriptMessages = sampleUserInput.trim() ? [sampleUserInput.trim()] : [];
-
-    let lorebookSystemText = '';
-    let lorebookEntriesTriggered = 0;
-    let triggeredLorebookDetails: Array<{ key: string; comment: string; content: string; tokens: number }> = [];
-    
-    if (d.character_book) {
-      const activeResults = scanLorebook(d.character_book, transcriptMessages).activatedEntries;
-      if (activeResults.length > 0) {
-        const systemEntries: string[] = [];
-        triggeredLorebookDetails = activeResults.map((r) => {
-          const entryTokens = countTokens(r.cleanContent, true, provider);
-          systemEntries.push(r.cleanContent);
-          const allMatchedKeys = [...r.matchedPrimaryKeys, ...r.matchedSecondaryKeys];
-          return {
-            key: allMatchedKeys.join(', ') || 'constant',
-            comment: r.entry.comment || 'Lorebook Entry',
-            content: r.cleanContent,
-            tokens: entryTokens,
-          };
-        });
-
-        if (systemEntries.length > 0) {
-          lorebookSystemText = systemEntries.join('\n\n');
-        }
-        lorebookEntriesTriggered = activeResults.length;
-      }
-    }
-
-    const sectionsData = [
-      { id: 'system_prompt', title: 'System Prompt', content: resolveMacros(d.system_prompt || '', { charName: d.name, userName }), icon: <Bot className="w-4 h-4" /> },
-      { id: 'description', title: 'Description', content: d.description ? resolveMacros(`Description: ${d.description}`, { charName: d.name, userName }) : '', icon: <FileText className="w-4 h-4" /> },
-      { id: 'personality', title: 'Personality', content: d.personality ? resolveMacros(`Personality: ${d.personality}`, { charName: d.name, userName }) : '', icon: <FileText className="w-4 h-4" /> },
-      { id: 'scenario', title: 'Scenario', content: d.scenario ? resolveMacros(`Scenario: ${d.scenario}`, { charName: d.name, userName }) : '', icon: <ScrollText className="w-4 h-4" /> },
-      { id: 'lorebook', title: 'Lorebook (Active)', content: lorebookSystemText ? resolveMacros(`[Lorebook Information]\n${lorebookSystemText}`, { charName: d.name, userName }) : '', icon: <Search className="w-4 h-4" /> },
-      { id: 'post_history', title: 'Post-History', content: d.post_history_instructions ? resolveMacros(d.post_history_instructions, { charName: d.name, userName }) : '', icon: <GitPullRequest className="w-4 h-4" /> },
-    ];
-
-    let runningTotal = 0;
-    const finalSections = sectionsData.map((sec) => {
-      const tokens = countTokens(sec.content, true, provider);
-      runningTotal += tokens;
-      return { ...sec, tokens };
-    });
-
-    return {
-      sections: finalSections,
-      totalTokens: runningTotal,
-      lorebookEntriesTriggered,
-      triggeredLorebookDetails,
-    };
-  }, [d, activeCardRecord, provider, sampleUserInput]);
-
-  const assembledPrompt = sections
-    .map((s) => s.content)
-    .filter(Boolean)
-    .join('\n\n');
-
-  // Compute exact async token count when activeProfile is configured
-  useEffect(() => {
-    if (!assembledPrompt) return;
-    let isCancelled = false;
-    countTokensAsync(assembledPrompt, true, activeProfile).then((cnt) => {
-      if (!isCancelled) {
-        setExactTokens(cnt);
-      }
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [assembledPrompt, activeProfile]);
+  // One token definition everywhere (header, inspector, Details,
+  // Prompt): buildSentPrompt. The sample input lives in the store so
+  // triggered lorebook entries count identically on every surface.
+  const sent = useMemo(
+    () =>
+      d
+        ? buildSentPrompt(d, provider, sampleUserInput)
+        : {
+            parts: [],
+            totalTokens: 0,
+            assembledPrompt: '',
+            lorebookEntriesTriggered: 0,
+            triggeredLorebookDetails: [],
+          },
+    [d, provider, sampleUserInput]
+  );
+  const sectionIcons: Record<string, React.ReactNode> = {
+    system_prompt: <Bot className="w-4 h-4" />,
+    description: <FileText className="w-4 h-4" />,
+    personality: <FileText className="w-4 h-4" />,
+    scenario: <ScrollText className="w-4 h-4" />,
+    lorebook: <Search className="w-4 h-4" />,
+    mes_example: <FileText className="w-4 h-4" />,
+    post_history: <GitPullRequest className="w-4 h-4" />,
+    first_mes: <FileText className="w-4 h-4" />,
+  };
+  const sections = sent.parts.map((part) => ({ ...part, icon: sectionIcons[part.id] }));
+  const totalTokens = sent.totalTokens;
+  const lorebookEntriesTriggered = sent.lorebookEntriesTriggered;
+  const triggeredLorebookDetails = sent.triggeredLorebookDetails;
+  const assembledPrompt = sent.assembledPrompt;
 
   if (!d) {
     return (
-      <div className="subview-container p-8 text-center text-knight-400">
-        <p className="text-sm">Please select a character card to view the prompt payload.</p>
+      <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
+          <ContextBar />
+          <p className="p-6 text-[15px] text-(--muted)">
+            Please select a character card to view the prompt payload.
+          </p>
+        </div>
+        <div className="hidden md:block" />
       </div>
     );
   }
 
   const schemeName = getTokenSchemeName(provider);
-  const displayTotalTokens = (assembledPrompt && exactTokens !== null) ? exactTokens : totalTokens;
+  const displayTotalTokens = totalTokens;
+
+  const barColors = ['#d0745c', '#d9ad4f', '#5fa77e', '#6c9bc7', '#9b7fc4', '#bd718f', '#7fae9b', '#c98a5a'];
+  const fieldForSection: Record<string, string> = {
+    system_prompt: 'system_prompt',
+    description: 'description',
+    personality: 'personality',
+    scenario: 'scenario',
+    post_history: 'post_history_instructions',
+    mes_example: 'mes_example',
+    first_mes: 'first_mes',
+  };
+
+  const openSection = (sectionId: string) => {
+    if (sectionId === 'lorebook') {
+      setActiveTab('lorebook');
+      return;
+    }
+    const field = fieldForSection[sectionId];
+    if (field) {
+      setEditorField(field);
+      setActiveTab('editor');
+    }
+  };
 
   return (
-    <div className="subview-container p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-24 min-w-0 overflow-x-hidden">
-      {/* Header & Total Footprint Card */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-        <div>
-          <h2 className="text-base md:text-lg font-semibold text-mist-100 flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-maroon-400" />
-            Live Payload Assembly & Trigger Test
-          </h2>
-          <p className="text-xs text-knight-400 mt-1">
-            Real-time preview of the compiled prompt. Enter sample user input below to test how lorebook keys trigger and inject into the prompt footprint.
-          </p>
-        </div>
-        
-        <div className="flex items-center gap-3 bg-void-950 border border-knight-800 p-3 rounded-xl shrink-0 self-start sm:self-auto">
-          <div className="flex flex-col items-end">
-            <span className="text-[10px] uppercase font-bold text-knight-500 tracking-wider">Total Footprint</span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              <Hash className="w-3.5 h-3.5 text-mist-400" />
-              <span className="text-sm font-semibold text-mist-100">{displayTotalTokens.toLocaleString()}</span>
-              <span className="text-[10px] text-knight-400 font-medium">tokens</span>
-            </div>
-          </div>
-          <div className="w-px h-8 bg-knight-800" />
-          <div className="flex flex-col">
-            <span className="text-[10px] uppercase font-bold text-knight-500 tracking-wider">Tokenizer</span>
-            <span className="text-xs font-medium text-mist-300 mt-0.5">{schemeName}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Sample Chat Input / Trigger Test Box */}
-      <div className="bg-void-900 border border-knight-700/60 p-4 md:p-5 rounded-2xl space-y-3 shadow-sm">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <label className="text-xs font-bold text-cyan-300 flex items-center gap-2">
-            <Zap className="w-4 h-4 text-cyan-400" />
-            Sample User Prompt / Trigger Test
-          </label>
-          {lorebookEntriesTriggered > 0 && (
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-800 flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" /> {lorebookEntriesTriggered} lorebook entry(ies) activated
-            </span>
-          )}
-        </div>
-
-        <input
-          type="text"
-          placeholder="Type or paste sample user message to test keyword activation (e.g. 'Tell me about the magic dragon in the forest')..."
-          value={sampleUserInput}
-          onChange={(e) => setSampleUserInput(e.target.value)}
-          className="w-full px-3.5 py-2.5 bg-void-950 border border-knight-700/80 rounded-xl text-xs sm:text-sm text-mist-100 focus:outline-none focus:border-cyan-400 placeholder:text-knight-600 transition-colors"
-        />
-
-        {/* Triggered Lorebook Detail Chips */}
-        {triggeredLorebookDetails.length > 0 && (
-          <div className="space-y-2 pt-2 border-t border-knight-800/80">
-            <span className="text-[10px] font-mono font-semibold uppercase text-knight-400">
-              Triggered Lorebook Content ({triggeredLorebookDetails.length})
-            </span>
-            <div className="grid grid-cols-1 gap-2">
-              {triggeredLorebookDetails.map((det, idx) => (
-                <div key={idx} className="bg-void-950 border border-cyan-900/50 p-3 rounded-xl text-xs space-y-1">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="font-semibold text-cyan-300 text-xs">{det.comment}</span>
-                    <div className="flex items-center gap-2 text-[10px] text-knight-400 font-mono">
-                      <span>Keys: <span className="text-amber-300">{det.key}</span></span>
-                      <span className="px-1.5 py-0.5 bg-void-800 rounded border border-knight-700">{det.tokens} tokens</span>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-knight-300 font-mono line-clamp-3 leading-relaxed">{det.content}</p>
-                </div>
+    <div className="subview-container grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[320px_minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)]">
+      {/* List column: total, stacked bar, per-part rows, trigger test */}
+      <div className="flex min-w-0 flex-col md:min-h-0 md:border-r md:border-(--line)">
+        <ContextBar />
+        <div className="pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-4">
+          <div className="px-4 pt-4">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-(--text)">
+              <FlaskConical className="h-4 w-4 text-(--accent)" />
+              Live Payload Assembly &amp; Trigger Test
+            </h2>
+            <p className="mt-3 text-[32px] font-semibold leading-none text-(--text)">
+              {displayTotalTokens.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[13px] text-(--muted)">
+              tokens sent now, estimated · {schemeName}
+            </p>
+            <p className="mt-1 text-[12px] leading-snug text-(--muted)">
+              Counts system prompt, description, personality, scenario, active
+              lorebook, example dialogue, post-history instructions and the
+              first message. Creator notes and alternate greetings are not sent.
+            </p>
+            <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-(--surface)" aria-hidden="true">
+              {sections.map((sec, i) => (
+                <div
+                  key={sec.id}
+                  style={{ flexGrow: sec.tokens, flexBasis: 0, backgroundColor: barColors[i % barColors.length] }}
+                />
               ))}
             </div>
           </div>
-        )}
-      </div>
 
-      {/* Section Breakdown (stacked full width) */}
-      <div className="bg-void-900 border border-knight-700/40 p-4 md:p-5 rounded-2xl space-y-3 shadow-sm">
-        <h3 className="text-sm font-semibold text-mist-200 flex items-center gap-2">
-          <Layers className="w-4 h-4 text-knight-400" />
-          Section Breakdown
-        </h3>
+          <div className="mt-3">
+            {sections.map((sec, i) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => openSection(sec.id)}
+                className="flex min-h-14 w-full items-center gap-3 border-b border-(--line) px-4 py-2 text-left touch-fast"
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: barColors[i % barColors.length] }}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold leading-tight text-(--text)">
+                    {sec.id === 'lorebook' ? 'Lorebook, active' : sec.title}
+                  </span>
+                  <span className="block truncate text-[13px] leading-tight text-(--muted)">
+                    {sec.id === 'lorebook'
+                      ? `${lorebookEntriesTriggered} ${lorebookEntriesTriggered === 1 ? 'entry' : 'entries'} triggered`
+                      : sec.content.trim()
+                        ? sec.content.replace(/\s+/g, ' ')
+                        : 'Empty'}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[13px] text-(--muted)">{sec.tokens} tok</span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          {sections.map((sec) => (
-            <div key={sec.id} className="bg-void-950 border border-knight-800/80 p-3 rounded-xl flex items-center justify-between group hover:border-knight-700 transition-colors">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-void-900 flex items-center justify-center text-knight-400 group-hover:text-mist-300 group-hover:bg-void-800 transition-colors shrink-0">
-                  {sec.icon}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-xs font-medium text-mist-200 truncate">{sec.title}</span>
-                  {sec.id === 'lorebook' && (
-                    <span className="text-[10px] text-maroon-400/90 font-mono">{lorebookEntriesTriggered} keys active</span>
-                  )}
-                </div>
-              </div>
-              <div className="flex flex-col items-end shrink-0 pl-2">
-                <span className="text-xs font-semibold text-mist-300">{sec.tokens}</span>
-                <span className="text-[9px] text-knight-500 uppercase tracking-wider font-mono">Tokens</span>
-              </div>
+          <div className="space-y-3 px-4 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="payload-sample-input" className="flex items-center gap-2 text-sm font-semibold text-(--text)">
+                <Zap className="h-4 w-4 text-(--accent)" />
+                Sample User Prompt / Trigger Test
+              </label>
+              {lorebookEntriesTriggered > 0 && (
+                <span className="flex items-center gap-1 rounded-full border border-emerald-800 bg-emerald-950 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3" /> {lorebookEntriesTriggered} lorebook entry(ies) activated
+                </span>
+              )}
             </div>
-          ))}
+            <p className="text-[13px] text-(--muted)">
+              Enter sample user input to test how lorebook keys trigger and inject into the prompt footprint.
+            </p>
+            <input
+              id="payload-sample-input"
+              type="text"
+              placeholder="Type or paste sample user message to test keyword activation (e.g. 'Tell me about the magic dragon in the forest')..."
+              value={sampleUserInput}
+              onChange={(e) => setSampleUserInput(e.target.value)}
+              className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2.5 text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
+            />
+
+            {triggeredLorebookDetails.length > 0 && (
+              <div className="space-y-2 border-t border-(--line) pt-3">
+                <span className="font-mono text-[10px] font-semibold uppercase text-(--muted)">
+                  Triggered Lorebook Content ({triggeredLorebookDetails.length})
+                </span>
+                {triggeredLorebookDetails.map((det, idx) => (
+                  <div key={idx} className="space-y-1 rounded-xl border border-(--line) bg-(--surface) p-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-(--text)">{det.comment}</span>
+                      <div className="flex items-center gap-2 font-mono text-[10px] text-(--muted)">
+                        <span>Keys: <span className="text-(--accent)">{det.key}</span></span>
+                        <span className="rounded border border-(--line) bg-(--bg) px-1.5 py-0.5">{det.tokens} tokens</span>
+                      </div>
+                    </div>
+                    <p className="line-clamp-3 font-mono text-[11px] leading-relaxed text-(--muted)">{det.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Assembled System Prompt Preview (full width) */}
-      <div className="bg-void-900 border border-knight-700/40 p-4 md:p-5 rounded-2xl space-y-3 shadow-sm flex flex-col">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-mist-200 flex items-center gap-2">
-            <Bot className="w-4 h-4 text-knight-400" />
-            Assembled System Prompt
-          </h3>
-          <span className="text-[10px] font-mono text-knight-400 bg-void-950 px-2 py-0.5 rounded border border-knight-800">
+      {/* Assembled prompt pane */}
+      <section aria-label="Assembled system prompt" className="flex min-w-0 flex-col md:min-h-0">
+        <div className="flex min-h-[52px] shrink-0 items-center gap-2 border-b border-(--line) px-4">
+          <Bot className="h-4 w-4 text-(--muted)" aria-hidden="true" />
+          <h3 className="flex-1 text-[15px] font-semibold text-(--text)">Assembled System Prompt</h3>
+          <span className="rounded border border-(--line) bg-(--surface) px-2 py-0.5 font-mono text-[10px] text-(--muted)">
             Read-only Preview
           </span>
         </div>
-        <div className="bg-void-950 border border-knight-800 rounded-xl p-4 font-mono text-xs text-knight-300 whitespace-pre-wrap overflow-y-auto overflow-x-auto leading-relaxed custom-scrollbar min-h-[350px] max-h-[600px] min-w-0">
-          {assembledPrompt || <span className="text-knight-600 italic">The assembled system prompt is empty.</span>}
+        <div className="custom-scrollbar m-3 min-h-[320px] flex-1 overflow-y-auto whitespace-pre-wrap rounded-[10px] border border-(--line) bg-(--surface) p-4 font-mono text-xs leading-relaxed text-(--text) md:min-h-0">
+          {assembledPrompt || <span className="italic text-(--muted)">The assembled system prompt is empty.</span>}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '../test/setup';
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EditorView } from '../src/components/EditorView';
 import { useCardStore } from '../src/store/useCardStore';
@@ -45,6 +45,10 @@ function readChip(container: HTMLElement, label: string): number {
   if (!span) return 0;
   const match = (span.textContent || '').match(/:\s*(\d+)/);
   return match ? Number(match[1]) : 0;
+}
+
+function openSection(title: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(title) }));
 }
 
 function chipPresent(container: HTMLElement, label: string): boolean {
@@ -96,7 +100,8 @@ describe('EditorView details token total', () => {
     setupCard(FULL_FIELDS);
     const { container } = render(<EditorView />);
     const headline = await waitForSettledHeadline(container);
-    const labels = ['Desc', 'Greeting', 'Personality', 'Scenario', 'System', 'Post-history', 'Examples'];
+    openSection('Token budget');
+    const labels = ['Desc', 'Greeting', 'Personality', 'Scenario', 'System', 'Post-history', 'Examples', 'Lorebook'];
     const sum = labels.reduce((acc, label) => acc + readChip(container, label), 0);
     expect(headline).toBe(sum);
   });
@@ -105,6 +110,7 @@ describe('EditorView details token total', () => {
     const card = setupCard({ ...FULL_FIELDS, post_history_instructions: '' });
     const { container } = render(<EditorView />);
     await waitForSettledHeadline(container);
+    openSection('Token budget');
     expect(chipPresent(container, 'Post-history')).toBe(false);
 
     const updated = { ...card, data: { ...card.data, post_history_instructions: FULL_FIELDS.post_history_instructions } };
@@ -122,6 +128,7 @@ describe('EditorView export menu and personality note', () => {
   it('the Export Card As... placeholder option is hidden', async () => {
     setupCard(FULL_FIELDS);
     render(<EditorView />);
+    openSection('Cover art & export');
     const option = await screen.findByText('Export Card As...');
     expect(option).toHaveAttribute('hidden');
   });
@@ -135,6 +142,7 @@ describe('EditorView export menu and personality note', () => {
     render(<EditorView />);
     await screen.findByText('OK');
     expect(screen.queryByText(/\d+ alerts/)).toBeNull();
+    openSection('Token budget');
     expect(
       screen.getByText('Personality is empty. It is optional; many cards put it in Description.'),
     ).toBeInTheDocument();
@@ -148,6 +156,7 @@ describe('EditorView export menu and personality note', () => {
     });
     render(<EditorView />);
     await screen.findByText('1 alerts');
+    openSection('Token budget');
     expect(
       screen.getByText('Personality is empty. It is optional; many cards put it in Description.'),
     ).toBeInTheDocument();

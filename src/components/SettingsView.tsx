@@ -41,7 +41,7 @@ export const SettingsView: React.FC = () => {
   }, [loadProfilesFromDb, loadStats]);
 
   return (
-    <div className="subview-container p-4 md:p-6 max-w-4xl mx-auto space-y-6 pb-24">
+    <div className="subview-container p-4 md:p-6 max-w-4xl mx-auto space-y-6 pb-24 md:pb-6">
       {/* Master Passphrase & Encryption Security Card */}
       <SecuritySection
         isPassphraseSet={isPassphraseSet}

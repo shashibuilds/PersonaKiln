@@ -150,6 +150,7 @@ export const createCardSlice: StateCreator<CardStore, [], [], CardSlice> = (set,
 
       set({
         activeCardUuid: uuid,
+        editorField: null,
         activeCard: record.cardData,
         activeCardRecord: record,
         activeCardEmbeddedAssets: record.embeddedAssets || {},

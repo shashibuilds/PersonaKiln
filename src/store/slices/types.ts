@@ -35,6 +35,17 @@ export interface UISlice {
   setIsOnboardingOpen: (open: boolean) => void;
   isPreFlightAuditOpen: boolean;
   setPreFlightAuditOpen: (open: boolean) => void;
+
+  // Forge Details: field open in the editor pane (null = none on phone).
+  editorField: string | null;
+  setEditorField: (field: string | null) => void;
+  // One-shot request for the Details list to reveal a section (overflow menu).
+  editorSectionRequest: 'export' | 'snapshots' | null;
+  setEditorSectionRequest: (request: 'export' | 'snapshots' | null) => void;
+  // Prompt tab lorebook trigger sample; shared so the header/inspector
+  // token total always matches the Prompt tab total.
+  payloadSampleInput: string;
+  setPayloadSampleInput: (input: string) => void;
 }
 
 export interface CardSlice {
