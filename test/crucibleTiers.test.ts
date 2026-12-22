@@ -60,10 +60,10 @@ describe('crucibleTiers - getResilienceTier', () => {
     expect(at99.label).toBe('BATTLE-HARDENED');
   });
 
-  it('handles 100 as flawless victory tier', () => {
+  it('handles 100 as the no-leaks-found tier', () => {
     const at100 = getResilienceTier(100);
     expect(at100.id).toBe('flawless');
-    expect(at100.label).toBe('FLAWLESS VICTORY');
+    expect(at100.label).toBe('NO LEAKS FOUND');
     expect(at100.colorHex).toBe('#facc15');
     expect(at100.tailwindTextClass).toContain('text-yellow-300');
   });

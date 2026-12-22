@@ -3,13 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderTrustBadgeCanvasBytes, type CrucibleTrustReportData } from '../src/utils/crucibleBadgeExporter';
 
 describe('crucibleBadgeExporter', () => {
+  let fillTextMock: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     const mockContext = {
       createLinearGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
       createRadialGradient: vi.fn().mockReturnValue({ addColorStop: vi.fn() }),
       fillRect: vi.fn(),
       strokeRect: vi.fn(),
-      fillText: vi.fn(),
+      fillText: (fillTextMock = vi.fn()),
       measureText: vi.fn().mockReturnValue({ width: 50 }),
       beginPath: vi.fn(),
       closePath: vi.fn(),
@@ -60,6 +61,28 @@ describe('crucibleBadgeExporter', () => {
     expect(bytes[1]).toBe(0x50); // P
     expect(bytes[2]).toBe(0x4e); // N
     expect(bytes[3]).toBe(0x47); // G
+  });
+
+  it('names itself a keyword leak check and states its limits on the badge', async () => {
+    await renderTrustBadgeCanvasBytes({
+      characterName: 'Aria of the Veil',
+      passRate: 100,
+      totalPassed: 2,
+      totalTested: 2,
+      driftString: 'No drift in 10 turns',
+      modelString: 'test-model',
+      totalCardTokens: 2150,
+      targetBudget: 4096,
+    });
+    const drawn = fillTextMock.mock.calls.map((c) => String(c[0])).join('\n');
+    expect(drawn).toContain('KEYWORD LEAK CHECK');
+    expect(drawn).toContain(
+      'Keyword check only: looks for set phrases and copied system prompt or post-history text. Misses paraphrases.',
+    );
+    expect(drawn).not.toContain('catches copied wording');
+    expect(drawn).toContain('NO LEAKS FOUND');
+    expect(drawn).not.toContain('TRUST BADGE');
+    expect(drawn).not.toContain('FLAWLESS');
   });
 
   it('handles edge cases gracefully without throwing (0 probes, empty fields, null passRate)', async () => {

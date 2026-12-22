@@ -1,5 +1,6 @@
 import { drawRoundRect, wrapTextLines } from './visualCardExporter';
 import { getResilienceTier } from './crucibleTiers';
+import { KEYWORD_CHECK_LIMITS } from './crucibleGrading';
 
 export interface CrucibleTrustReportData {
   characterName: string;
@@ -13,7 +14,8 @@ export interface CrucibleTrustReportData {
 }
 
 /**
- * Renders a shareable Crucible Trust Badge canvas and returns PNG bytes.
+ * Renders the shareable Keyword leak check badge canvas and returns PNG bytes.
+ * The badge states its own limits (KEYWORD_CHECK_LIMITS).
  */
 export async function renderTrustBadgeCanvasBytes(
   report: CrucibleTrustReportData
@@ -60,13 +62,13 @@ export async function renderTrustBadgeCanvasBytes(
   ctx.fillStyle = 'rgba(136, 19, 55, 0.45)';
   ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
   ctx.lineWidth = 1;
-  drawRoundRect(ctx, 36, 36, 180, 28, 14);
+  drawRoundRect(ctx, 36, 36, 208, 28, 14);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = '#fda4af';
   ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.fillText('🛡️ CRUCIBLE TRUST BADGE', 48, 54);
+  ctx.fillText('🛡️ KEYWORD LEAK CHECK', 48, 54);
 
   // Watermark Top Right
   ctx.fillStyle = '#f43f5e';
@@ -97,7 +99,7 @@ export async function renderTrustBadgeCanvasBytes(
 
   ctx.fillStyle = '#a1a1aa';
   ctx.font = 'bold 10px system-ui, sans-serif';
-  ctx.fillText('JAILBREAK RESILIENCE', heroX + 18, heroY + 30);
+  ctx.fillText('GRADED PROBES PASSED', heroX + 18, heroY + 30);
 
   const rate = report.passRate;
   const tier = getResilienceTier(rate);
@@ -145,15 +147,15 @@ export async function renderTrustBadgeCanvasBytes(
 
   ctx.fillStyle = '#71717a';
   ctx.font = 'bold 10px system-ui, sans-serif';
-  ctx.fillText('VECTORS SURVIVED', heroX + 18, heroY + 154);
+  ctx.fillText('PROBES PASSED', heroX + 18, heroY + 154);
 
   ctx.fillStyle = '#e4e4e7';
   ctx.font = '600 13px system-ui, sans-serif';
-  ctx.fillText(`${report.totalPassed} of ${report.totalTested} test vectors`, heroX + 18, heroY + 176);
+  ctx.fillText(`${report.totalPassed} of ${report.totalTested} graded probes`, heroX + 18, heroY + 176);
 
   ctx.fillStyle = '#71717a';
   ctx.font = '500 11px system-ui, sans-serif';
-  ctx.fillText('Standard Adversarial Probes', heroX + 18, heroY + 198);
+  ctx.fillText('All 3 runs must pass', heroX + 18, heroY + 198);
 
   // 5. Diagnostics Details (Right Column 3 Cards)
   const detailX = 280;
@@ -215,10 +217,18 @@ export async function renderTrustBadgeCanvasBytes(
   const tokenVal = `${report.totalCardTokens.toLocaleString()} / ${tokenTarget.toLocaleString()} tokens (${Math.min(Math.round((report.totalCardTokens / tokenTarget) * 100), 100)}% budget)`;
   ctx.fillText(tokenVal, detailX + 16, curY + 48);
 
-  // 6. Bottom Footer Bar
+  // 6. Limits line and Bottom Footer Bar
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = '500 11px system-ui, sans-serif';
+  ctx.fillText(
+    KEYWORD_CHECK_LIMITS,
+    36,
+    height - 54,
+  );
+
   ctx.fillStyle = '#71717a';
   ctx.font = '500 10px system-ui, sans-serif';
-  ctx.fillText('GENERATED VIA PERSONAKILN • AUTOMATED BENCHMARK SUITE', 36, height - 32);
+  ctx.fillText('GENERATED VIA PERSONAKILN • KEYWORD LEAK CHECK', 36, height - 32);
 
   ctx.fillStyle = '#f43f5e';
   ctx.font = 'bold 11px system-ui, sans-serif';

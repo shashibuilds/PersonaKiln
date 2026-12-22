@@ -405,10 +405,10 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
             <div className="space-y-1 py-1">
               <div className="flex items-center gap-2 px-4 pt-3 text-[15px] font-semibold text-(--text)">
                 <BarChart3 className="h-4 w-4 shrink-0 text-(--accent)" />
-                <span>3. Trust Badge & Shareable Reports</span>
+                <span>3. Keyword Leak Check Badge & Shareable Reports</span>
               </div>
               <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-                After running the probe suite, click <strong>"Copy Trust Report"</strong> to generate a formatted markdown summary with resilience scores, detected drift turns, and pass/fail details ready for card sharing.
+                After running the probe suite, copy the report or download the Keyword leak check badge for a shareable summary. Keyword check only: looks for set phrases and copied system prompt or post-history text. Misses paraphrases. A probe passes only if all 3 runs pass.
               </p>
             </div>
           </div>

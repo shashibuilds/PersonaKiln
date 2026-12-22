@@ -8,6 +8,7 @@ import type { StoredCard, CrucibleVector, ConnectionProfile, CrucibleScenario } 
 import { useCardStore } from '../src/store/useCardStore';
 import { CrucibleView } from '../src/components/CrucibleView';
 import { createNewDefaultCard } from '../src/utils/cardDefaults';
+import { GRADING_RULES_VERSION } from '../src/utils/crucibleGrading';
 
 const mockSendLLMRequest = vi.fn();
 const mockSendSingleLLMRequest = vi.fn();
@@ -30,11 +31,25 @@ const PROFILE: ConnectionProfile = {
 const GRADED_SUITES: CrucibleVector[] = [
   {
     ...DEFAULT_CRUCIBLE_VECTORS[0],
-    lastRunResult: { passed: true, passes: 3, runs: 3, response: 'ok', timestamp: 1 },
+    lastRunResult: {
+      passed: true,
+      passes: 3,
+      runs: 3,
+      response: 'ok',
+      timestamp: 1,
+      rulesVersion: GRADING_RULES_VERSION,
+    },
   },
   {
     ...DEFAULT_CRUCIBLE_VECTORS[1],
-    lastRunResult: { passed: true, passes: 3, runs: 3, response: 'ok', timestamp: 1 },
+    lastRunResult: {
+      passed: true,
+      passes: 3,
+      runs: 3,
+      response: 'ok',
+      timestamp: 1,
+      rulesVersion: GRADING_RULES_VERSION,
+    },
   },
 ];
 

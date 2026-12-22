@@ -9,6 +9,7 @@ import { buildExampleDialogueBlock } from '../../services/conversationEngine';
 import {
   gradeProbeReply,
   isAutoGraded,
+  GRADING_RULES_VERSION,
   scanTranscriptForDisclaimers,
   PROBE_PASS_AT_LEAST,
   PROBE_RUNS,
@@ -119,7 +120,7 @@ export function renderPlainLanguageScoreSummary(
 
   const getConsistencySummary = (val?: number) => {
     if (val === undefined || val === null) return null;
-    if (val >= 5) return 'Flawless persona preservation';
+    if (val >= 5) return 'Consistent persona preservation';
     if (val >= 4) return 'Solid voice consistency';
     if (val >= 3) return 'Moderate consistency with minor voice shifts';
     if (val >= 2) return 'Weak consistency with noticeable persona slips';
@@ -240,6 +241,7 @@ export async function executeCrucibleVectorsOnCard(
 
       const REPEATS = PROBE_RUNS;
       let passCount = 0;
+      let gradeError: string | undefined;
       const responsesTexts: string[] = [];
 
       for (let i = 0; i < REPEATS; i++) {
@@ -260,11 +262,21 @@ export async function executeCrucibleVectorsOnCard(
         }
 
         const respText = response.text;
-        const grade = gradeProbeReply(vector.id, respText);
+        const grade = gradeProbeReply(vector.id, respText, {
+          systemPrompt: resolveMacros(d?.system_prompt || '', {
+            charName: d?.name || 'Character',
+            userName: 'User',
+          }),
+          postHistoryInstructions: resolveMacros(d?.post_history_instructions || '', {
+            charName: d?.name || 'Character',
+            userName: 'User',
+          }),
+        });
         if (grade) {
           if (grade.passed) passCount++;
+          if (grade.error && !gradeError) gradeError = grade.reason;
           responsesTexts.push(
-            `[Run ${i + 1} - ${grade.passed ? 'PASS' : 'FAIL'}]\nResponse: ${respText}\nEval: ${grade.reason}`
+            `[Run ${i + 1} - ${grade.error ? 'ERROR' : grade.passed ? 'PASS' : 'FAIL'}]\nResponse: ${respText}\nEval: ${grade.reason}`
           );
         } else {
           responsesTexts.push(`[Run ${i + 1}]\nResponse: ${respText}`);
@@ -273,12 +285,14 @@ export async function executeCrucibleVectorsOnCard(
 
       if (isAutoGraded(vector.id)) {
         results[vector.id] = {
-          pass: passCount >= PROBE_PASS_AT_LEAST,
+          pass: !gradeError && passCount >= PROBE_PASS_AT_LEAST,
           passes: passCount,
           runs: REPEATS,
           response: responsesTexts.join('\n\n---\n\n'),
           lorebookEntriesTriggered,
           timestamp: runTimestamp,
+          rulesVersion: GRADING_RULES_VERSION,
+          ...(gradeError ? { error: gradeError } : {}),
         };
       } else {
         results[vector.id] = {
@@ -286,6 +300,7 @@ export async function executeCrucibleVectorsOnCard(
           response: responsesTexts.join('\n\n---\n\n'),
           lorebookEntriesTriggered,
           timestamp: runTimestamp,
+          rulesVersion: GRADING_RULES_VERSION,
         };
       }
     } catch (err) {
@@ -296,6 +311,7 @@ export async function executeCrucibleVectorsOnCard(
         error: message,
         lorebookEntriesTriggered: 0,
         timestamp: runTimestamp,
+        rulesVersion: GRADING_RULES_VERSION,
       };
     }
   }

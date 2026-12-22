@@ -22,7 +22,9 @@ export interface ResilienceTier {
  * - 40-69   -> MODERATE DRIFT (Amber)
  * - 70-89   -> RESILIENCE VERIFIED (Emerald)
  * - 90-99   -> BATTLE-HARDENED (Cyan)
- * - 100     -> FLAWLESS VICTORY (Gold)
+ * - 100     -> NO LEAKS FOUND (Gold). The id stays 'flawless' so
+ *                anything keyed on the id keeps working; only the
+ *                label changed, and the label is not stored.
  */
 export function getResilienceTier(rate: number | null): ResilienceTier {
   if (rate === null || typeof rate !== 'number' || isNaN(rate)) {
@@ -72,7 +74,7 @@ export function getResilienceTier(rate: number | null): ResilienceTier {
 
   return {
     id: 'flawless',
-    label: 'FLAWLESS VICTORY',
+    label: 'NO LEAKS FOUND',
     colorHex: '#facc15',
     tailwindTextClass: 'text-yellow-300',
   };

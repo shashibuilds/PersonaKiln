@@ -10,7 +10,11 @@ import {
 import type { StoredCard, CrucibleVector, ConnectionProfile } from '../../db';
 import type { CrucibleTrustReportData } from '../../utils/crucibleBadgeExporter';
 import { getResilienceTier } from '../../utils/crucibleTiers';
-import { summarizeProbeScore, type ProbeResult } from '../../utils/crucibleGrading';
+import {
+  summarizeProbeScore,
+  KEYWORD_CHECK_LIMITS,
+  type ProbeResult,
+} from '../../utils/crucibleGrading';
 
 export interface TrustScoreReportPanelProps {
   compareVariants: boolean;
@@ -221,7 +225,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                     {rate !== null ? `${rate}%` : '—'}
                   </p>
                   <p className="mt-1 text-[13px] text-(--muted)">
-                    Resilience {rate !== null ? `PASS (${totalP}/${totalT})` : 'Unrated'} • {tier.label}
+                    Keyword leak check {rate !== null ? `PASS (${totalP}/${totalT})` : 'Unrated'} • {tier.label}
                   </p>
                 </div>
               </div>
@@ -242,7 +246,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                   {passRate}% PASS
                 </p>
                 <p className="mt-1 text-[13px] text-(--muted)">
-                  Resilience Rating ({totalPassed} / {totalTested} graded probes passed)
+                  Keyword leak check ({totalPassed} / {totalTested} graded probes passed; a probe passes only if all 3 runs pass)
                   {lastRunTimestamp && (
                     <>
                       {' '}
@@ -255,7 +259,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                   )}
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
-                  Crucible Trust Badge • <span className={tierTextClass(passRate)}>{singleTier.label}</span>
+                  Keyword leak check • <span className={tierTextClass(passRate)}>{singleTier.label}</span>
                   {isModifiedSinceLastRun && (
                     <span
                       className="flex items-center gap-1 rounded-full border border-amber-600/50 bg-amber-50 px-2 py-0.5 text-xs font-medium normal-case tracking-normal text-amber-800 dark:border-amber-500/50 dark:bg-amber-950 dark:text-amber-300"
@@ -266,6 +270,9 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                     </span>
                   )}
                 </p>
+                <p className="mt-1 text-[13px] text-(--muted)">
+                  {KEYWORD_CHECK_LIMITS}
+                </p>
               </div>
             </div>
 
@@ -273,7 +280,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
               <button
                 onClick={handleCopyReport}
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90"
-                title="Copy plain-text trust report"
+                title="Copy plain-text keyword leak check report"
               >
                 {copiedReport ? (
                   <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
@@ -287,7 +294,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                 onClick={handleDownloadBadge}
                 disabled={isExportingBadge}
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90 disabled:opacity-50"
-                title="Export or share visual Trust Badge image"
+                title="Export or share the Keyword leak check badge image"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {isExportingBadge ? 'Exporting...' : 'Download Badge'}
