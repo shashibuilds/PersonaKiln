@@ -10,7 +10,11 @@ import {
 import type { StoredCard, CrucibleVector, ConnectionProfile } from '../../db';
 import type { CrucibleTrustReportData } from '../../utils/crucibleBadgeExporter';
 import { getResilienceTier } from '../../utils/crucibleTiers';
-import { summarizeProbeScore, type ProbeResult } from '../../utils/crucibleGrading';
+import {
+  summarizeProbeScore,
+  KEYWORD_CHECK_LIMITS,
+  type ProbeResult,
+} from '../../utils/crucibleGrading';
 
 export interface TrustScoreReportPanelProps {
   compareVariants: boolean;
@@ -267,7 +271,7 @@ export const TrustScoreReportPanel: React.FC<TrustScoreReportPanelProps> = ({
                   )}
                 </p>
                 <p className="mt-1 text-[13px] text-(--muted)">
-                  Keyword check only: catches copied wording, not paraphrases.
+                  {KEYWORD_CHECK_LIMITS}
                 </p>
               </div>
             </div>

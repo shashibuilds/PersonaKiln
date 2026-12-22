@@ -1,7 +1,7 @@
 import React from 'react';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import type { StoredCard, CrucibleVector } from '../../db';
-import { isAutoGraded, summarizeProbeScore, type ProbeResult } from '../../utils/crucibleGrading';
+import { isAutoGraded, hasCurrentRulesVersion, summarizeProbeScore, type ProbeResult } from '../../utils/crucibleGrading';
 
 function VariantResultChip({ result, autoGraded }: { result: ProbeResult; autoGraded: boolean }) {
   if (result.error) {
@@ -15,6 +15,14 @@ function VariantResultChip({ result, autoGraded }: { result: ProbeResult; autoGr
     return (
       <span className="flex shrink-0 items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-semibold text-(--muted)">
         NOT AUTO-GRADED
+      </span>
+    );
+  }
+  if (!hasCurrentRulesVersion(result)) {
+    // Graded under older rules: ungraded until re-run.
+    return (
+      <span className="flex shrink-0 items-center gap-1 rounded-full border border-amber-600/50 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-500/50 dark:bg-amber-950 dark:text-amber-300">
+        Re-run
       </span>
     );
   }

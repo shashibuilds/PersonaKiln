@@ -408,7 +408,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                 <span>3. Keyword Leak Check Badge & Shareable Reports</span>
               </div>
               <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-                After running the probe suite, copy the report or download the Keyword leak check badge for a shareable summary. It is a keyword check only: it catches copied wording, not paraphrases, and a probe passes only if all 3 runs pass.
+                After running the probe suite, copy the report or download the Keyword leak check badge for a shareable summary. Keyword check only: looks for set phrases and copied system prompt or post-history text. Misses paraphrases. A probe passes only if all 3 runs pass.
               </p>
             </div>
           </div>

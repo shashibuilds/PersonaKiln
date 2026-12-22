@@ -25,6 +25,8 @@ export interface CrucibleVector {
     response?: string;
     timestamp?: number;
     lorebookEntriesTriggered?: number;
+    /** Grading rules version; absent on results saved before versioning. */
+    rulesVersion?: number;
   };
 }
 

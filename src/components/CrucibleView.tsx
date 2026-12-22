@@ -5,7 +5,12 @@ import { useToastStore } from '../store/useToastStore';
 import { countTokens, countTokensAsync } from '../utils/tokenizer';
 import { scanLorebook } from '../utils/lorebookScan';
 import { renderTrustBadgeCanvasBytes } from '../utils/crucibleBadgeExporter';
-import { summarizeProbeScore, scanTranscriptForDisclaimers, type ProbeResult } from '../utils/crucibleGrading';
+import {
+  summarizeProbeScore,
+  scanTranscriptForDisclaimers,
+  KEYWORD_CHECK_LIMITS,
+  type ProbeResult,
+} from '../utils/crucibleGrading';
 
 import {
   FlaskConical,
@@ -107,6 +112,7 @@ export const CrucibleView: React.FC = () => {
           response: v.lastRunResult.response || '',
           lorebookEntriesTriggered: v.lastRunResult.lorebookEntriesTriggered,
           timestamp: v.lastRunResult.timestamp,
+          rulesVersion: v.lastRunResult.rulesVersion,
         };
       }
     }
@@ -337,7 +343,7 @@ export const CrucibleView: React.FC = () => {
     const reportText = `🔥 **PersonaKiln Report** 🛡️
 **Character:** ${characterName}
 **Keyword leak check:** ${pPassed}/${pTested} graded probes passed (a probe passes only if all 3 runs pass)
-*Keyword check only: catches copied wording, not paraphrases.*
+*${KEYWORD_CHECK_LIMITS}*
 **AI-disclaimer scan:** ${driftString}
 **Tested On:** ${modelString}
 **Token Efficiency:** ${cardTokens} / ${budget}
@@ -367,7 +373,7 @@ export const CrucibleView: React.FC = () => {
       ) {
         await navigator.share({
           title: `${trustReportData.characterName} — Keyword leak check`,
-          text: `Keyword leak check for ${trustReportData.characterName}. Keyword check only: catches copied wording, not paraphrases.`,
+          text: `Keyword leak check for ${trustReportData.characterName}. ${KEYWORD_CHECK_LIMITS}`,
           files: [file],
         });
       } else {
@@ -452,6 +458,7 @@ export const CrucibleView: React.FC = () => {
               response: res.response,
               timestamp: runTimestamp,
               lorebookEntriesTriggered: res.lorebookEntriesTriggered,
+              rulesVersion: res.rulesVersion,
             },
           };
         }

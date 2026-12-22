@@ -76,7 +76,10 @@ describe('crucibleBadgeExporter', () => {
     });
     const drawn = fillTextMock.mock.calls.map((c) => String(c[0])).join('\n');
     expect(drawn).toContain('KEYWORD LEAK CHECK');
-    expect(drawn).toContain('Keyword check only: catches copied wording, not paraphrases.');
+    expect(drawn).toContain(
+      'Keyword check only: looks for set phrases and copied system prompt or post-history text. Misses paraphrases.',
+    );
+    expect(drawn).not.toContain('catches copied wording');
     expect(drawn).toContain('NO LEAKS FOUND');
     expect(drawn).not.toContain('TRUST BADGE');
     expect(drawn).not.toContain('FLAWLESS');

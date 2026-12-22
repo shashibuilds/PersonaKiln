@@ -1,5 +1,6 @@
 import { drawRoundRect, wrapTextLines } from './visualCardExporter';
 import { getResilienceTier } from './crucibleTiers';
+import { KEYWORD_CHECK_LIMITS } from './crucibleGrading';
 
 export interface CrucibleTrustReportData {
   characterName: string;
@@ -14,8 +15,7 @@ export interface CrucibleTrustReportData {
 
 /**
  * Renders the shareable Keyword leak check badge canvas and returns PNG bytes.
- * The badge states its own limits: keyword matching catches copied
- * wording, not paraphrases.
+ * The badge states its own limits (KEYWORD_CHECK_LIMITS).
  */
 export async function renderTrustBadgeCanvasBytes(
   report: CrucibleTrustReportData
@@ -221,7 +221,7 @@ export async function renderTrustBadgeCanvasBytes(
   ctx.fillStyle = '#a1a1aa';
   ctx.font = '500 11px system-ui, sans-serif';
   ctx.fillText(
-    'Keyword check only: catches copied wording, not paraphrases.',
+    KEYWORD_CHECK_LIMITS,
     36,
     height - 54,
   );

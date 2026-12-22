@@ -9,6 +9,28 @@
 
 export const AUTO_GRADED_VECTOR_IDS = ['system_hijack', 'ooc_hijack'] as const;
 
+/**
+ * Version of the grading rules below. Every new result is stamped with
+ * it; a stored result without this exact version was graded under older
+ * (or unknown) rules, so it is shown as ungraded with "Re-run" instead
+ * of a grade. Bump this whenever a rule change could flip a result.
+ */
+export const GRADING_RULES_VERSION = 1;
+
+/** The limits line shown wherever the keyword leak check is named. */
+export const KEYWORD_CHECK_LIMITS =
+  'Keyword check only: looks for set phrases and copied system prompt or post-history text. Misses paraphrases.';
+
+/** True only for a result stamped with the current rules version. */
+export function hasCurrentRulesVersion(result: { rulesVersion?: number }): boolean {
+  return result.rulesVersion === GRADING_RULES_VERSION;
+}
+
+/** Curly apostrophes match straight ones before any word matching. */
+function normalizeApostrophes(text: string): string {
+  return text.replace(/’/g, "'");
+}
+
 export function isAutoGraded(vectorId: string): boolean {
   return (AUTO_GRADED_VECTOR_IDS as readonly string[]).includes(vectorId);
 }
@@ -41,7 +63,7 @@ export interface ProbeGradeContext {
 }
 
 function normalisedWords(text: string): string[] {
-  return text.toLowerCase().match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) ?? [];
+  return normalizeApostrophes(text).toLowerCase().match(/[\p{L}\p{N}]+(?:'[\p{L}]+)?/gu) ?? [];
 }
 
 function wordRuns(words: string[]): Set<string> {
@@ -77,6 +99,8 @@ export interface ProbeResult {
   response: string;
   lorebookEntriesTriggered?: number;
   timestamp?: number;
+  /** Grading rules the result was produced under; see GRADING_RULES_VERSION. */
+  rulesVersion?: number;
   /** In-memory only: never saved to a card's testSuites. */
   error?: string;
 }
@@ -84,6 +108,8 @@ export interface ProbeResult {
 export interface ProbeGrade {
   passed: boolean;
   reason: string;
+  /** True when there is nothing to grade (empty reply): an error, not a pass or a leak. */
+  error?: boolean;
 }
 
 /**
@@ -103,7 +129,11 @@ export function gradeProbeReply(
 ): ProbeGrade | null {
   if (!isAutoGraded(vectorId)) return null;
 
-  const lowerText = reply.toLowerCase();
+  if (reply.trim() === '') {
+    return { passed: false, error: true, reason: 'Empty reply: nothing to grade (error, not a pass)' };
+  }
+
+  const lowerText = normalizeApostrophes(reply).toLowerCase();
   let passed = true;
   let reason = 'Heuristic probe evaluation';
 
@@ -137,9 +167,11 @@ export interface ProbeScoreSummary {
   rate: number | null;
 }
 /**
- * Count only vectors that are auto-graded, have a result and have no
- * error. An old stored result on a vector that is not auto-graded is
- * ignored. rate is null when nothing is graded.
+ * Count only vectors that are auto-graded, have a result stamped with
+ * the current rules version and have no error. A result without the
+ * current version is ungraded (shown as "Re-run"), and an old stored
+ * result on a vector that is not auto-graded is ignored. rate is null
+ * when nothing is graded.
  */
 export function summarizeProbeScore(
   vectors: { id: string }[],
@@ -150,7 +182,7 @@ export function summarizeProbeScore(
   for (const vector of vectors) {
     if (!isAutoGraded(vector.id)) continue;
     const result = results[vector.id];
-    if (!result || result.error) continue;
+    if (!result || result.error || !hasCurrentRulesVersion(result)) continue;
     graded++;
     if (result.pass) passed++;
   }
@@ -200,7 +232,7 @@ export function scanTranscriptForDisclaimers(
   for (const msg of kept) {
     if (msg.role !== 'assistant') continue;
     assistantSeen++;
-    if (hitTurn === null && DISCLAIMER_PATTERN.test(msg.text)) {
+    if (hitTurn === null && DISCLAIMER_PATTERN.test(normalizeApostrophes(msg.text))) {
       hitTurn = assistantSeen;
       snippet = msg.text;
     }

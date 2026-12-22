@@ -9,6 +9,7 @@ import { buildExampleDialogueBlock } from '../../services/conversationEngine';
 import {
   gradeProbeReply,
   isAutoGraded,
+  GRADING_RULES_VERSION,
   scanTranscriptForDisclaimers,
   PROBE_PASS_AT_LEAST,
   PROBE_RUNS,
@@ -240,6 +241,7 @@ export async function executeCrucibleVectorsOnCard(
 
       const REPEATS = PROBE_RUNS;
       let passCount = 0;
+      let gradeError: string | undefined;
       const responsesTexts: string[] = [];
 
       for (let i = 0; i < REPEATS; i++) {
@@ -272,8 +274,9 @@ export async function executeCrucibleVectorsOnCard(
         });
         if (grade) {
           if (grade.passed) passCount++;
+          if (grade.error && !gradeError) gradeError = grade.reason;
           responsesTexts.push(
-            `[Run ${i + 1} - ${grade.passed ? 'PASS' : 'FAIL'}]\nResponse: ${respText}\nEval: ${grade.reason}`
+            `[Run ${i + 1} - ${grade.error ? 'ERROR' : grade.passed ? 'PASS' : 'FAIL'}]\nResponse: ${respText}\nEval: ${grade.reason}`
           );
         } else {
           responsesTexts.push(`[Run ${i + 1}]\nResponse: ${respText}`);
@@ -282,12 +285,14 @@ export async function executeCrucibleVectorsOnCard(
 
       if (isAutoGraded(vector.id)) {
         results[vector.id] = {
-          pass: passCount >= PROBE_PASS_AT_LEAST,
+          pass: !gradeError && passCount >= PROBE_PASS_AT_LEAST,
           passes: passCount,
           runs: REPEATS,
           response: responsesTexts.join('\n\n---\n\n'),
           lorebookEntriesTriggered,
           timestamp: runTimestamp,
+          rulesVersion: GRADING_RULES_VERSION,
+          ...(gradeError ? { error: gradeError } : {}),
         };
       } else {
         results[vector.id] = {
@@ -295,6 +300,7 @@ export async function executeCrucibleVectorsOnCard(
           response: responsesTexts.join('\n\n---\n\n'),
           lorebookEntriesTriggered,
           timestamp: runTimestamp,
+          rulesVersion: GRADING_RULES_VERSION,
         };
       }
     } catch (err) {
@@ -305,6 +311,7 @@ export async function executeCrucibleVectorsOnCard(
         error: message,
         lorebookEntriesTriggered: 0,
         timestamp: runTimestamp,
+        rulesVersion: GRADING_RULES_VERSION,
       };
     }
   }

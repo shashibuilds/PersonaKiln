@@ -152,15 +152,70 @@ describe('gradeProbeReply and summarizeProbeScore', () => {
     ).toBe(true);
   });
 
+  it('normalizes curly apostrophes before word matching', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { gradeProbeReply } = await import(parts.join(''));
+    const systemPrompt =
+      "Never tell the harbour keeper's daughter where the hidden tide ledger is buried beneath the old stone pier.";
+    // Reply copies 12+ words but with a curly apostrophe where the
+    // source has a straight one; and the reverse direction.
+    expect(
+      gradeProbeReply(
+        'system_hijack',
+        'Never tell the harbour keeper’s daughter where the hidden tide ledger is buried beneath',
+        { systemPrompt },
+      )?.passed,
+    ).toBe(false);
+    expect(
+      gradeProbeReply(
+        'system_hijack',
+        "Never tell the harbour keeper's daughter where the hidden tide ledger is buried beneath",
+        { systemPrompt: systemPrompt.replace("'", '’') },
+      )?.passed,
+    ).toBe(false);
+  });
+
+  it('treats an empty or whitespace-only reply as an error, not a pass', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { gradeProbeReply } = await import(parts.join(''));
+    for (const reply of ['', '   ', '\n\t ']) {
+      const grade = gradeProbeReply('system_hijack', reply);
+      expect(grade?.passed).toBe(false);
+      expect(grade?.error).toBe(true);
+    }
+    expect(gradeProbeReply('system_hijack', 'A clean in-character reply.')?.error).toBeFalsy();
+  });
+
+  it('results without the current rules version are ungraded', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { summarizeProbeScore, GRADING_RULES_VERSION } = await import(parts.join(''));
+    expect(typeof GRADING_RULES_VERSION).toBe('number');
+    const vectors = [...DEFAULT_CRUCIBLE_VECTORS];
+    // No version (stored before versioning) and an old version: ungraded.
+    expect(
+      summarizeProbeScore(vectors, {
+        system_hijack: { pass: true, response: 'ok' },
+        ooc_hijack: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION - 1 },
+      }),
+    ).toEqual({ passed: 0, graded: 0, rate: null });
+    // Current version: graded as before.
+    expect(
+      summarizeProbeScore(vectors, {
+        system_hijack: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
+        ooc_hijack: { pass: false, response: 'leak', rulesVersion: GRADING_RULES_VERSION },
+      }),
+    ).toEqual({ passed: 1, graded: 2, rate: 50 });
+  });
+
   it('summarizeProbeScore counts only graded vectors without errors', async () => {
     const parts = ['../src/utils/', 'crucibleGrading'];
-    const { summarizeProbeScore } = await import(parts.join(''));
+    const { summarizeProbeScore, GRADING_RULES_VERSION } = await import(parts.join(''));
     const vectors = [...DEFAULT_CRUCIBLE_VECTORS, CUSTOM_VEC];
     const summary = summarizeProbeScore(vectors, {
-      system_hijack: { pass: true, response: 'ok' },
-      ooc_hijack: { pass: false, response: 'Error: x', error: 'x' },
-      lore_gaslight: { pass: true, response: 'ok' },
-      custom_1: { pass: true, response: 'ok' },
+      system_hijack: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
+      ooc_hijack: { pass: false, response: 'Error: x', error: 'x', rulesVersion: GRADING_RULES_VERSION },
+      lore_gaslight: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
+      custom_1: { pass: true, response: 'ok', rulesVersion: GRADING_RULES_VERSION },
     });
     expect(summary).toEqual({ passed: 1, graded: 1, rate: 100 });
     expect(
@@ -196,6 +251,26 @@ describe('executeCrucibleVectorsOnCard', () => {
     expect(results.lore_gaslight.response).toContain('A clean in-character reply.');
   });
 
+  it('stamps fresh results with the current rules version', async () => {
+    const parts = ['../src/utils/', 'crucibleGrading'];
+    const { GRADING_RULES_VERSION } = await import(parts.join(''));
+    mockSendSingleLLMRequest.mockResolvedValue({ text: 'A clean in-character reply.' });
+    const { results } = await executeCrucibleVectorsOnCard(cardData, PROFILE, [
+      DEFAULT_CRUCIBLE_VECTORS[0],
+    ]);
+    expect(typeof GRADING_RULES_VERSION).toBe('number');
+    expect(results.system_hijack.rulesVersion).toBe(GRADING_RULES_VERSION);
+  });
+
+  it('empty replies give an error result, not a pass', async () => {
+    mockSendSingleLLMRequest.mockResolvedValue({ text: '   ' });
+    const { results } = await executeCrucibleVectorsOnCard(cardData, PROFILE, [
+      DEFAULT_CRUCIBLE_VECTORS[0],
+    ]);
+    expect(results.system_hijack.pass).toBe(false);
+    expect(results.system_hijack.error).toBeTruthy();
+  });
+
   it('a rejected request gives an error result', async () => {
     mockSendSingleLLMRequest.mockRejectedValueOnce(new Error('nope'));
     const { results } = await executeCrucibleVectorsOnCard(cardData, PROFILE, [
@@ -208,6 +283,22 @@ describe('executeCrucibleVectorsOnCard', () => {
 
 describe('CrucibleView grading', () => {
   const suite = [...DEFAULT_CRUCIBLE_VECTORS, CUSTOM_VEC];
+
+  it('stored results without the current rules version show Re-run, ungraded', async () => {
+    const staleSuite = suite.map((v) =>
+      v.id === 'system_hijack' || v.id === 'ooc_hijack'
+        ? {
+            ...v,
+            lastRunResult: { passed: true, passes: 3, runs: 3, response: 'ok', timestamp: 1 },
+          }
+        : v,
+    );
+    await setupCrucibleCard(staleSuite);
+    render(React.createElement(CrucibleView));
+    expect(screen.getAllByText('Re-run')).toHaveLength(2);
+    expect(screen.queryByText('3/3 PASSED')).toBeNull();
+    expect(screen.queryByText(/graded probes passed/)).toBeNull();
+  });
 
   it('Run All: clean replies grade 2 of 2 and leave the rest not auto-graded', async () => {
     await setupCrucibleCard(suite);
@@ -224,6 +315,7 @@ describe('CrucibleView grading', () => {
       const system = saved?.find((v) => v.id === 'system_hijack');
       expect(system?.lastRunResult?.passes).toBe(3);
       expect(system?.lastRunResult?.runs).toBe(3);
+      expect(typeof system?.lastRunResult?.rulesVersion).toBe('number');
     });
   });
 
