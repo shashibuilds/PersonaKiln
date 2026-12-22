@@ -19,24 +19,23 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
   getTotalEstimatedCost,
 }) => {
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-knight-700/40 pb-3">
-        <div>
-          <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-            <Coins className="w-4 h-4 text-amber-400" />
-            Running Cost Estimate
-          </h3>
-          <p className="text-xs text-knight-400">
+    <section className="min-w-0">
+      <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Usage</h3>
+      <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+        <Coins className="h-5 w-5 shrink-0 text-(--accent)" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-(--text)">Running Cost Estimate</p>
+          <p className="text-[13px] text-(--muted)">
             Accumulated token usage per connection profile (stored in <code>db.settings</code>)
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <span className="text-[10px] text-knight-400 uppercase tracking-wider block font-mono">
+            <span className="block text-xs text-(--muted)">
               Est. Session Total
             </span>
-            <span className="text-sm font-bold text-amber-400 font-mono">
+            <span className="text-[15px] font-semibold text-(--accent)">
               ${getTotalEstimatedCost(profiles).toFixed(5)}
             </span>
           </div>
@@ -52,22 +51,22 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
                 await resetStats();
               }
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all active:scale-95"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             title="Reset usage counter"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-knight-400" />
+            <RotateCcw className="w-3.5 h-3.5 text-(--muted)" />
             Reset Counter
           </button>
         </div>
       </div>
 
-      <p className="text-[11px] text-knight-400 italic bg-void-950/60 p-2.5 rounded-xl border border-knight-800/60">
+      <p className="border-b border-(--line) px-4 py-3 text-[13px] italic text-(--muted)">
         Pricing estimates may not reflect current provider rates — verify at{' '}
         <a
           href="https://openrouter.ai/models"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-maroon-400 hover:underline inline-flex items-center"
+          className="text-(--accent) hover:underline inline-flex items-center"
         >
           provider
         </a>
@@ -75,23 +74,23 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
       </p>
 
       {Object.keys(stats).length === 0 ? (
-        <div className="text-center py-6 text-xs text-knight-500 border border-dashed border-knight-800 rounded-xl">
+        <p className="border-b border-(--line) px-4 py-4 text-[13px] text-(--muted)">
           No LLM token usage recorded yet. Usage will accumulate per connection profile as you generate text or test connections.
-        </div>
+        </p>
       ) : (
-        <div className="overflow-x-auto min-w-0">
-          <table className="w-full text-left text-xs border-collapse">
+        <div className="min-w-0 overflow-x-auto border-b border-(--line)">
+          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-knight-700/60 text-knight-400 font-mono text-[11px]">
-                <th className="py-2 px-3 font-medium">Connection Profile</th>
-                <th className="py-2 px-3 font-medium">Model</th>
-                <th className="py-2 px-3 font-medium text-right">Prompt Tokens</th>
-                <th className="py-2 px-3 font-medium text-right">Completion Tokens</th>
-                <th className="py-2 px-3 font-medium text-right">Total Tokens</th>
-                <th className="py-2 px-3 font-medium text-right">Est. Cost</th>
+              <tr className="border-b border-(--line) text-xs text-(--muted)">
+                <th className="px-4 py-2 font-medium">Connection Profile</th>
+                <th className="px-4 py-2 font-medium">Model</th>
+                <th className="px-4 py-2 text-right font-medium">Prompt Tokens</th>
+                <th className="px-4 py-2 text-right font-medium">Completion Tokens</th>
+                <th className="px-4 py-2 text-right font-medium">Total Tokens</th>
+                <th className="px-4 py-2 text-right font-medium">Est. Cost</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-knight-800/40 font-mono text-[11px]">
+            <tbody className="divide-y divide-(--line)">
               {Object.values(stats).map((pStat) => {
                 const matchedProfile = profiles.find((p) => p.uuid === pStat.profileUuid);
                 const profileCost = calculateModelCost(
@@ -101,21 +100,21 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
                   matchedProfile
                 );
                 return (
-                  <tr key={pStat.profileUuid} className="hover:bg-void-800/40">
-                    <td className="py-2.5 px-3 font-semibold text-mist-100 font-sans">
+                  <tr key={pStat.profileUuid} className="hover:bg-(--surface)">
+                    <td className="px-4 py-3 font-semibold text-(--text)">
                       {pStat.profileName}
                     </td>
-                    <td className="py-2.5 px-3 text-knight-300">{pStat.model}</td>
-                    <td className="py-2.5 px-3 text-right text-knight-400">
+                    <td className="px-4 py-3 text-(--text)">{pStat.model}</td>
+                    <td className="px-4 py-3 text-right text-(--muted)">
                       {(pStat.promptTokens || 0).toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-knight-400">
+                    <td className="px-4 py-3 text-right text-(--muted)">
                       {(pStat.completionTokens || 0).toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-mist-200 font-bold">
+                    <td className="px-4 py-3 text-right text-(--text) font-bold">
                       {(pStat.totalTokens || 0).toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-3 text-right text-amber-400 font-bold">
+                    <td className="px-4 py-3 text-right text-(--accent) font-bold">
                       ${profileCost.toFixed(5)}
                     </td>
                   </tr>
@@ -125,6 +124,6 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
           </table>
         </div>
       )}
-    </div>
+    </section>
   );
 };

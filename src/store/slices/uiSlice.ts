@@ -5,7 +5,10 @@ import type { CardStore, UISlice } from './types';
 
 export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => ({
   activeTab: 'gallery',
-  setActiveTab: (tab) => set({ activeTab: tab }),
+  // Leaving Settings resets to the section list, so re-entering it
+  // never lands inside a section.
+  setActiveTab: (tab) =>
+    set(tab === 'settings' ? { activeTab: tab } : { activeTab: tab, settingsSection: null }),
   theme: 'dark',
   loadThemeFromDb: async () => {
     try {
@@ -79,6 +82,8 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
 
   editorField: null,
   setEditorField: (field) => set({ editorField: field }),
+  settingsSection: null,
+  setSettingsSection: (section) => set({ settingsSection: section }),
   editorSectionRequest: null,
   setEditorSectionRequest: (request) => set({ editorSectionRequest: request }),
   payloadSampleInput: '',

@@ -26,80 +26,63 @@ export const TokenBudgetPanel: React.FC<TokenBudgetPanelProps> = ({
   systemPromptTokens,
   lorebookTokens,
 }) => {
+  const breakdown = [
+    { label: 'Description', tokens: descTokens, segmentClass: 'bg-(--clay)' },
+    { label: 'Personality', tokens: personalityTokens, segmentClass: 'bg-(--clay)/70' },
+    { label: 'Scenario', tokens: scenarioTokens, segmentClass: 'bg-(--clay)/45' },
+    { label: 'First Message', tokens: firstMesTokens, segmentClass: 'bg-(--muted)' },
+    { label: 'System Prompt', tokens: systemPromptTokens, segmentClass: 'bg-(--muted)/60' },
+    { label: 'Lorebook Entries', tokens: lorebookTokens, segmentClass: 'bg-(--muted)/35' },
+  ];
+
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm min-w-0">
-      <h3 className="text-sm font-semibold text-mist-100 border-b border-knight-700/40 pb-2 flex flex-wrap items-center gap-2">
-        <BarChart3 className="w-4 h-4 text-maroon-400" />
+    <section aria-label="Token Budget Breakdown" className="min-w-0">
+      <h3 className="flex items-center gap-2 px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        <BarChart3 className="h-4 w-4 text-(--accent)" aria-hidden="true" />
         Token Budget Breakdown
       </h3>
 
-      {/* Budget Progress Bar */}
-      <div>
-        <div className="flex flex-wrap justify-between items-center mb-1 text-xs gap-2">
-          <span className="text-knight-400">Total Static Prompt Size</span>
-          <span className="font-mono text-maroon-300 font-semibold">
-            {totalCardTokens} / {targetBudget} tokens ({budgetPercentage}%)
-            {actualPromptTokens !== null && (
-              <span className="ml-2 text-emerald-400">| Actual API Usage: {actualPromptTokens}</span>
-            )}
+      {/* Budget summary + progress bar */}
+      <div className="px-4 py-2">
+        <p className="text-[32px] font-semibold leading-none text-(--text)">
+          {totalCardTokens}
+          <span className="text-[15px] font-medium text-(--muted)">
+            {' '}
+            / {targetBudget} tokens ({budgetPercentage}%)
           </span>
-        </div>
-        <div className="w-full h-3 bg-void-800 rounded-full overflow-hidden flex">
-          <div
-            style={{ width: `${(descTokens / targetBudget) * 100}%` }}
-            className="bg-maroon-400 h-full"
-            title={`Description: ${descTokens}`}
-          />
-          <div
-            style={{ width: `${(personalityTokens / targetBudget) * 100}%` }}
-            className="bg-purple-500 h-full"
-            title={`Personality: ${personalityTokens}`}
-          />
-          <div
-            style={{ width: `${(scenarioTokens / targetBudget) * 100}%` }}
-            className="bg-blue-500 h-full"
-            title={`Scenario: ${scenarioTokens}`}
-          />
-          <div
-            style={{ width: `${(firstMesTokens / targetBudget) * 100}%` }}
-            className="bg-emerald-500 h-full"
-            title={`First Message: ${firstMesTokens}`}
-          />
-          <div
-            style={{ width: `${(lorebookTokens / targetBudget) * 100}%` }}
-            className="bg-amber-500 h-full"
-            title={`Lorebook: ${lorebookTokens}`}
-          />
+        </p>
+        <p className="mt-1 text-[13px] text-(--muted)">
+          Total Static Prompt Size
+          {actualPromptTokens !== null && (
+            <span className="text-emerald-700 dark:text-emerald-400"> | Actual API Usage: {actualPromptTokens}</span>
+          )}
+        </p>
+        <div
+          className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-(--line)"
+          role="img"
+          aria-label={`Token budget ${budgetPercentage}% of ${targetBudget} tokens used`}
+        >
+          {breakdown.map((item) => (
+            <div
+              key={item.label}
+              style={{ width: `${(item.tokens / targetBudget) * 100}%` }}
+              className={`${item.segmentClass} h-full`}
+              title={`${item.label}: ${item.tokens}`}
+            />
+          ))}
         </div>
       </div>
 
-      {/* Breakdown Items List */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2 text-xs">
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">Description</span>
-          <span className="font-mono text-mist-100 font-semibold">{descTokens} tokens</span>
-        </div>
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">Personality</span>
-          <span className="font-mono text-mist-100 font-semibold">{personalityTokens} tokens</span>
-        </div>
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">Scenario</span>
-          <span className="font-mono text-mist-100 font-semibold">{scenarioTokens} tokens</span>
-        </div>
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">First Message</span>
-          <span className="font-mono text-mist-100 font-semibold">{firstMesTokens} tokens</span>
-        </div>
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">System Prompt</span>
-          <span className="font-mono text-mist-100 font-semibold">{systemPromptTokens} tokens</span>
-        </div>
-        <div className="p-3 bg-void-950/60 border border-knight-700/40 rounded-xl">
-          <span className="text-knight-400 block mb-1">Lorebook Entries</span>
-          <span className="font-mono text-mist-100 font-semibold">{lorebookTokens} tokens</span>
-        </div>
+      {/* Breakdown rows */}
+      <div>
+        {breakdown.map((item) => (
+          <div key={item.label} className="flex min-h-14 items-center gap-3 border-b border-(--line) px-4 py-2">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.segmentClass}`} aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-[15px] font-semibold text-(--text)">{item.label}</span>
+            <span className="shrink-0 text-[13px] text-(--muted)">{item.tokens} tokens</span>
+          </div>
+        ))}
       </div>
-    </div>
+    </section>
   );
 };

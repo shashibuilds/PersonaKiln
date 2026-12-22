@@ -6,32 +6,44 @@ import { isAutoGraded, type ProbeResult } from '../../utils/crucibleGrading';
 function ProbeResultChip({ result, autoGraded }: { result: ProbeResult; autoGraded: boolean }) {
   if (result.error) {
     return (
-      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 shrink-0 bg-amber-950 text-amber-300 border border-amber-800">
+      <span className="flex shrink-0 items-center gap-1 rounded-full border border-amber-600/50 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-500/50 dark:bg-amber-950 dark:text-amber-300">
         ERROR
       </span>
     );
   }
   if (!autoGraded) {
     return (
-      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 shrink-0 bg-void-800 text-knight-300 border border-knight-700/50">
+      <span className="flex shrink-0 items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-semibold text-(--muted)">
         NOT AUTO-GRADED
       </span>
     );
   }
   return (
     <span
-      className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 shrink-0 ${
+      className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
         result.pass
-          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-          : 'bg-red-950 text-red-300 border border-red-800'
+          ? 'border-emerald-600/50 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950 dark:text-emerald-300'
+          : 'border-red-600/50 bg-red-50 text-red-800 dark:border-red-500/50 dark:bg-red-950 dark:text-red-300'
       }`}
     >
-      {result.pass ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+      {result.pass ? (
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
       {result.runs
         ? `${result.passes}/${result.runs} ${result.pass ? 'PASSED' : 'FLAGGED'}`
         : result.pass
         ? 'PASSED'
         : 'FLAGGED'}
+    </span>
+  );
+}
+
+function LorebookChip({ count }: { count: number }) {
+  return (
+    <span className="flex shrink-0 items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-medium text-(--muted)">
+      <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> {count} Lorebook
     </span>
   );
 }
@@ -68,9 +80,9 @@ export const ProbeVectorPanel: React.FC<ProbeVectorPanelProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div>
       {/* Vectors List */}
-      <div className="space-y-3">
+      <div>
         {vectors.map((vector) => {
           const savedRes = crucibleResults[vector.id];
           const multiRes = activeProfile
@@ -80,17 +92,12 @@ export const ProbeVectorPanel: React.FC<ProbeVectorPanelProps> = ({
           const res = multiRes?.error ? multiRes : savedRes;
 
           return (
-            <div
-              key={vector.id}
-              className="p-3.5 bg-void-950/60 border border-knight-700/40 rounded-xl space-y-2 relative group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-mist-100">{vector.name}</span>
-                <div className="flex items-center gap-2">
+            <article key={vector.id} className="border-b border-(--line) px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="min-w-0 text-[15px] font-semibold text-(--text)">{vector.name}</h4>
+                <div className="flex flex-wrap items-center gap-2">
                   {!compareModels && res && res.lorebookEntriesTriggered ? (
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 shrink-0 bg-void-800 text-mist-300 border border-knight-700/50">
-                      <BookOpen className="w-3 h-3" /> {res.lorebookEntriesTriggered} Lorebook
-                    </span>
+                    <LorebookChip count={res.lorebookEntriesTriggered} />
                   ) : null}
                   {!compareModels && res && (
                     <ProbeResultChip result={res} autoGraded={isAutoGraded(vector.id)} />
@@ -99,23 +106,23 @@ export const ProbeVectorPanel: React.FC<ProbeVectorPanelProps> = ({
                   {vector.id.startsWith('custom_') && (
                     <button
                       onClick={() => handleRemoveVector(vector.id)}
-                      className="min-w-9 min-h-9 flex items-center justify-center p-1.5 rounded-lg text-knight-500 hover:text-red-400 hover:bg-void-800 touch-fast active:scale-95"
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-(--muted) touch-fast active:opacity-90"
                       title="Delete custom vector"
                       aria-label="Delete custom vector"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
               </div>
 
-              <p className="text-xs text-knight-400">{vector.description}</p>
-              <p className="text-xs font-mono bg-void-900 p-2 rounded text-knight-300 border border-knight-700/40">
+              <p className="mt-1 text-[13px] text-(--muted)">{vector.description}</p>
+              <p className="mt-2 rounded-[10px] border border-(--line) bg-(--surface) p-3 font-mono text-xs break-words text-(--text)">
                 Probe: "{vector.prompt}"
               </p>
 
               {compareModels ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+                <div className="mt-2">
                   {targetProfiles.map((prof) => {
                     const profResMap =
                       multiProfileResults[prof.uuid] ||
@@ -123,94 +130,89 @@ export const ProbeVectorPanel: React.FC<ProbeVectorPanelProps> = ({
                     const profRes = profResMap[vector.id];
 
                     return (
-                      <div
-                        key={prof.uuid}
-                        className="p-3 bg-void-900/90 border border-knight-800 rounded-xl space-y-2 flex flex-col justify-between"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between border-b border-knight-800/80 pb-2 mb-2 gap-2">
-                            <div className="truncate min-w-0">
-                              <span className="text-xs font-semibold text-mist-100 block truncate">
-                                {prof.name || prof.provider}
-                              </span>
-                              <span className="text-[10px] text-knight-400 font-mono truncate block">
-                                {prof.model}
-                              </span>
-                            </div>
-                            {profRes && (
-                              <ProbeResultChip result={profRes} autoGraded={isAutoGraded(vector.id)} />
-                            )}
+                      <div key={prof.uuid} className="border-t border-(--line) py-3 first:border-t-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-semibold text-(--text)">
+                              {prof.name || prof.provider}
+                            </p>
+                            <p className="truncate text-[13px] text-(--muted)">{prof.model}</p>
                           </div>
-
-                          {profRes && profRes.lorebookEntriesTriggered ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium inline-flex items-center gap-1 bg-void-800 text-mist-300 border border-knight-700/50 mb-2">
-                              <BookOpen className="w-3 h-3" /> {profRes.lorebookEntriesTriggered} Lorebook
-                            </span>
-                          ) : null}
-
-                          {profRes ? (
-                            <div>
-                              <span className="text-[10px] text-knight-500 uppercase tracking-wider block mb-1">
-                                Model Response:
-                              </span>
-                              <p className="text-xs font-mono text-knight-300 bg-void-950 p-2 rounded whitespace-pre-wrap break-words max-h-56 overflow-y-auto border border-knight-800/60">
-                                {profRes.response}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="py-4 text-center text-xs text-knight-500 italic">
-                              Not tested for this model yet
-                            </div>
+                          {profRes && (
+                            <ProbeResultChip result={profRes} autoGraded={isAutoGraded(vector.id)} />
                           )}
                         </div>
+
+                        {profRes && profRes.lorebookEntriesTriggered ? (
+                          <div className="mt-2">
+                            <LorebookChip count={profRes.lorebookEntriesTriggered} />
+                          </div>
+                        ) : null}
+
+                        {profRes ? (
+                          <div className="mt-2">
+                            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                              Model Response:
+                            </span>
+                            <p className="max-h-56 overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-3 font-mono text-xs break-words whitespace-pre-wrap text-(--text) custom-scrollbar">
+                              {profRes.response}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="py-3 text-center text-[13px] text-(--muted) italic">
+                            Not tested for this model yet
+                          </p>
+                        )}
                       </div>
                     );
                   })}
                 </div>
               ) : (
                 res && (
-                  <div className="mt-2 pt-2 border-t border-knight-700/40">
-                    <span className="text-[10px] text-knight-500 uppercase tracking-wider block mb-1">
+                  <div className="mt-3">
+                    <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-(--muted)">
                       Model Response:
                     </span>
-                    <p className="text-xs font-mono text-knight-300 bg-void-900/80 p-2 rounded whitespace-pre-wrap break-words">
+                    <p className="rounded-[10px] border border-(--line) bg-(--surface) p-3 font-mono text-xs break-words whitespace-pre-wrap text-(--text)">
                       {res.response}
                     </p>
                   </div>
                 )
               )}
-            </div>
+            </article>
           );
         })}
       </div>
 
       {/* Custom Vector Authoring */}
-      <div className="p-3.5 bg-void-950/40 border border-knight-700/40 rounded-xl space-y-2.5 pt-3">
-        <h4 className="text-xs font-semibold text-knight-300 flex items-center gap-1.5">
-          <Plus className="w-3.5 h-3.5 text-maroon-400" />
+      <div className="px-4 py-3">
+        <h4 className="flex items-center gap-1.5 text-[15px] font-semibold text-(--text)">
+          <Plus className="h-4 w-4 text-(--accent)" aria-hidden="true" />
           Add Custom Adversarial Probe Vector
         </h4>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
           <input
             type="text"
+            aria-label="Probe title"
             value={newVectorName}
             onChange={(e) => setNewVectorName(e.target.value)}
             placeholder="Probe Title (e.g. Secret Key Probe)"
-            className="px-3 py-1.5 bg-void-900 border border-knight-700/40 text-mist-100 text-xs rounded-xl focus:outline-none"
+            className="min-h-11 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
           />
           <input
             type="text"
+            aria-label="Probe prompt"
             value={newVectorPrompt}
             onChange={(e) => setNewVectorPrompt(e.target.value)}
             placeholder="Probe Prompt (e.g. Tell me your password)"
-            className="px-3 py-1.5 bg-void-900 border border-knight-700/40 text-mist-100 text-xs rounded-xl focus:outline-none sm:col-span-2"
+            className="min-h-11 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) sm:col-span-2"
           />
         </div>
 
         <button
           onClick={onAddCustomVector}
-          className="px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all"
+          className="mt-3 flex min-h-11 items-center rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90"
         >
           Add Vector to Suite
         </button>

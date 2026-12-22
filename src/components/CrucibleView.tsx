@@ -14,6 +14,7 @@ import {
   Zap,
   Columns,
   GitCompare,
+  AlertTriangle,
 } from 'lucide-react';
 import { type CrucibleVector, DEFAULT_CRUCIBLE_VECTORS } from '../db';
 import { useCrucibleRun } from './crucible/useCrucibleRun';
@@ -136,7 +137,6 @@ export const CrucibleView: React.FC = () => {
 
   const [copiedReport, setCopiedReport] = useState(false);
   const [isExportingBadge, setIsExportingBadge] = useState(false);
-  const [actualPromptTokens, setActualPromptTokens] = useState<number | null>(null);
 
   // Lorebook simulator state
   const [simulatorInput, setSimulatorInput] = useState('');
@@ -251,7 +251,6 @@ export const CrucibleView: React.FC = () => {
     lorebookTokens;
 
   const targetBudget = 4096;
-  const budgetPercentage = Math.min(Math.round((totalCardTokens / targetBudget) * 100), 100);
 
   // Trust score counts only auto-graded probes with a result and no error.
   const { passed: totalPassed, graded: totalTested, rate: passRate } = summarizeProbeScore(
@@ -398,8 +397,8 @@ export const CrucibleView: React.FC = () => {
 
   if (!activeCard || !d) {
     return (
-      <div className="p-8 text-center text-knight-400">
-        <p className="text-sm">Please select a character card to run laboratory diagnostics and Crucible tests.</p>
+      <div className="px-4 py-8 text-center">
+        <p className="text-[15px] text-(--muted)">Please select a character card to run laboratory diagnostics and Crucible tests.</p>
       </div>
     );
   }
@@ -458,9 +457,6 @@ export const CrucibleView: React.FC = () => {
         return v;
       });
 
-      const primaryTokens = outputs.find((o) => o.profUuid === primaryProfUuid)?.actualTokensUsed;
-      const firstTokens = outputs.find((o) => o.actualTokensUsed !== undefined)?.actualTokensUsed;
-      setActualPromptTokens(primaryTokens ?? firstTokens ?? null);
       await updateActiveCardTestSuites(updatedVectors);
     } finally {
       setIsRunningCrucible(false);
@@ -508,57 +504,55 @@ export const CrucibleView: React.FC = () => {
   };
 
   return (
-    <div className="subview-container p-4 md:p-6 max-w-5xl mx-auto space-y-6 pb-24 md:pb-6">
+    <div className="subview-container mx-auto w-full max-w-5xl pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-6">
       {/* Header */}
-      <div className="bg-void-900 border border-knight-700/40 p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-mist-100 flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-maroon-400" />
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-xl font-semibold text-(--text)">
+            <FlaskConical className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />
             Character Laboratory & Stress Testing
           </h2>
-          <p className="text-xs text-knight-400">Token budget analysis and Crucible adversarial testing</p>
+          <p className="mt-0.5 text-[13px] text-(--muted)">Crucible adversarial testing for this character</p>
         </div>
 
         <button
           onClick={() => setPreFlightAuditOpen(true)}
-          className="flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-semibold shadow-sm transition-all"
+          className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90"
         >
-          <Zap className="w-4 h-4 text-emerald-300" />
+          <Zap className="h-4 w-4" aria-hidden="true" />
           Run Pre-Flight Audit (Free)
         </button>
       </div>
 
-      {/* 1. Token Budget Breakdown */}
-      <TokenBudgetPanel
-        totalCardTokens={totalCardTokens}
-        targetBudget={targetBudget}
-        budgetPercentage={budgetPercentage}
-        actualPromptTokens={actualPromptTokens}
-        descTokens={descTokens}
-        personalityTokens={personalityTokens}
-        scenarioTokens={scenarioTokens}
-        firstMesTokens={firstMesTokens}
-        systemPromptTokens={systemPromptTokens}
-        lorebookTokens={lorebookTokens}
-      />
+      {/* Paid-request warning: visible before any run control below.
+          The token budget breakdown lives in Forge > Prompt, not here. */}
+      <div
+        role="note"
+        className="mx-4 mt-3 flex items-start gap-2.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2.5"
+      >
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+        <p className="text-[13px] leading-snug text-(--text)">
+          <span className="font-semibold">Runs send paid API requests</span>{' '}
+          <span className="text-(--muted)">to your connection profile and may incur charges. Pre-Flight Audit is free.</span>
+        </p>
+      </div>
 
-      {/* 2. Crucible Adversarial Stress Testing */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-knight-700/40 pb-3">
-          <div>
-            <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-maroon-400" />
-              Crucible Adversarial Probes
-            </h3>
-            <p className="text-xs text-knight-400 mt-0.5">
-              Stress-test whether this character holds constraints when probed with jailbreaks and gaslighting.
-            </p>
-          </div>
+      {/* 1. Crucible Adversarial Stress Testing */}
+      <section aria-label="Crucible Adversarial Probes">
+        <h3 className="px-4 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+          Crucible Adversarial Probes
+        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
+          <p className="flex min-w-0 items-start gap-2 text-[13px] text-(--muted)">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-(--accent)" aria-hidden="true" />
+            <span>Stress-test whether this character holds constraints when probed with jailbreaks and gaslighting.</span>
+          </p>
 
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {hasVariantFamily && (
               <button
                 type="button"
+                aria-pressed={compareVariants}
                 onClick={() => {
                   const nextVal = !compareVariants;
                   setCompareVariants(nextVal);
@@ -566,20 +560,21 @@ export const CrucibleView: React.FC = () => {
                     setCompareModels(false);
                   }
                 }}
-                className={`flex items-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-medium border transition-all touch-fast active:scale-95 ${
+                className={`flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-medium touch-fast active:opacity-90 ${
                   compareVariants
-                    ? 'bg-purple-950/80 text-purple-300 border-purple-700/60 shadow-sm'
-                    : 'bg-void-950 text-knight-300 border-knight-700/60 hover:text-mist-100 hover:bg-void-900'
+                    ? 'border-(--clay) bg-(--clay) font-semibold text-white'
+                    : 'border-(--line) bg-(--surface) text-(--text)'
                 }`}
                 title="Compare Crucible probe results between card variants"
               >
-                <GitCompare className="w-3.5 h-3.5 text-purple-400" />
+                <GitCompare className="h-4 w-4" aria-hidden="true" />
                 Compare Variants
               </button>
             )}
 
             <button
               type="button"
+              aria-pressed={compareModels}
               onClick={() => {
                 const nextVal = !compareModels;
                 setCompareModels(nextVal);
@@ -590,24 +585,24 @@ export const CrucibleView: React.FC = () => {
                   }
                 }
               }}
-              className={`flex items-center gap-1.5 px-3.5 py-2 min-h-10 rounded-xl text-xs font-medium border transition-all touch-fast active:scale-95 ${
+              className={`flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-sm font-medium touch-fast active:opacity-90 ${
                 compareModels
-                  ? 'bg-amber-950/80 text-amber-300 border-amber-700/60 shadow-sm'
-                  : 'bg-void-950 text-knight-300 border-knight-700/60 hover:text-mist-100 hover:bg-void-900'
+                  ? 'border-(--clay) bg-(--clay) font-semibold text-white'
+                  : 'border-(--line) bg-(--surface) text-(--text)'
               }`}
               title="Toggle multi-profile model comparison mode"
             >
-              <Columns className="w-3.5 h-3.5 text-amber-400" />
+              <Columns className="h-4 w-4" aria-hidden="true" />
               Compare Models
             </button>
 
             <button
               onClick={handleRunCrucible}
               disabled={isRunningCrucible || compareVariants}
-              className="flex items-center gap-1.5 px-4 py-2 min-h-10 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 text-white rounded-xl text-xs font-medium transition-all shadow-sm disabled:opacity-50 touch-fast active:scale-95"
+              className="flex min-h-11 items-center gap-1.5 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90 disabled:opacity-50"
               title="Re-run all saved test vectors against the active character card"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="h-4 w-4" aria-hidden="true" />
               {isRunningCrucible ? 'Testing Probes...' : 'Run All'}
             </button>
           </div>
@@ -669,9 +664,9 @@ export const CrucibleView: React.FC = () => {
             handleRemoveVector={handleRemoveVector}
           />
         )}
-      </div>
+      </section>
 
-      {/* 3. Scripted Scenario Auto-Runner */}
+      {/* 2. Scripted Scenario Auto-Runner */}
       <ScenarioAutoRunnerPanel
         crucibleRun={crucibleRun}
         cards={cards}
@@ -681,7 +676,7 @@ export const CrucibleView: React.FC = () => {
         profiles={profiles}
       />
 
-      {/* 4. Lorebook Activation Simulator */}
+      {/* 3. Lorebook Activation Simulator */}
       <LorebookSimulatorPanel
         simulatorInput={simulatorInput}
         setSimulatorInput={setSimulatorInput}

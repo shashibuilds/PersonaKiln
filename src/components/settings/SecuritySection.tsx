@@ -41,63 +41,62 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
   const hasRecoveryKey = useCardStore((state) => state.hasRecoveryKey);
 
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-knight-700/40 pb-3">
-        <div>
-          <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-maroon-400" />
-            API key protection
-          </h3>
-          <p className="text-xs text-knight-400">
+    <section>
+      <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Security</h3>
+      <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+        <ShieldCheck className="h-5 w-5 shrink-0 text-(--accent)" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-(--text)">API key protection</p>
+          <p className="text-[13px] text-(--muted)">
             Client-side AES-256-GCM encryption for API keys stored in IndexedDB
           </p>
         </div>
 
         {isPassphraseSet ? (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-950/80 border border-emerald-800/80 text-emerald-400 rounded-xl text-xs font-medium">
+          <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
             <Lock className="w-3.5 h-3.5" />
             {isPasskeyOnly ? 'Passkey protection active' : 'Master Passphrase Active'}
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-void-800 border border-knight-700 text-knight-300 rounded-xl text-xs font-medium">
+          <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-(--muted)">
             Not set up
           </span>
         )}
       </div>
 
       {isPassphraseSet ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-void-950/80 rounded-xl border border-knight-800">
-            <div className="space-y-1">
-              <div className="text-xs font-medium text-mist-100 flex items-center gap-2">
+        <div>
+          <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="text-[15px] font-semibold text-(--text) flex flex-wrap items-center gap-2">
                 <span>Session Status:</span>
                 {isUnlocked ? (
-                  <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
                     <Unlock className="w-3.5 h-3.5" /> Unlocked (Active Memory Session)
                   </span>
                 ) : (
-                  <span className="text-amber-400 font-semibold flex items-center gap-1">
+                  <span className="flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-300">
                     <Lock className="w-3.5 h-3.5" /> Session Locked
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-knight-400">
+              <p className="text-[13px] text-(--muted)">
                 {isPasskeyOnly
                   ? 'API keys are encrypted on this device with a random vault key protected by your passkey. Decrypted keys exist only in the active session.'
                   : 'API keys are encrypted with AES-GCM using a key derived by PBKDF2 (600,000 rounds of SHA-256). Decrypted keys exist only in the active session.'}
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isUnlocked ? (
                 <button
                   onClick={() => {
                     lockSession();
                     useDialogStore.getState().showAlert('Session locked. API keys purged from active memory.', 'Session Locked', 'info');
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-knight-700 text-mist-100 border border-knight-700 rounded-xl text-xs font-medium transition-all"
+                  className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
                 >
-                  <Lock className="w-3.5 h-3.5 text-maroon-400" />
+                  <Lock className="w-3.5 h-3.5 text-(--accent)" />
                   Lock Session
                 </button>
               ) : (
@@ -128,7 +127,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                       });
                     }
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-maroon-600 hover:bg-maroon-500 text-white rounded-xl text-xs font-medium transition-all"
+                  className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
                 >
                   <Unlock className="w-3.5 h-3.5" />
                   Unlock Session
@@ -149,7 +148,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                     useDialogStore.getState().showAlert('API key protection removed and saved API keys purged from this device.', 'Protection Reset', 'info');
                   }
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-red-950/60 text-red-300 border border-knight-700 hover:border-red-800 rounded-xl text-xs font-medium transition-all"
+                className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-red-600 dark:text-red-400 touch-fast disabled:opacity-50"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 {isPasskeyOnly ? 'Reset vault & purge keys' : 'Remove Passphrase'}
@@ -158,8 +157,8 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
           </div>
 
           {isPasskeyOnly && isUnlocked && (
-            <div className={`rounded-xl border p-3 space-y-2 ${hasRecoveryKey ? 'border-knight-800 bg-void-950/70' : 'border-amber-800/50 bg-amber-950/25'}`}>
-              <p className={`text-xs leading-relaxed ${hasRecoveryKey ? 'text-knight-300' : 'text-amber-200'}`}>
+            <div className="space-y-3 border-b border-(--line) px-4 py-3">
+              <p className={`text-[15px] leading-relaxed ${hasRecoveryKey ? 'text-(--text)' : 'text-amber-700 dark:text-amber-300'}`}>
                 {hasRecoveryKey
                   ? 'A recovery key is configured. Keep your offline copy current. Replacing it invalidates the old key as soon as you generate a new one.'
                   : 'Your passkey vault does not have a confirmed recovery key. Create and save one now so you can recover if passkey access is lost.'}
@@ -185,7 +184,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                     });
                   }
                 }}
-                className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold touch-fast ${hasRecoveryKey ? 'bg-void-800 hover:bg-void-700 border border-knight-700 text-mist-100' : 'bg-amber-700 hover:bg-amber-600 text-white'}`}
+                className={hasRecoveryKey ? 'flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50' : 'flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50'}
               >
                 {hasRecoveryKey ? 'Replace recovery key' : 'Create recovery key'}
               </button>
@@ -194,22 +193,22 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
 
           {/* Optional passkey unlock for passphrase-protected vaults */}
           {isPasskeySupported && isUnlocked && !isPasskeyOnly && (
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-void-950/80 rounded-xl border border-knight-800">
-              <div className="space-y-1">
-                <div className="text-xs font-medium text-mist-100 flex items-center gap-2">
-                  <Fingerprint className="w-4 h-4 text-maroon-400" />
+            <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="text-[15px] font-semibold text-(--text) flex flex-wrap items-center gap-2">
+                  <Fingerprint className="w-4 h-4 text-(--accent)" />
                   <span>Passkey Unlock (Biometrics / Security Key):</span>
                   {isPasskeyEnrolled ? (
-                    <span className="text-emerald-400 font-semibold text-[10px] bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-full">
+                    <span className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
                       Enrolled
                     </span>
                   ) : (
-                    <span className="text-knight-400 font-normal text-[10px] bg-void-800 border border-knight-700 px-2 py-0.5 rounded-full">
+                    <span className="text-[13px] font-normal text-(--muted)">
                       Not Enrolled
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-knight-400">
+                <p className="text-[13px] text-(--muted)">
                   Fast unlock alternative using WebAuthn PRF. The master passphrase remains the sole root of trust.
                 </p>
               </div>
@@ -233,7 +232,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                       }
                     }}
                     disabled={isPasskeyLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-void-800 hover:bg-red-950/60 text-red-300 border border-knight-700 hover:border-red-800 rounded-xl text-xs font-medium transition-all disabled:opacity-50"
+                    className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-red-600 dark:text-red-400 touch-fast disabled:opacity-50"
                   >
                     <Fingerprint className="w-3.5 h-3.5" />
                     Remove Passkey
@@ -262,7 +261,7 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                       }
                     }}
                     disabled={isPasskeyLoading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-medium shadow-sm transition-all disabled:opacity-50"
+                    className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
                   >
                     <Fingerprint className="w-3.5 h-3.5" />
                     {isPasskeyLoading ? 'Enrolling...' : 'Enroll Passkey'}
@@ -273,8 +272,8 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
           )}
         </div>
       ) : (
-        <div className="space-y-3 bg-void-950/80 p-4 rounded-xl border border-knight-800">
-          <p className="text-xs text-knight-300 leading-relaxed">
+        <div className="space-y-3 border-b border-(--line) px-4 py-3">
+          <p className="text-[15px] leading-relaxed text-(--text)">
             {isPasskeySupported
               ? 'Use your device passkey to protect saved API keys. A one-time recovery key will be shown during setup; save it somewhere separate from this device.'
               : 'Use a master passphrase to encrypt saved API keys on this device. Card and lorebook content is not encrypted by this setting.'}
@@ -292,13 +291,13 @@ export const SecuritySection: React.FC<SecuritySectionProps> = ({
                 },
               });
             }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-semibold shadow-md transition-all"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
           >
             {isPasskeySupported ? <Fingerprint className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
             {isPasskeySupported ? 'Set up API key protection' : 'Set up master passphrase'}
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 };

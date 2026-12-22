@@ -22,7 +22,7 @@ export const ScenarioAutoRunnerPanel: React.FC<ScenarioAutoRunnerPanelProps> = (
   profiles,
 }) => {
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm">
+    <section aria-label="Scripted Scenario">
       <ScenarioPicker
         groupMemberUuids={crucibleRun.groupMemberUuids}
         toggleGroupMember={crucibleRun.toggleGroupMember}
@@ -72,6 +72,6 @@ export const ScenarioAutoRunnerPanel: React.FC<ScenarioAutoRunnerPanelProps> = (
         profiles={profiles}
         activeCardUuid={activeCardUuid || activeCardRecord?.uuid}
       />
-    </div>
+    </section>
   );
 };

@@ -67,39 +67,40 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
     }
   };
   return (
-    <div className="bg-void-900 border border-knight-700/40 rounded-2xl p-4 md:p-6 space-y-4 shadow-sm min-w-0">
-      <div className="flex flex-wrap items-center justify-between border-b border-knight-700/40 pb-3 gap-2">
-        <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
+    <section className="min-w-0">
+      <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">App</h3>
+      <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <img
             src="/forge-mark.svg"
             alt="PersonaKiln logo"
-            className="w-5 h-5 rounded-md object-cover border border-maroon-500/40"
+            className="h-5 w-5 shrink-0 rounded-md border border-(--line) object-cover"
             referrerPolicy="no-referrer"
           />
-          Progressive Web App (PWA) & Offline Access
-        </h3>
+          <p className="text-[15px] font-semibold text-(--text)">Progressive Web App (PWA) & Offline Access</p>
+        </div>
         {isInstalled ? (
-          <span className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-950/80 border border-emerald-800/80 text-emerald-400 rounded-lg text-xs font-medium">
+          <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 className="w-3.5 h-3.5" />
             App Installed
           </span>
         ) : (
-          <span className="flex items-center gap-1.5 px-2.5 py-1 bg-maroon-950/80 border border-maroon-800/80 text-maroon-300 rounded-lg text-xs font-medium">
-            <DownloadCloud className="w-3.5 h-3.5 text-maroon-400" />
+          <span className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-(--accent)">
+            <DownloadCloud className="w-3.5 h-3.5 text-(--accent)" />
             Offline Ready
           </span>
         )}
       </div>
 
-      <p className="text-xs text-knight-400 leading-relaxed">
+      <p className="border-b border-(--line) px-4 py-3 text-[15px] leading-relaxed text-(--text)">
         PersonaKiln can be installed directly onto your desktop, Android, or iOS device for full offline access, standalone window mode, and faster load times without requiring an app store download.
       </p>
 
       {isInstallable && (
-        <div className="pt-1">
+        <div className="flex min-h-14 items-center border-b border-(--line) px-4 py-2">
           <button
             onClick={promptInstall}
-            className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-maroon-600 to-maroon-800 hover:from-maroon-500 hover:to-maroon-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-maroon-950 transition-all active:scale-95"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
           >
             <DownloadCloud className="w-4 h-4" />
             Install PersonaKiln
@@ -107,38 +108,38 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
         </div>
       )}
 
-      <div className="pt-1 space-y-2">
+      <div className="space-y-3 border-b border-(--line) px-4 py-3">
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={handleCheck}
             disabled={checking}
-            className="min-h-[44px] px-4 flex items-center gap-2 border border-knight-800/60 bg-void-950/60 hover:bg-void-900/60 text-mist-100 rounded-xl text-xs font-medium transition-all active:scale-95 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
           >
-            <RefreshCw className="w-4 h-4 text-maroon-400" />
+            <RefreshCw className="w-4 h-4 text-(--accent)" />
             {checking ? 'Checking...' : 'Check for updates'}
           </button>
           <button
             type="button"
             onClick={handleClearFirstTap}
-            className="min-h-[44px] px-4 flex items-center gap-2 border border-knight-800/60 bg-void-950/60 hover:bg-void-900/60 text-mist-100 rounded-xl text-xs font-medium transition-all active:scale-95"
+            className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
           >
-            <Eraser className="w-4 h-4 text-maroon-400" />
+            <Eraser className="w-4 h-4 text-(--accent)" />
             Clear app cache
           </button>
         </div>
-        <p role="status" aria-live="polite" className="text-xs text-knight-400">
+        <p role="status" aria-live="polite" className="text-[13px] text-(--muted)">
           {status}
         </p>
         {confirmingClear && (
-          <div className="p-3 bg-void-950/60 border border-knight-800/60 rounded-xl space-y-2">
-            <p className="text-xs text-knight-400 leading-relaxed">{CLEAR_CONFIRM_TEXT}</p>
+          <div className="space-y-3">
+            <p className="text-[15px] leading-relaxed text-(--text)">{CLEAR_CONFIRM_TEXT}</p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={handleClearConfirm}
                 disabled={clearing}
-                className="min-h-[44px] px-4 flex items-center gap-2 border border-knight-800/60 bg-void-950/60 hover:bg-void-900/60 text-mist-100 rounded-xl text-xs font-medium transition-all active:scale-95 disabled:opacity-50"
+                className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
               >
                 Clear and reload
               </button>
@@ -146,7 +147,7 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
                 type="button"
                 onClick={() => setConfirmingClear(false)}
                 disabled={clearing}
-                className="min-h-[44px] px-4 flex items-center gap-2 border border-knight-800/60 bg-void-950/60 hover:bg-void-900/60 text-mist-100 rounded-xl text-xs font-medium transition-all active:scale-95 disabled:opacity-50"
+                className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -155,25 +156,25 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-        <div className="p-3 bg-void-950/60 border border-knight-800/60 rounded-xl space-y-1">
-          <h4 className="text-xs font-medium text-mist-100 flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-maroon-400" /> Chrome / Edge / Desktop
+      <div>
+        <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+          <h4 className="text-[15px] font-semibold text-(--text) flex w-full items-center gap-2">
+            <Globe className="w-3.5 h-3.5 text-(--accent)" /> Chrome / Edge / Desktop
           </h4>
-          <p className="text-[11px] text-knight-400">
+          <p className="w-full text-[13px] text-(--muted)">
             Click the install icon in your browser URL address bar or click the button above to install as a native desktop application.
           </p>
         </div>
 
-        <div className="p-3 bg-void-950/60 border border-knight-800/60 rounded-xl space-y-1">
-          <h4 className="text-xs font-medium text-mist-100 flex items-center gap-1.5">
-            <Smartphone className="w-3.5 h-3.5 text-maroon-400" /> iOS / Safari / Mobile
+        <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
+          <h4 className="text-[15px] font-semibold text-(--text) flex w-full items-center gap-2">
+            <Smartphone className="w-3.5 h-3.5 text-(--accent)" /> iOS / Safari / Mobile
           </h4>
-          <p className="text-[11px] text-knight-400">
-            Tap the <span className="font-semibold text-mist-200">Share</span> button in Safari, then scroll down and select <span className="font-semibold text-mist-200">"Add to Home Screen"</span>.
+          <p className="w-full text-[13px] text-(--muted)">
+            Tap the <span className="font-semibold text-(--text)">Share</span> button in Safari, then scroll down and select <span className="font-semibold text-(--text)">"Add to Home Screen"</span>.
           </p>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

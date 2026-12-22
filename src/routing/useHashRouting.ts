@@ -25,6 +25,7 @@ export function useHashRouting(): void {
         tab: s.activeTab,
         cardUuid: s.activeCardUuid,
         editorField: s.activeTab === 'editor' ? s.editorField : null,
+        settingsSection: s.activeTab === 'settings' ? s.settingsSection : null,
       };
     };
 
@@ -38,6 +39,7 @@ export function useHashRouting(): void {
     const goLibrary = (message?: string) => {
       useCardStore.getState().setActiveTab('gallery');
       useCardStore.getState().setEditorField(null);
+      useCardStore.getState().setSettingsSection(null);
       if (message) {
         useToastStore.getState().showToast({ title: message, message: '', type: 'info' });
       }
@@ -64,6 +66,7 @@ export function useHashRouting(): void {
         }
         useCardStore.getState().setActiveTab(route.tab);
         useCardStore.getState().setEditorField(route.editorField ?? null);
+        useCardStore.getState().setSettingsSection(route.settingsSection ?? null);
       } finally {
         if (mine === seq) {
           applying = false;
@@ -74,7 +77,9 @@ export function useHashRouting(): void {
 
     const unsubscribe = useCardStore.subscribe((state, prev) => {
       if (!ready) return;
-      const paneChanged = state.editorField !== prev.editorField;
+      const paneChanged =
+        state.editorField !== prev.editorField ||
+        state.settingsSection !== prev.settingsSection;
       if (
         state.activeTab === prev.activeTab &&
         state.activeCardUuid === prev.activeCardUuid &&
@@ -85,11 +90,14 @@ export function useHashRouting(): void {
       const samePlace =
         sectionOf(state.activeTab) === sectionOf(prev.activeTab) &&
         state.activeCardUuid === prev.activeCardUuid;
-      // Opening a Details pane pushes its own entry (marked, so the
-      // pane's Done/Back buttons can consume it with history.back()).
+      // Opening a Details pane or a Settings section pushes its own
+      // entry (marked, so the screen's Back button can consume it
+      // with history.back()).
       const paneOpened =
-        paneChanged && prev.editorField === null && state.editorField !== null &&
-        state.activeTab === 'editor';
+        (prev.editorField === null && state.editorField !== null &&
+          state.activeTab === 'editor') ||
+        (prev.settingsSection === null && state.settingsSection !== null &&
+          state.activeTab === 'settings');
       if (!applying && paneOpened) {
         writeUrl('push', { personakilnPane: true });
       } else {

@@ -11,7 +11,10 @@ import type { TabType } from '../store/useCardStore';
  * editor pane, so the full-screen phone editor owns a history entry and
  * Back returns to Details instead of leaving the Forge.
  *   #/test[/<cardUuid>[/stress|enhancer]]
- *   #/settings
+ *   #/settings[/<section>]
+ *
+ * The optional Settings segment names the section open on phone, so it
+ * owns a history entry and Back returns to the section list.
  */
 export interface Route {
   tab: TabType;
@@ -22,7 +25,18 @@ export interface Route {
    * 'section:<key>' for a Details section screen). Absent = none open.
    */
   editorField?: string | null;
+  /** Settings section open on phone. Absent = the section list. */
+  settingsSection?: string | null;
 }
+
+export const SETTINGS_SECTION_KEYS = [
+  'appearance',
+  'connections',
+  'security',
+  'usage',
+  'backup',
+  'app',
+] as const;
 
 export const EDITOR_FIELD_KEYS = [
   'name',
@@ -82,7 +96,13 @@ export function parseHash(hash: string): Route | null {
   if (rest.length > 1) return null;
 
   if (head === 'library') return parts.length === 1 ? { tab: 'gallery', cardUuid: null } : null;
-  if (head === 'settings') return parts.length === 1 ? { tab: 'settings', cardUuid: null } : null;
+  if (head === 'settings') {
+    if (parts.length === 1) return { tab: 'settings', cardUuid: null, settingsSection: null };
+    if (parts.length === 2 && (SETTINGS_SECTION_KEYS as readonly string[]).includes(parts[1])) {
+      return { tab: 'settings', cardUuid: null, settingsSection: parts[1] };
+    }
+    return null;
+  }
 
   if (head === 'forge' || head === 'test') {
     if (uuid !== undefined && !UUID_RE.test(uuid)) return null;
@@ -108,7 +128,9 @@ export function parseHash(hash: string): Route | null {
 export function serializeRoute(route: Route): string {
   const section = sectionOf(route.tab);
   if (section === 'library') return '#/library';
-  if (section === 'settings') return '#/settings';
+  if (section === 'settings') {
+    return route.settingsSection ? `#/settings/${route.settingsSection}` : '#/settings';
+  }
   const base = section === 'forge' ? '#/forge' : '#/test';
   if (!route.cardUuid) return base;
   const seg = section === 'forge' ? FORGE_BY_TAB[route.tab] : TEST_BY_TAB[route.tab];

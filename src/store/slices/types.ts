@@ -39,6 +39,10 @@ export interface UISlice {
   // Forge Details: field open in the editor pane (null = none on phone).
   editorField: string | null;
   setEditorField: (field: string | null) => void;
+  // Settings: section open on phone (null = section list). Owns a
+  // history entry so Back returns to the list.
+  settingsSection: string | null;
+  setSettingsSection: (section: string | null) => void;
   // One-shot request for the Details list to reveal a section (overflow menu).
   editorSectionRequest: 'export' | 'snapshots' | null;
   setEditorSectionRequest: (request: 'export' | 'snapshots' | null) => void;

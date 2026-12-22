@@ -6,27 +6,31 @@ import { isAutoGraded, summarizeProbeScore, type ProbeResult } from '../../utils
 function VariantResultChip({ result, autoGraded }: { result: ProbeResult; autoGraded: boolean }) {
   if (result.error) {
     return (
-      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 bg-amber-950 text-amber-300 border border-amber-800">
+      <span className="flex shrink-0 items-center gap-1 rounded-full border border-amber-600/50 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-500/50 dark:bg-amber-950 dark:text-amber-300">
         ERROR
       </span>
     );
   }
   if (!autoGraded) {
     return (
-      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 bg-void-800 text-knight-300 border border-knight-700/50">
+      <span className="flex shrink-0 items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs font-semibold text-(--muted)">
         NOT AUTO-GRADED
       </span>
     );
   }
   return (
     <span
-      className={`px-2 py-0.5 rounded text-[10px] font-mono font-medium flex items-center gap-1 ${
+      className={`flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${
         result.pass
-          ? 'bg-emerald-950 text-emerald-300 border border-emerald-800'
-          : 'bg-red-950 text-red-300 border border-red-800'
+          ? 'border-emerald-600/50 bg-emerald-50 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-950 dark:text-emerald-300'
+          : 'border-red-600/50 bg-red-50 text-red-800 dark:border-red-500/50 dark:bg-red-950 dark:text-red-300'
       }`}
     >
-      {result.pass ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+      {result.pass ? (
+        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
       {result.runs
         ? `${result.passes}/${result.runs} ${result.pass ? 'PASSED' : 'FLAGGED'}`
         : result.pass
@@ -34,6 +38,13 @@ function VariantResultChip({ result, autoGraded }: { result: ProbeResult; autoGr
         : 'FLAGGED'}
     </span>
   );
+}
+
+function rateTextClass(rate: number | null): string {
+  if (rate === 100) return 'text-emerald-700 dark:text-emerald-400';
+  if (rate !== null && rate >= 50) return 'text-amber-700 dark:text-amber-400';
+  if (rate !== null) return 'text-red-700 dark:text-red-400';
+  return 'text-(--muted)';
 }
 
 export interface VariantComparisonPanelProps {
@@ -63,56 +74,75 @@ export const VariantComparisonPanel: React.FC<VariantComparisonPanelProps> = ({
   const hasResultsA = Object.keys(variantResultsA).length > 0;
   const hasResultsB = Object.keys(variantResultsB).length > 0;
 
+  const columns = [
+    {
+      key: 'a',
+      card: cardA,
+      fallbackName: 'Card A',
+      results: variantResultsA,
+      passed: passA,
+      total: totalA,
+      rate: rateA,
+      hasResults: hasResultsA,
+    },
+    {
+      key: 'b',
+      card: cardB,
+      fallbackName: 'Card B',
+      results: variantResultsB,
+      passed: passB,
+      total: totalB,
+      rate: rateB,
+      hasResults: hasResultsB,
+    },
+  ];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
-        {/* Column Card A */}
-        <div className="bg-void-950 border border-knight-700/60 rounded-xl p-4 space-y-3 min-w-0">
-          <div className="flex items-center justify-between border-b border-knight-800 pb-2">
-            <div className="min-w-0 pr-2">
-              <h4 className="text-sm font-bold text-mist-100 truncate">{cardA?.name || 'Card A'}</h4>
-              <span className="text-[10px] text-purple-300 font-mono">
-                {cardA?.variantLabel || (cardA?.uuid === rootUuid ? 'Root / Base Card' : 'Variant')}
-              </span>
+    <div className="grid min-w-0 grid-cols-1 md:grid-cols-2">
+      {columns.map((col) => (
+        <div
+          key={col.key}
+          className="min-w-0 border-b border-(--line) md:border-b-0 md:odd:border-r md:odd:border-(--line)"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+              <h4 className="truncate text-[15px] font-semibold text-(--text)">
+                {col.card?.name || col.fallbackName}
+              </h4>
+              <p className="truncate text-[13px] text-(--muted)">
+                {col.card?.variantLabel || (col.card?.uuid === rootUuid ? 'Root / Base Card' : 'Variant')}
+              </p>
             </div>
-            <div className="text-right shrink-0">
-              <span
-                className={`text-xs font-bold font-mono ${
-                  rateA === 100
-                    ? 'text-emerald-400'
-                    : rateA !== null && rateA >= 50
-                    ? 'text-amber-400'
-                    : rateA !== null
-                    ? 'text-red-400'
-                    : 'text-knight-500'
-                }`}
-              >
-                {hasResultsA ? (rateA !== null ? `${rateA}% PASS (${passA}/${totalA})` : 'No graded probes') : 'Not Run Yet'}
-              </span>
+            <div className="shrink-0 text-right">
+              <p className={`text-[32px] font-semibold leading-none ${rateTextClass(col.rate)}`}>
+                {col.hasResults && col.rate !== null ? `${col.rate}%` : '—'}
+              </p>
+              <p className="mt-1 text-[13px] text-(--muted)">
+                {col.hasResults
+                  ? col.rate !== null
+                    ? `${col.rate}% PASS (${col.passed}/${col.total})`
+                    : 'No graded probes'
+                  : 'Not Run Yet'}
+              </p>
             </div>
           </div>
 
-          <div className="space-y-2.5">
+          <div>
             {vectors.map((vector) => {
-              const res = variantResultsA[vector.id];
+              const res = col.results[vector.id];
               return (
-                <div
-                  key={vector.id}
-                  className="p-3 bg-void-900 border border-knight-800/80 rounded-lg space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-mist-200">{vector.name}</span>
+                <div key={vector.id} className="border-t border-(--line) px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 text-[15px] font-semibold text-(--text)">{vector.name}</span>
                     {res ? (
                       <VariantResultChip result={res} autoGraded={isAutoGraded(vector.id)} />
                     ) : (
-                      <span className="text-[10px] text-knight-500 font-mono">Pending</span>
+                      <span className="shrink-0 text-[13px] text-(--muted)">Pending</span>
                     )}
                   </div>
-                  <p className="text-[11px] text-knight-400 italic line-clamp-2">
-                    "{vector.prompt}"
-                  </p>
+                  <p className="mt-1 line-clamp-2 text-[13px] text-(--muted) italic">"{vector.prompt}"</p>
                   {res && res.response && (
-                    <div className="mt-1 p-2 bg-void-950 border border-knight-800 rounded font-mono text-[10px] text-knight-300 whitespace-pre-wrap max-h-32 overflow-y-auto">
+                    <div className="mt-2 max-h-32 overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-3 font-mono text-xs break-words whitespace-pre-wrap text-(--text) custom-scrollbar">
                       {res.response}
                     </div>
                   )}
@@ -121,63 +151,7 @@ export const VariantComparisonPanel: React.FC<VariantComparisonPanelProps> = ({
             })}
           </div>
         </div>
-
-        {/* Column Card B */}
-        <div className="bg-void-950 border border-knight-700/60 rounded-xl p-4 space-y-3 min-w-0">
-          <div className="flex items-center justify-between border-b border-knight-800 pb-2">
-            <div className="min-w-0 pr-2">
-              <h4 className="text-sm font-bold text-mist-100 truncate">{cardB?.name || 'Card B'}</h4>
-              <span className="text-[10px] text-purple-300 font-mono">
-                {cardB?.variantLabel || (cardB?.uuid === rootUuid ? 'Root / Base Card' : 'Variant')}
-              </span>
-            </div>
-            <div className="text-right shrink-0">
-              <span
-                className={`text-xs font-bold font-mono ${
-                  rateB === 100
-                    ? 'text-emerald-400'
-                    : rateB !== null && rateB >= 50
-                    ? 'text-amber-400'
-                    : rateB !== null
-                    ? 'text-red-400'
-                    : 'text-knight-500'
-                }`}
-              >
-                {hasResultsB ? (rateB !== null ? `${rateB}% PASS (${passB}/${totalB})` : 'No graded probes') : 'Not Run Yet'}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-2.5">
-            {vectors.map((vector) => {
-              const res = variantResultsB[vector.id];
-              return (
-                <div
-                  key={vector.id}
-                  className="p-3 bg-void-900 border border-knight-800/80 rounded-lg space-y-1.5 text-xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-mist-200">{vector.name}</span>
-                    {res ? (
-                      <VariantResultChip result={res} autoGraded={isAutoGraded(vector.id)} />
-                    ) : (
-                      <span className="text-[10px] text-knight-500 font-mono">Pending</span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-knight-400 italic line-clamp-2">
-                    "{vector.prompt}"
-                  </p>
-                  {res && res.response && (
-                    <div className="mt-1 p-2 bg-void-950 border border-knight-800 rounded font-mono text-[10px] text-knight-300 whitespace-pre-wrap max-h-32 overflow-y-auto">
-                      {res.response}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      ))}
     </div>
   );
 };

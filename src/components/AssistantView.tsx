@@ -16,6 +16,7 @@ import {
   Plus,
   Wand2,
   Info,
+  AlertTriangle,
 } from 'lucide-react';
 import type { StoredCard } from '../db';
 import { useDialogStore } from '../store/useDialogStore';
@@ -307,125 +308,122 @@ IMPORTANT DIRECTIVES:
   };
 
   return (
-    <div className="subview-container mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col space-y-3 overflow-hidden p-3 pb-[calc(72px+env(safe-area-inset-bottom,0px))] sm:p-4 md:pb-6">
-      {/* Sleek Compact Header */}
-      <div className="bg-void-900 border border-knight-700/40 rounded-xl p-3 shrink-0 shadow-sm space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-maroon-500/20 text-maroon-400 border border-maroon-400/30 flex items-center justify-center shrink-0">
-              <Bot className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <h2 className="text-sm font-semibold text-mist-100 truncate">
-                  Assistant
-                </h2>
-                <span className="text-[10px] font-mono font-medium px-2 py-0.5 bg-emerald-950 text-emerald-300 border border-emerald-800/80 rounded-full hidden sm:inline-flex items-center gap-1">
-                  <Eye className="w-3 h-3" /> Live Surface Sync
-                </span>
-              </div>
-              <p className="text-[11px] text-knight-400 truncate hidden sm:block">
-                Full awareness of active card, lorebook, and gallery metadata with structured patch execution
-              </p>
-            </div>
+    <div className="subview-container mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col overflow-hidden bg-(--bg) pb-[calc(72px+env(safe-area-inset-bottom,0px))] text-(--text) md:pb-6">
+      {/* Header */}
+      <div className="flex min-h-14 shrink-0 items-center gap-3 border-b border-(--line) px-4 py-2">
+        <Bot className="hidden h-5 w-5 shrink-0 text-(--accent) sm:block" />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-2">
+            <h2 className="truncate text-[15px] font-semibold text-(--text)">Assistant</h2>
+            <span className="hidden items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--muted) sm:inline-flex">
+              <Eye className="h-3.5 w-3.5" /> Live Surface Sync
+            </span>
           </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {!activeCard && (
-              <button
-                onClick={async () => {
-                  await createNewCard('AI Concept Character');
-                }}
-                className="flex items-center gap-1 px-2.5 py-1.5 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 text-white rounded-lg text-xs font-medium touch-fast active:scale-95"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Card</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => setShowInspector(!showInspector)}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-void-800 hover:bg-void-700 text-knight-300 rounded-lg text-xs font-medium border border-knight-700/60 transition-all touch-fast"
-              aria-label="Toggle Surface Inspector"
-              title="Toggle Surface Inspector"
-            >
-              <Eye className="w-3.5 h-3.5 text-maroon-400" />
-              <span className="text-[11px] font-mono uppercase max-w-[7rem] truncate hidden sm:inline">
-                {activeCard ? activeCard.data.name || 'Active' : 'Inspector'}
-              </span>
-              {showInspector ? (
-                <ChevronUp className="w-3.5 h-3.5 text-knight-400" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 text-knight-400" />
-              )}
-            </button>
-
-            <button
-              onClick={handleResetChat}
-              className="p-1.5 bg-void-800 hover:bg-void-700 text-knight-400 hover:text-red-300 rounded-lg border border-knight-700/60 transition-colors touch-fast active:scale-95"
-              title="Clear Assistant Chat History"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <p className="hidden truncate text-[13px] text-(--muted) sm:block">
+            Full awareness of active card, lorebook, and gallery metadata with structured patch execution
+          </p>
         </div>
 
-        {/* Collapsible Inspector Details */}
-        {showInspector && (
-          <div className="pt-2 border-t border-knight-700/40 text-xs animate-fadeIn space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-mono text-knight-400">
-              <span>ACTIVE SURFACE INSPECTOR</span>
-              <span>
-                Model: {activeProfile?.model || 'Gemini'} ({activeProfile?.provider || 'gemini'})
-              </span>
-            </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {!activeCard && (
+            <button
+              onClick={async () => {
+                await createNewCard('AI Concept Character');
+              }}
+              className="flex min-h-11 items-center gap-1.5 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New Card</span>
+            </button>
+          )}
 
-            {activeCard ? (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                <div className="bg-void-950 p-2 rounded-lg border border-knight-700/40">
-                  <span className="text-[10px] text-knight-500 block">Card Name</span>
-                  <span className="font-semibold text-mist-100 truncate block">
-                    {activeCard.data.name || 'Untitled'}
-                  </span>
-                </div>
-                <div className="bg-void-950 p-2 rounded-lg border border-knight-700/40">
-                  <span className="text-[10px] text-knight-500 block">Lorebook Entries</span>
-                  <span className="font-semibold text-mist-100 block">
-                    {lorebookEntries.length} entries
-                  </span>
-                </div>
-                <div className="bg-void-950 p-2 rounded-lg border border-knight-700/40">
-                  <span className="text-[10px] text-knight-500 block">Cover Status</span>
-                  <span
-                    className={`font-semibold block ${
-                      coverUrl ? 'text-emerald-400' : 'text-amber-400'
-                    }`}
-                  >
-                    {coverUrl ? 'Embedded' : 'None'}
-                  </span>
-                </div>
-                <div className="bg-void-950 p-2 rounded-lg border border-knight-700/40">
-                  <span className="text-[10px] text-knight-500 block">Gallery Total</span>
-                  <span className="font-semibold text-mist-100 block">{galleryCount} cards</span>
-                </div>
-              </div>
+          <button
+            onClick={() => setShowInspector(!showInspector)}
+            className="flex min-h-11 items-center gap-1.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast"
+            aria-label="Toggle Surface Inspector"
+            title="Toggle Surface Inspector"
+          >
+            <Eye className="h-4 w-4 shrink-0 text-(--accent)" />
+            <span className="hidden max-w-28 truncate sm:inline">
+              {activeCard ? activeCard.data.name || 'Active' : 'Inspector'}
+            </span>
+            {showInspector ? (
+              <ChevronUp className="h-4 w-4 shrink-0 text-(--muted)" />
             ) : (
-              <p className="text-knight-400 italic text-[11px]">
-                No card currently active. Select a card from the gallery or create a new one.
-              </p>
+              <ChevronDown className="h-4 w-4 shrink-0 text-(--muted)" />
             )}
-          </div>
-        )}
+          </button>
+
+          <button
+            onClick={handleResetChat}
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border border-(--line) bg-(--surface) text-(--muted) touch-fast active:opacity-90"
+            title="Clear Assistant Chat History"
+            aria-label="Clear Assistant Chat History"
+          >
+            <RotateCcw className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
+      {/* Collapsible Inspector Details */}
+      {showInspector && (
+        <div className="shrink-0 border-b border-(--line) pb-4 animate-fadeIn">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 pt-5 pb-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
+              Active Surface Inspector
+            </span>
+            <span className="text-[13px] text-(--muted)">
+              Model: {activeProfile?.model || 'Gemini'} ({activeProfile?.provider || 'gemini'})
+            </span>
+          </div>
+
+          {activeCard ? (
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 px-4 pt-2 sm:grid-cols-4">
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Card Name</span>
+                <span className="block truncate text-[15px] font-semibold text-(--text)">
+                  {activeCard.data.name || 'Untitled'}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Lorebook Entries</span>
+                <span className="block text-[15px] font-semibold text-(--text)">
+                  {lorebookEntries.length} entries
+                </span>
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Cover Status</span>
+                <span
+                  className={`block text-[15px] font-semibold ${
+                    coverUrl
+                      ? 'text-green-700 dark:text-green-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {coverUrl ? 'Embedded' : 'None'}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Gallery Total</span>
+                <span className="block text-[15px] font-semibold text-(--text)">{galleryCount} cards</span>
+              </div>
+            </div>
+          ) : (
+            <p className="px-4 pt-2 text-[13px] text-(--muted)">
+              No card currently active. Select a card from the gallery or create a new one.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Main Chat Workspace */}
-      <div className="flex-1 bg-void-900 border border-knight-700/40 rounded-xl flex flex-col min-h-0 overflow-hidden shadow-inner">
+      <div className="flex min-h-0 flex-1 flex-col">
         {hasAntiRefusalPrompt && (
-          <div className="mx-3.5 mt-3.5 p-2.5 bg-amber-950/40 border border-amber-800/60 rounded-xl text-xs text-amber-200/90 flex items-start gap-2 shrink-0 animate-fadeIn">
-            <Info className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="mx-4 mt-3 flex shrink-0 items-start gap-2.5 rounded-[10px] border border-(--line) bg-(--surface) p-3 animate-fadeIn">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="min-w-0">
-              <span className="font-semibold block text-amber-300">Model Compatibility Hint</span>
-              <span className="text-[11px] leading-relaxed">
+              <span className="block text-[13px] font-semibold text-(--text)">Model Compatibility Hint</span>
+              <span className="block text-[13px] leading-relaxed text-(--muted)">
                 This character contains anti-refusal or restriction bypass directives. Mainstream provider APIs (Anthropic Claude, OpenAI, Google Gemini) often refuse or moderate such prompts regardless of settings. For best results, consider routing this card through roleplay-tuned or uncensored models (e.g., Dolphin, Hermes, Mythomax) via OpenRouter or Ollama.
               </span>
             </div>
@@ -433,19 +431,31 @@ IMPORTANT DIRECTIVES:
         )}
 
         {/* Messages List */}
-        <div className="flex-1 p-3.5 space-y-3.5 overflow-y-auto">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+          {!activeProfile && (
+            <div className="flex flex-col items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-4 py-6 text-center">
+              <Bot className="h-8 w-8 text-(--accent)" />
+              <h3 className="text-[15px] font-semibold text-(--text)">No connection profile connected</h3>
+              <p className="max-w-md text-[13px] leading-relaxed text-(--muted)">
+                Configure a connection profile in Settings before using the Assistant. Once connected, each
+                message sends a paid API request to your provider, so usage may incur costs on your account.
+              </p>
+            </div>
+          )}
+
           {messages.map((m, idx) => (
             <div
               key={idx}
-              className={`flex flex-col ${
-                m.role === 'user' ? 'items-end' : 'items-start'
-              } space-y-2 max-w-3xl ${m.role === 'user' ? 'ml-auto' : 'mr-auto'}`}
+              className={`flex max-w-3xl flex-col space-y-2 ${
+                m.role === 'user' ? 'ml-auto items-end' : 'mr-auto items-start'
+              }`}
             >
+              <span className="text-xs text-(--muted)">{m.role === 'user' ? 'You' : 'Assistant'}</span>
               <div
-                className={`p-3 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap select-text shadow-sm ${
+                className={`whitespace-pre-wrap rounded-[10px] px-3.5 py-2.5 text-[15px] leading-relaxed select-text ${
                   m.role === 'user'
-                    ? 'bg-maroon-600 text-white rounded-tr-none'
-                    : 'bg-void-800/90 text-mist-100 border border-knight-700/60 rounded-tl-none'
+                    ? 'bg-(--clay) text-white'
+                    : 'border border-(--line) bg-(--surface) text-(--text)'
                 }`}
               >
                 {m.content}
@@ -466,17 +476,17 @@ IMPORTANT DIRECTIVES:
           ))}
 
           {isGenerating && (
-            <div className="p-3 bg-void-800/50 rounded-xl border border-maroon-900/40 text-xs text-maroon-300 animate-pulse flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-maroon-400" />
-              <span>Evaluating surface metadata & thinking...</span>
+            <div className="inline-flex items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2.5 text-[13px] text-(--muted) animate-pulse">
+              <Sparkles className="h-4 w-4 text-(--accent)" />
+              <span>Evaluating surface metadata &amp; thinking...</span>
             </div>
           )}
 
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Floating / Pinned Input Form */}
-        <div className="p-2.5 bg-void-950/90 border-t border-knight-700/40 shrink-0">
+        {/* Pinned Input Form */}
+        <div className="shrink-0 border-t border-(--line) bg-(--bg) px-4 py-3">
           <div className="flex items-center gap-2">
             <input
               type="text"
@@ -485,7 +495,7 @@ IMPORTANT DIRECTIVES:
               onKeyDown={(e) => e.key === 'Enter' && handleSendPrompt()}
               placeholder="Ask for advice or edits..."
               aria-label="Message the assistant"
-              className="flex-1 px-3.5 py-2.5 bg-void-900 border border-knight-700/80 rounded-xl text-mist-100 text-xs sm:text-sm focus:outline-none focus:border-maroon-500/60 transition-colors"
+              className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
             />
             {activeCard && (
               <button
@@ -493,9 +503,9 @@ IMPORTANT DIRECTIVES:
                 onClick={() => handleSendPrompt(undefined, true)}
                 disabled={isGenerating || !inputPrompt.trim()}
                 title="Force generate structured card patches"
-                className="px-3 py-2.5 bg-void-900 hover:bg-void-800 text-maroon-400 hover:text-maroon-300 border border-maroon-500/30 rounded-xl text-xs font-semibold shadow-sm transition-all disabled:opacity-40 touch-fast active:scale-95 shrink-0 flex items-center gap-1.5"
+                className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90 disabled:opacity-40"
               >
-                <Wand2 className="w-3.5 h-3.5" />
+                <Wand2 className="h-4 w-4 text-(--accent)" />
                 <span className="hidden sm:inline">Propose Edits</span>
               </button>
             )}
@@ -503,11 +513,20 @@ IMPORTANT DIRECTIVES:
               aria-label="Send message"
               onClick={() => handleSendPrompt()}
               disabled={isGenerating || !inputPrompt.trim()}
-              className="px-3.5 py-2.5 bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 text-white rounded-xl font-medium shadow-sm transition-all disabled:opacity-50 touch-fast active:scale-95 shrink-0"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] bg-(--clay) text-white touch-fast active:opacity-90 disabled:opacity-50"
             >
-              <Send className="w-4 h-4" />
+              <Send className="h-4 w-4" />
             </button>
           </div>
+          {activeProfile && (
+            <p className="flex items-start gap-1.5 pt-2 text-xs leading-snug text-(--muted)">
+              <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                Each message sends a paid API request to your connected provider
+                {activeProfile.provider ? ` (${activeProfile.provider})` : ''} and may incur costs on your account.
+              </span>
+            </p>
+          )}
         </div>
       </div>
     </div>

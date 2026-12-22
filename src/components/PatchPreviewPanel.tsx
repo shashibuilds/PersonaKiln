@@ -85,117 +85,102 @@ export const PatchPreviewPanel: React.FC<PatchPreviewPanelProps> = ({
   };
 
   return (
-    <div className="bg-void-900 border border-knight-700/50 rounded-2xl p-4 md:p-5 space-y-4 shadow-xl my-3">
+    <div className="my-1 overflow-hidden rounded-[10px] border border-(--line) bg-(--surface) text-(--text)">
       {/* Panel Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-knight-700/40">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-maroon-500/10 border border-maroon-500/30 rounded-xl text-maroon-400 shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-mist-100 flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) px-4 py-3">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-(--accent)" />
+          <div className="min-w-0">
+            <h3 className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-(--text)">
               <span>Proposed Card Edits</span>
-              <span className="text-[10px] font-mono font-medium px-2 py-0.5 bg-maroon-950 text-maroon-300 border border-maroon-800/60 rounded-full">
+              <span className="rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-xs font-medium text-(--muted)">
                 {patches.length} {patches.length === 1 ? 'patch' : 'patches'}
               </span>
             </h3>
-            <p className="text-xs text-knight-400">
+            <p className="text-[13px] text-(--muted)">
               Review suggested modifications before applying them to your character card.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 self-end sm:self-center">
-          <button
-            type="button"
-            onClick={toggleSelectAll}
-            className="text-[11px] font-medium text-knight-300 hover:text-mist-100 px-2.5 py-1 bg-void-950 hover:bg-void-800 border border-knight-800 rounded-lg transition-colors"
-          >
-            {selectedIndices.size === patches.length ? 'Deselect All' : 'Select All'}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={toggleSelectAll}
+          className="min-h-11 shrink-0 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90"
+        >
+          {selectedIndices.size === patches.length ? 'Deselect All' : 'Select All'}
+        </button>
       </div>
 
       {/* List of Patches */}
-      <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1 custom-scrollbar">
+      <div className="max-h-[60vh] divide-y divide-(--line) overflow-y-auto custom-scrollbar">
         {patches.map((patch, idx) => {
           const isSelected = selectedIndices.has(idx);
           const fieldInfo = getPatchFieldInfo(patch);
 
           return (
-            <div
-              key={idx}
-              className={`border rounded-xl p-4 transition-all ${
-                isSelected
-                  ? 'bg-void-950/80 border-maroon-500/40 shadow-sm'
-                  : 'bg-void-950/30 border-knight-800/80 opacity-75'
-              }`}
-            >
+            <div key={idx} className={`space-y-3 px-4 py-3 ${isSelected ? '' : 'opacity-60'}`}>
               {/* Patch Header & Checkbox */}
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <label className="flex items-center gap-2.5 cursor-pointer group min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
                     checked={isSelected}
                     onChange={() => toggleIndex(idx)}
-                    className="w-4 h-4 rounded border-knight-700 bg-void-900 text-maroon-600 focus:ring-maroon-500 focus:ring-offset-void-950 transition-colors cursor-pointer shrink-0"
+                    className="h-5 w-5 shrink-0 cursor-pointer"
                   />
-                  <div className="min-w-0">
-                    <span className="text-xs font-semibold text-mist-100 flex items-center gap-1.5 truncate">
-                      {patch.field === 'lorebook_entry' ? (
-                        <BookOpen className="w-3.5 h-3.5 text-maroon-400 shrink-0" />
-                      ) : (
-                        <FileEdit className="w-3.5 h-3.5 text-maroon-400 shrink-0" />
-                      )}
-                      <span>{fieldInfo.label}</span>
-                      {fieldInfo.subLabel && (
-                        <span className="text-[11px] text-knight-400 font-normal truncate">
-                          ({fieldInfo.subLabel})
-                        </span>
-                      )}
-                    </span>
-                  </div>
+                  <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-(--text)">
+                    {patch.field === 'lorebook_entry' ? (
+                      <BookOpen className="h-4 w-4 shrink-0 text-(--accent)" />
+                    ) : (
+                      <FileEdit className="h-4 w-4 shrink-0 text-(--accent)" />
+                    )}
+                    <span className="truncate">{fieldInfo.label}</span>
+                    {fieldInfo.subLabel && (
+                      <span className="truncate text-[13px] font-normal text-(--muted)">
+                        ({fieldInfo.subLabel})
+                      </span>
+                    )}
+                  </span>
                 </label>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span
-                    className={`text-[10px] uppercase tracking-wider font-mono px-2 py-0.5 rounded border ${
-                      patch.action === 'replace'
-                        ? 'bg-amber-950/60 text-amber-300 border-amber-800/50'
-                        : 'bg-emerald-950/60 text-emerald-300 border-emerald-800/50'
-                    }`}
-                  >
-                    {patch.action}
-                  </span>
-                </div>
+                <span
+                  className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium uppercase tracking-wide ${
+                    patch.action === 'replace'
+                      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                      : 'border-green-300 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-950 dark:text-green-300'
+                  }`}
+                >
+                  {patch.action}
+                </span>
               </div>
 
               {/* Rationale String */}
               {patch.rationale && (
-                <div className="mb-3 px-3 py-1.5 bg-maroon-950/30 border border-maroon-900/30 rounded-lg text-xs text-maroon-200 flex items-start gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-maroon-400 shrink-0 mt-0.5" />
-                  <span className="leading-relaxed">{patch.rationale}</span>
+                <div className="flex items-start gap-2 text-[13px] leading-relaxed text-(--muted)">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-(--accent)" />
+                  <span>{patch.rationale}</span>
                 </div>
               )}
 
               {/* Side-by-Side Diff Display */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 {/* Current Value */}
-                <div className="bg-void-900 border border-knight-800/80 rounded-lg p-3 space-y-1">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-knight-400 font-semibold flex items-center justify-between">
-                    <span>Current Value</span>
+                <div className="min-w-0 space-y-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                    Current Value
                   </div>
-                  <div className="text-xs text-knight-300 font-mono whitespace-pre-wrap leading-relaxed select-text">
+                  <div className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-red-900 select-text dark:border-red-900 dark:bg-red-950 dark:text-red-200">
                     {fieldInfo.currentValue}
                   </div>
                 </div>
 
                 {/* Proposed Value */}
-                <div className="bg-void-900 border border-maroon-900/40 rounded-lg p-3 space-y-1">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-maroon-300 font-semibold flex items-center justify-between">
-                    <span>{patch.action === 'append' ? 'Appended Content' : 'Proposed Replacement'}</span>
+                <div className="min-w-0 space-y-1.5">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                    {patch.action === 'append' ? 'Appended Content' : 'Proposed Replacement'}
                   </div>
-                  <div className="text-xs text-mist-100 font-mono whitespace-pre-wrap leading-relaxed select-text">
+                  <div className="rounded-[10px] border border-green-200 bg-green-50 px-3 py-2.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-green-900 select-text dark:border-green-900 dark:bg-green-950 dark:text-green-200">
                     {patch.value}
                   </div>
                 </div>
@@ -206,18 +191,18 @@ export const PatchPreviewPanel: React.FC<PatchPreviewPanelProps> = ({
       </div>
 
       {/* Action Footer */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-knight-700/40">
-        <span className="text-xs text-knight-400">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-(--line) px-4 py-3">
+        <span className="text-[13px] text-(--muted)">
           {selectedIndices.size} of {patches.length} patch(es) selected
         </span>
 
-        <div className="flex items-center gap-2.5 self-end sm:self-auto">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onDismiss}
-            className="px-3.5 py-2 bg-void-950 hover:bg-void-800 text-knight-300 hover:text-mist-100 rounded-xl text-xs font-medium border border-knight-800 transition-colors flex items-center gap-1.5 touch-fast"
+            className="flex min-h-11 items-center gap-1.5 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast active:opacity-90"
           >
-            <X className="w-3.5 h-3.5 text-knight-400" />
+            <X className="h-4 w-4 text-(--muted)" />
             <span>Dismiss</span>
           </button>
 
@@ -225,13 +210,11 @@ export const PatchPreviewPanel: React.FC<PatchPreviewPanelProps> = ({
             type="button"
             onClick={handleApplySelected}
             disabled={selectedIndices.size === 0}
-            className="px-4 py-2 bg-maroon-500 hover:bg-maroon-600 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 touch-fast active:scale-95"
+            className="flex min-h-11 items-center gap-1.5 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast active:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            <Check className="w-3.5 h-3.5" />
+            <Check className="h-4 w-4" />
             <span>Apply {selectedIndices.size} edits</span>
           </button>
-
-
         </div>
       </div>
     </div>

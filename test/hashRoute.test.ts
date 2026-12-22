@@ -5,7 +5,7 @@ import type { TabType } from '../src/store/useCardStore';
 describe('hash routes', () => {
   it('parses the base routes', () => {
     expect(parseHash('#/library')).toEqual({ tab: 'gallery', cardUuid: null });
-    expect(parseHash('#/settings')).toEqual({ tab: 'settings', cardUuid: null });
+    expect(parseHash('#/settings')).toEqual({ tab: 'settings', cardUuid: null, settingsSection: null });
     expect(parseHash('#/forge')).toEqual({ tab: 'editor', cardUuid: null });
     expect(parseHash('#/test')).toEqual({ tab: 'crucible', cardUuid: null });
   });
@@ -16,8 +16,20 @@ describe('hash routes', () => {
     expect(parseHash('#/test/abc-123/enhancer')).toEqual({ tab: 'enhancer', cardUuid: 'abc-123' });
   });
 
+  it('parses settings section segments', () => {
+    expect(parseHash('#/settings/connections')).toEqual({
+      tab: 'settings',
+      cardUuid: null,
+      settingsSection: 'connections',
+    });
+    expect(serializeRoute({ tab: 'settings', cardUuid: null, settingsSection: 'backup' })).toBe(
+      '#/settings/backup'
+    );
+    expect(serializeRoute({ tab: 'settings', cardUuid: null, settingsSection: null })).toBe('#/settings');
+  });
+
   it('rejects empty, unknown, malformed and over-long routes', () => {
-    for (const h of ['', '#', '#/', '#/nope', '#/forge/abc/unknown', '#/library/x', '#/forge/a/b/c', '#/forge/has space/details', '#/forge/' + 'x'.repeat(200)]) {
+    for (const h of ['', '#', '#/', '#/nope', '#/forge/abc/unknown', '#/library/x', '#/settings/nope', '#/settings/connections/x', '#/forge/a/b/c', '#/forge/has space/details', '#/forge/' + 'x'.repeat(200)]) {
       expect(parseHash(h)).toBeNull();
     }
   });

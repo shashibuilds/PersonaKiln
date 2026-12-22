@@ -318,7 +318,7 @@ export const ChatPreviewModal: React.FC = () => {
         switch (token.type) {
           case 'italic':
             return (
-              <em key={idx} className="text-amber-300/90 not-italic italic font-serif opacity-90">
+              <em key={idx} className="italic opacity-90">
                 {children}
               </em>
             );
@@ -347,21 +347,21 @@ export const ChatPreviewModal: React.FC = () => {
       aria-modal="true"
       aria-label="Test Chat Preview"
       tabIndex={-1}
-      className="fixed inset-0 z-50 bg-void-950 flex flex-col h-full w-full overflow-hidden animate-fadeIn"
+      className="fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-(--bg) text-(--text) animate-fadeIn md:items-center md:justify-center md:bg-black/50 md:p-6"
     >
-      <div className="bg-void-900 w-full h-full flex flex-col overflow-hidden">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-(--bg) md:max-h-[92dvh] md:max-w-4xl md:rounded-[18px] md:border md:border-(--line)">
         {/* Header */}
-        <div className="p-3 sm:p-4 border-b border-knight-700/40 flex items-center justify-between gap-3 bg-void-950/90 backdrop-blur-md shrink-0">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-(--line) bg-(--surface) px-2 py-2 sm:px-4">
           <div className="flex flex-1 items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               onClick={() => setChatPreviewOpen(false)}
-              className="p-2 min-w-10 min-h-10 flex items-center justify-center text-knight-400 hover:text-mist-100 rounded-xl hover:bg-void-800 transition-colors touch-fast active:scale-95 shrink-0"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
               title="Close Chat"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
 
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-void-800 border border-knight-700 shrink-0 overflow-hidden flex items-center justify-center">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--line) bg-(--bg)">
               <CardAvatar
                 src={primaryCoverUrl}
                 name={d.name}
@@ -372,17 +372,17 @@ export const ChatPreviewModal: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="font-bold text-sm sm:text-base text-mist-100 truncate">
+              <h3 className="text-[15px] font-semibold text-(--text) truncate">
                 {isGroupMode ? sceneCharacters.map((sc) => sc.name).join(' + ') : d.name || 'Character'}
               </h3>
-              <p className="text-[10px] sm:text-xs text-knight-400 font-mono flex items-center gap-1.5 sm:gap-2 truncate">
-                <span className="text-maroon-400 font-semibold">{totalChatTokens} tokens</span>
+              <p className="flex items-center gap-1.5 truncate text-[13px] text-(--muted)">
+                <span className="shrink-0 font-semibold text-(--accent)">{totalChatTokens} tokens</span>
                 <span>•</span>
                 <span className="truncate">Profile: {activeProfile ? activeProfile.name : 'None'}</span>
                 {isGroupMode && (
                   <>
                     <span>•</span>
-                    <span className="text-amber-300">Group Preview</span>
+                    <span className="text-(--accent)">Group Preview</span>
                   </>
                 )}
               </p>
@@ -394,7 +394,7 @@ export const ChatPreviewModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsChatMenuOpen((open) => !open)}
-                className="p-2 min-w-10 min-h-10 flex items-center justify-center text-knight-400 hover:text-mist-100 rounded-xl hover:bg-void-800 transition-colors touch-fast active:scale-95"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
                 aria-label="Chat menu"
                 aria-haspopup="true"
                 aria-expanded={isChatMenuOpen}
@@ -406,10 +406,10 @@ export const ChatPreviewModal: React.FC = () => {
               {isChatMenuOpen && (
                 <div
                   id="chat-header-menu"
-                  className="absolute right-0 top-full mt-2 z-30 w-72 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto rounded-xl border border-knight-700/60 bg-void-900 shadow-2xl p-2"
+                  className="absolute right-0 top-full z-30 mt-2 max-h-[70dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-2 shadow-lg"
                 >
-                  <div className="min-h-11 flex items-center gap-2 rounded-lg px-2">
-                    <label htmlFor="chat-user-name" className="text-xs font-medium text-knight-300 shrink-0">Your name</label>
+                  <div className="flex min-h-14 items-center gap-3 border-b border-(--line) px-2 py-2">
+                    <label htmlFor="chat-user-name" className="shrink-0 text-[13px] font-medium text-(--muted)">Your name</label>
                     <input
                       id="chat-user-name"
                       type="text"
@@ -425,13 +425,13 @@ export const ChatPreviewModal: React.FC = () => {
                       placeholder="User"
                       aria-label="Your name in the chat"
                       data-testid="chat-user-name"
-                      className="min-w-0 flex-1 bg-transparent border border-knight-700/80 rounded-lg px-2 py-2 text-xs text-mist-100 focus:outline-none focus:ring-2 focus:ring-maroon-400/60"
+                      className="min-w-0 flex-1 min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                     />
                   </div>
 
-                  <div className="min-h-11 px-2 py-2 rounded-lg">
+                  <div className="min-h-14 border-b border-(--line) px-2 py-2">
                     <div className="flex items-center justify-between gap-2">
-                      <label htmlFor="chat-model-profile" className="text-xs font-medium text-knight-300">Model profile</label>
+                      <label htmlFor="chat-model-profile" className="text-[13px] font-medium text-(--muted)">Model profile</label>
                       {profiles.length > 0 ? (
                         <select
                           id="chat-model-profile"
@@ -442,7 +442,7 @@ export const ChatPreviewModal: React.FC = () => {
                               void setActiveProfileUuid(event.target.value);
                             }
                           }}
-                          className="min-w-0 max-w-40 rounded-lg border border-knight-700/80 bg-void-950 px-2 py-2 text-xs text-mist-100 focus:outline-none focus:ring-2 focus:ring-maroon-400/60"
+                          className="w-44 max-w-full min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                         >
                           {!activeProfile && <option value="" disabled>Select profile...</option>}
                           {profiles.map((profile) => (
@@ -450,19 +450,19 @@ export const ChatPreviewModal: React.FC = () => {
                           ))}
                         </select>
                       ) : (
-                        <span className="text-[11px] text-knight-400">No profile. Add one in Settings.</span>
+                        <span className="text-[13px] text-(--muted)">No profile. Add one in Settings.</span>
                       )}
                     </div>
-                    <p className="mt-1 text-[10px] text-knight-400">Same profile as Settings.</p>
+                    <p className="mt-1 text-[13px] text-(--muted)">Same profile as Settings.</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setIsLorebookDebugOpen((open) => !open)}
-                    className={`relative flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs transition-colors ${
+                    className={`flex min-h-14 w-full items-center justify-between gap-3 border-b border-(--line) px-2 py-2 text-left text-[15px] touch-fast ${
                       isLorebookDebugOpen || (lorebookDebug?.activatedEntries.length ?? 0) > 0
-                        ? 'text-indigo-300 bg-indigo-950/40 hover:bg-indigo-950/60'
-                        : 'text-knight-300 hover:text-mist-100 hover:bg-void-800'
+                        ? 'font-semibold text-(--accent)'
+                        : 'text-(--text) hover:bg-(--bg)'
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -470,20 +470,20 @@ export const ChatPreviewModal: React.FC = () => {
                       Lorebook Debug
                     </span>
                     {(lorebookDebug?.activatedEntries.length ?? 0) > 0 && (
-                      <span className="rounded-full border border-indigo-500/20 bg-indigo-900/40 px-1.5 py-0.5 text-[10px] font-mono text-indigo-300">
+                      <span className="text-sm font-semibold text-(--accent)">
                         {lorebookDebug?.activatedEntries.length}
                       </span>
                     )}
                   </button>
 
-                  <div className="rounded-lg">
+                  <div className="border-b border-(--line)">
                     <button
                       type="button"
                       onClick={() => setIsGroupPickerOpen((open) => !open)}
-                      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs transition-colors ${
+                      className={`flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-[15px] touch-fast ${
                         isGroupMode
-                          ? 'bg-amber-950/40 text-amber-300 hover:bg-amber-950/60'
-                          : 'text-knight-300 hover:bg-void-800 hover:text-mist-100'
+                          ? 'font-semibold text-(--accent)'
+                          : 'text-(--text) hover:bg-(--bg)'
                       }`}
                       aria-expanded={isGroupPickerOpen}
                     >
@@ -492,19 +492,19 @@ export const ChatPreviewModal: React.FC = () => {
                         Group Preview
                       </span>
                       {groupMemberUuids.length > 0 && (
-                        <span className="rounded-full bg-maroon-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-(--clay) px-1.5 text-xs font-bold text-white">
                           {groupMemberUuids.length}
                         </span>
                       )}
                     </button>
 
                     {isGroupPickerOpen && (
-                      <div className="mt-1 border-l border-knight-700/60 pl-2">
-                        <p className="px-2 py-1 text-[10px] uppercase tracking-wider text-knight-500 font-mono">
+                      <div className="mt-1 border-l border-(--line) pl-2">
+                        <p className="px-2 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
                           Add characters to scene
                         </p>
                         {cards.filter((c) => c.uuid !== activeCardUuid).length === 0 ? (
-                          <p className="px-2 py-2 text-[11px] text-knight-500">
+                          <p className="px-2 py-2 text-[13px] text-(--muted)">
                             No other cards in your gallery yet.
                           </p>
                         ) : (
@@ -517,13 +517,13 @@ export const ChatPreviewModal: React.FC = () => {
                                   key={c.uuid}
                                   type="button"
                                   onClick={() => toggleGroupMember(c.uuid)}
-                                  className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors ${
-                                    checked ? 'bg-maroon-500/15 text-maroon-200' : 'text-mist-100 hover:bg-void-800'
+                                  className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left text-[15px] touch-fast ${
+                                    checked ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text) hover:bg-(--bg)'
                                   }`}
                                 >
                                   <span
-                                    className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
-                                      checked ? 'bg-maroon-500 border-maroon-400' : 'border-knight-600'
+                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                                      checked ? 'border-(--clay) bg-(--clay)' : 'border-(--line) bg-(--surface)'
                                     }`}
                                   >
                                     {checked && <span className="h-1.5 w-1.5 rounded-sm bg-white" />}
@@ -543,7 +543,7 @@ export const ChatPreviewModal: React.FC = () => {
                       handleResetChat();
                       setIsChatMenuOpen(false);
                     }}
-                    className="mt-1 flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-xs text-knight-300 transition-colors hover:bg-void-800 hover:text-amber-300"
+                    className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left text-[15px] text-(--text) touch-fast hover:bg-(--bg)"
                   >
                     <RotateCcw className="w-4 h-4" />
                     Reset chat
@@ -554,7 +554,7 @@ export const ChatPreviewModal: React.FC = () => {
 
             <button
               onClick={() => setChatPreviewOpen(false)}
-              className="hidden sm:flex p-2 text-knight-400 hover:text-mist-100 rounded-xl hover:bg-void-800 transition-colors touch-fast active:scale-95"
+              className="hidden sm:flex flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
               title="Close Chat"
             >
               <X className="w-5 h-5" />
@@ -564,14 +564,14 @@ export const ChatPreviewModal: React.FC = () => {
 
         {/* Lorebook Debug Panel */}
         {isLorebookDebugOpen && (
-          <div className="bg-void-950 border-b border-knight-700/40 p-4 shrink-0 overflow-y-auto max-h-64 shadow-inner text-sm">
+          <div className="max-h-64 shrink-0 overflow-y-auto border-b border-(--line) bg-(--surface) px-4 py-3">
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-mist-100 font-semibold flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-400" />
+              <h4 className="text-[15px] font-semibold text-(--text) flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-(--accent)" />
                 Lorebook Activation Status
               </h4>
-              <div className="text-xs text-knight-400">
-                <span className="font-mono text-indigo-300">
+              <div className="text-[13px] text-(--muted)">
+                <span className="font-semibold text-(--accent)">
                   {lorebookDebug?.totalTokensConsumed || 0}
                 </span>{' '}
                 / {lorebookDebug?.tokenBudget || 0} budget tokens used
@@ -579,32 +579,32 @@ export const ChatPreviewModal: React.FC = () => {
             </div>
             
             {(!lorebookDebug || lorebookDebug.activatedEntries.length === 0) ? (
-              <div className="text-knight-400 text-xs italic bg-void-900 rounded-lg p-3 text-center border border-knight-800">
+              <p className="py-2 text-[13px] italic text-(--muted)">
                 No lorebook entries triggered for the current context.
-              </div>
+              </p>
             ) : (
-              <div className="space-y-2">
+              <div>
                 {lorebookDebug.activatedEntries.map((res, i) => (
-                  <div key={i} className="bg-void-900 border border-knight-700/60 rounded-xl p-3 flex flex-col gap-2">
+                  <div key={i} className="flex flex-col gap-1 border-b border-(--line) py-3 last:border-b-0">
                     <div className="flex justify-between items-start gap-4">
-                      <div className="font-mono text-xs text-mist-200 break-all flex-1">
+                      <div className="flex-1 break-all font-mono text-[13px] text-(--text)">
                         {res.entry.name ? (
-                          <span className="font-bold text-mist-100 mr-2">{res.entry.name}:</span>
+                          <span className="mr-2 font-sans font-semibold text-(--text)">{res.entry.name}:</span>
                         ) : null}
                         {res.entry.keys?.join(', ')}
                       </div>
                       <div className="shrink-0 flex items-center gap-2">
                         {res.entry.constant && (
-                          <span className="text-[9px] uppercase font-bold tracking-wider text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded">
+                          <span className="text-xs font-semibold text-(--accent)">
                             Constant
                           </span>
                         )}
-                        <span className="text-[10px] font-mono text-indigo-300 bg-indigo-900/30 px-2 py-0.5 rounded border border-indigo-500/20">
+                        <span className="text-[13px] font-semibold text-(--accent)">
                           {res.tokens}t
                         </span>
                       </div>
                     </div>
-                    <div className="text-xs text-knight-300 line-clamp-2 italic opacity-80 pl-2 border-l border-knight-700">
+                    <div className="line-clamp-2 border-l border-(--line) pl-2 text-[13px] italic text-(--muted)">
                       {res.entry.content}
                     </div>
                   </div>
@@ -616,39 +616,41 @@ export const ChatPreviewModal: React.FC = () => {
 
         {/* Greeting Switcher Bar (Swipe / Prev Next) */}
         {allGreetings.length > 1 && (
-          <div className="px-4 py-2 bg-void-950 border-b border-knight-700/40 flex items-center justify-between text-xs">
+          <div className="flex min-h-14 items-center justify-between gap-3 border-b border-(--line) bg-(--surface) px-4 py-1">
             <div className="flex items-center gap-2">
-              <span className="text-knight-400 text-[10px] uppercase font-mono tracking-wider">
+              <span className="text-[13px] text-(--muted)">
                 Greeting Variation:
               </span>
-              <span className="text-xs font-semibold text-maroon-300">
+              <span className="text-sm font-semibold text-(--accent)">
                 #{activeGreetingIdx + 1} of {allGreetings.length}
               </span>
             </div>
 
             <div className="flex items-center gap-1">
               <button
+                aria-label="Previous greeting"
                 onClick={() =>
                   setActiveGreetingIdx((prev) => (prev > 0 ? prev - 1 : allGreetings.length - 1))
                 }
-                className="p-1 rounded-lg bg-void-800 hover:bg-knight-700 text-knight-300 touch-fast active:scale-90"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
+                <ChevronLeft className="h-5 w-5" />
               </button>
               <button
+                aria-label="Next greeting"
                 onClick={() =>
                   setActiveGreetingIdx((prev) => (prev < allGreetings.length - 1 ? prev + 1 : 0))
                 }
-                className="p-1 rounded-lg bg-void-800 hover:bg-knight-700 text-knight-300 touch-fast active:scale-90"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text)"
               >
-                <ChevronRight className="w-3.5 h-3.5" />
+                <ChevronRight className="h-5 w-5" />
               </button>
             </div>
           </div>
         )}
 
         {/* Messages Stream */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-4 max-w-4xl w-full mx-auto">
+        <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
           {messages.map((m, idx) => {
             const isLastMessage = idx === messages.length - 1;
             const isUser = m.role === 'user';
@@ -664,16 +666,16 @@ export const ChatPreviewModal: React.FC = () => {
                 className={`flex gap-2.5 sm:gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
               >
                 {/* Avatar Icon */}
-                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-void-800 border border-knight-700 shrink-0 overflow-hidden flex items-center justify-center mt-1 shadow-sm">
+                <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--line) bg-(--surface)">
                   {isUser ? (
-                    <User className="w-4 h-4 text-knight-300" />
+                    <User className="h-4 w-4 text-(--muted)" />
                   ) : (
                     <CardAvatar
                       src={displayAvatar}
                       name={displayName}
                       alt="Char Avatar"
                       className="w-full h-full object-cover"
-                      fallbackClassName="text-[10px]"
+                      fallbackClassName="text-xs"
                       fallbackIconClassName="w-4 h-4"
                     />
                   )}
@@ -681,16 +683,16 @@ export const ChatPreviewModal: React.FC = () => {
 
                 <div className={`space-y-1 max-w-[85%] sm:max-w-[78%] ${isUser ? 'items-end' : 'items-start'}`}>
                   <div className="flex items-center gap-2 px-1">
-                    <span className="text-[10px] font-semibold text-knight-400 font-mono">
+                    <span className="text-[13px] font-semibold text-(--muted)">
                       {displayName}
                     </span>
                   </div>
 
                   <div
-                    className={`p-3.5 sm:p-4 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap select-text shadow-md ${
+                    className={`select-text whitespace-pre-wrap rounded-[18px] px-4 py-3 text-[15px] leading-relaxed ${
                       isUser
-                        ? 'bg-maroon-500 text-white rounded-tr-none'
-                        : 'bg-void-800/90 border border-knight-700/80 text-mist-100 rounded-tl-none font-sans'
+                        ? 'rounded-tr-[6px] bg-(--clay) text-white'
+                        : 'rounded-tl-[6px] border border-(--line) bg-(--surface) text-(--text)'
                     }`}
                   >
                     {isEditingLastMessage && isLastMessage ? (
@@ -706,7 +708,7 @@ export const ChatPreviewModal: React.FC = () => {
                             textarea.style.height = String(textarea.scrollHeight) + 'px';
                           }}
                           aria-label="Edit message"
-                          className="w-full resize-none bg-transparent text-xs sm:text-sm leading-relaxed text-current focus:outline-none"
+                          className="w-full resize-none bg-transparent text-base leading-relaxed text-current focus:outline-none"
                         />
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <button
@@ -716,14 +718,14 @@ export const ChatPreviewModal: React.FC = () => {
                               setIsEditingLastMessage(false);
                             }}
                             disabled={!editMessageDraft.trim()}
-                            className="min-h-10 rounded-lg border border-knight-700/60 px-3 text-xs font-semibold hover:bg-black/10 disabled:opacity-50"
+                            className="min-h-11 rounded-[10px] border border-current px-4 text-sm font-semibold touch-fast disabled:opacity-50"
                           >
                             Save
                           </button>
                           <button
                             type="button"
                             onClick={() => setIsEditingLastMessage(false)}
-                            className="min-h-10 rounded-lg border border-knight-700/60 px-3 text-xs font-semibold hover:bg-black/10"
+                            className="min-h-11 rounded-[10px] px-4 text-sm font-semibold touch-fast"
                           >
                             Cancel
                           </button>
@@ -738,7 +740,7 @@ export const ChatPreviewModal: React.FC = () => {
                           type="button"
                           onClick={() => void handleRegenerate()}
                           aria-label="Regenerate reply"
-                          className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-knight-700/60 text-knight-300 transition-colors hover:bg-void-800 hover:text-mist-100"
+                          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
                         >
                           <RefreshCw className="h-4 w-4" />
                         </button>
@@ -750,7 +752,7 @@ export const ChatPreviewModal: React.FC = () => {
                           setIsEditingLastMessage(true);
                         }}
                         aria-label="Edit message"
-                        className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-knight-700/60 text-knight-300 transition-colors hover:bg-void-800 hover:text-mist-100"
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -761,7 +763,7 @@ export const ChatPreviewModal: React.FC = () => {
                           setIsEditingLastMessage(false);
                         }}
                         aria-label="Delete message"
-                        className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-knight-700/60 text-knight-300 transition-colors hover:bg-void-800 hover:text-mist-100"
+                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -773,8 +775,8 @@ export const ChatPreviewModal: React.FC = () => {
           })}
 
           {isGenerating && (
-            <div className="flex items-center gap-2 px-2 text-xs text-maroon-400 animate-pulse font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="flex items-center gap-2 px-2 text-sm font-medium text-(--accent) animate-pulse">
+              <Sparkles className="h-4 w-4" />
               <span>{(typingSpeaker || d.name || 'Character')} is typing...</span>
             </div>
           )}
@@ -783,8 +785,8 @@ export const ChatPreviewModal: React.FC = () => {
         </div>
 
         {/* Input Bar */}
-        <div className="p-3 sm:p-4 border-t border-knight-700/40 bg-void-950/90 backdrop-blur-md shrink-0 pb-[max(0.75rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))] sm:pb-4">
-          <div className="max-w-4xl mx-auto flex items-end gap-2">
+        <div className="shrink-0 border-t border-(--line) bg-(--surface) px-4 pt-3 pb-[max(0.75rem,calc(0.75rem+env(safe-area-inset-bottom,0px)))]">
+          <div className="mx-auto flex max-w-3xl items-end gap-2">
             <textarea
               ref={messageInputRef}
               rows={1}
@@ -803,12 +805,12 @@ export const ChatPreviewModal: React.FC = () => {
               }}
               placeholder={`Reply to ${d.name || 'character'}...`}
               aria-label="Message"
-              className="flex-1 min-w-0 px-4 py-3 bg-void-900 border border-knight-700/40 rounded-xl text-mist-100 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 resize-none overflow-y-auto max-h-40"
+              className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-[10px] border border-(--line) bg-(--bg) px-3 py-2.5 text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
             />
             <button
               onClick={handleSendMessage}
               disabled={isGenerating || !inputMsg.trim()}
-              className="p-3 min-w-10 min-h-10 flex items-center justify-center bg-gradient-to-b from-maroon-500 to-maroon-600 hover:from-maroon-400 hover:to-maroon-500 active:scale-95 text-white rounded-xl shadow-md disabled:opacity-50 transition-all touch-fast shrink-0"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] bg-(--clay) text-white touch-fast disabled:opacity-50"
               aria-label="Send message"
             >
               <Send className="w-4 h-4" />

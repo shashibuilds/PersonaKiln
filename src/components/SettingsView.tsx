@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { useTokenTracker } from '../store/useTokenTracker';
 import { usePWAInstall } from '../hooks/usePWAInstall';
@@ -7,7 +7,19 @@ import { ConnectionProfilesSection } from './settings/ConnectionProfilesSection'
 import { CostTrackerSection } from './settings/CostTrackerSection';
 import { PwaSection } from './settings/PwaSection';
 import { BackupRestoreSection } from './settings/BackupRestoreSection';
-import { Settings, Sun, Moon } from 'lucide-react';
+import {
+  Settings,
+  Sun,
+  Moon,
+  Palette,
+  Plug,
+  ShieldCheck,
+  BarChart3,
+  DatabaseBackup,
+  Smartphone,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { getBuildLabel } from '../utils/appInfo';
 
 export const SettingsView: React.FC = () => {
@@ -31,6 +43,8 @@ export const SettingsView: React.FC = () => {
     theme,
     setTheme,
     loadCardsFromDb,
+    settingsSection,
+    setSettingsSection,
   } = useCardStore();
 
   const { stats, loadStats, resetStats, getTotalEstimatedCost } = useTokenTracker();
@@ -40,79 +54,224 @@ export const SettingsView: React.FC = () => {
     loadStats();
   }, [loadProfilesFromDb, loadStats]);
 
-  return (
-    <div className="subview-container p-4 md:p-6 max-w-4xl mx-auto space-y-6 pb-24 md:pb-6">
-      {/* Master Passphrase & Encryption Security Card */}
-      <SecuritySection
-        isPassphraseSet={isPassphraseSet}
-        isUnlocked={isUnlocked}
-        lockSession={lockSession}
-        clearPassphrase={clearPassphrase}
-        setupPassphrase={setupPassphrase}
-        isPasskeySupported={isPasskeySupported}
-        isPasskeyEnrolled={isPasskeyEnrolled}
-        enrollPasskeyUnlock={enrollPasskeyUnlock}
-        removePasskeyUnlock={removePasskeyUnlock}
-        profiles={profiles}
-      />
+  // On phone Settings is a list of section rows; each row opens its own
+  // screen with a history entry (see useHashRouting), so Back returns
+  // to the list. From md up every section stays stacked on one page.
+  const [isPhone, setIsPhone] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 767px)').matches
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (event: MediaQueryListEvent) => setIsPhone(event.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
-      {/* Header */}
-      <div className="bg-void-900 border border-knight-700/40 p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-mist-100 flex items-center gap-2">
-            <Settings className="w-5 h-5 text-maroon-400" />
-            App Settings & Organized API Configurations
-          </h2>
-          <p className="text-xs text-knight-400">
-            Configure BYOK model parameters, connection profiles, and local database backups
-          </p>
+  const appearanceSection = (
+    <section aria-label="Appearance">
+      <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+        Appearance
+      </h3>
+      <div className="flex min-h-14 items-center gap-3 border-b border-(--line) px-4 py-2">
+        {theme === 'dark' ? (
+          <Moon className="h-5 w-5 shrink-0 text-(--accent)" />
+        ) : (
+          <Sun className="h-5 w-5 shrink-0 text-(--accent)" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-semibold text-(--text)">Theme</p>
+          <p className="text-[13px] text-(--muted)">{theme === 'dark' ? 'Dark' : 'Light'}</p>
         </div>
-
         <button
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="flex items-center gap-2 px-3 py-1.5 bg-void-800 border border-knight-700 rounded-xl text-xs text-knight-300 hover:text-mist-100 transition-all"
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast"
         >
-          {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-maroon-400" />}
+          {theme === 'dark' ? <Sun className="h-4 w-4 text-(--accent)" /> : <Moon className="h-4 w-4 text-(--accent)" />}
           <span>{theme === 'dark' ? 'Light Theme' : 'Dark Theme'}</span>
         </button>
       </div>
+    </section>
+  );
 
-      {/* Connection Profiles List & Add/Edit Form */}
-      <ConnectionProfilesSection
-        profiles={profiles}
-        activeProfileUuid={activeProfileUuid}
-        setActiveProfileUuid={setActiveProfileUuid}
-        saveProfile={saveProfile}
-        deleteProfile={deleteProfile}
-        isPassphraseSet={isPassphraseSet}
-      />
+  const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
+  const sections: {
+    key: string;
+    title: string;
+    subtitle: string;
+    icon: React.ReactNode;
+    content: React.ReactNode;
+  }[] = [
+    {
+      key: 'appearance',
+      title: 'Appearance',
+      subtitle: theme === 'dark' ? 'Dark theme' : 'Light theme',
+      icon: <Palette className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: appearanceSection,
+    },
+    {
+      key: 'connections',
+      title: 'Connections',
+      subtitle: activeProfile
+        ? `${profiles.length} profile${profiles.length === 1 ? '' : 's'} · ${activeProfile.name} active`
+        : 'No connection profile yet',
+      icon: <Plug className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: (
+        <ConnectionProfilesSection
+          profiles={profiles}
+          activeProfileUuid={activeProfileUuid}
+          setActiveProfileUuid={setActiveProfileUuid}
+          saveProfile={saveProfile}
+          deleteProfile={deleteProfile}
+          isPassphraseSet={isPassphraseSet}
+        />
+      ),
+    },
+    {
+      key: 'security',
+      title: 'Security',
+      subtitle: isPassphraseSet ? 'Passphrase set · API key protection' : 'Passphrase & API key protection',
+      icon: <ShieldCheck className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: (
+        <SecuritySection
+          isPassphraseSet={isPassphraseSet}
+          isUnlocked={isUnlocked}
+          lockSession={lockSession}
+          clearPassphrase={clearPassphrase}
+          setupPassphrase={setupPassphrase}
+          isPasskeySupported={isPasskeySupported}
+          isPasskeyEnrolled={isPasskeyEnrolled}
+          enrollPasskeyUnlock={enrollPasskeyUnlock}
+          removePasskeyUnlock={removePasskeyUnlock}
+          profiles={profiles}
+        />
+      ),
+    },
+    {
+      key: 'usage',
+      title: 'Usage',
+      subtitle: 'Token usage & estimated cost',
+      icon: <BarChart3 className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: (
+        <CostTrackerSection
+          profiles={profiles}
+          stats={stats}
+          resetStats={resetStats}
+          getTotalEstimatedCost={getTotalEstimatedCost}
+        />
+      ),
+    },
+    {
+      key: 'backup',
+      title: 'Backup and restore',
+      subtitle: 'Export or restore local data',
+      icon: <DatabaseBackup className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: (
+        <BackupRestoreSection
+          profiles={profiles}
+          loadCardsFromDb={loadCardsFromDb}
+          loadProfilesFromDb={loadProfilesFromDb}
+        />
+      ),
+    },
+    {
+      key: 'app',
+      title: 'App',
+      subtitle: isInstalled ? 'Installed · offline access' : 'Install & offline access',
+      icon: <Smartphone className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+      content: (
+        <PwaSection
+          isInstallable={isInstallable}
+          isInstalled={isInstalled}
+          promptInstall={promptInstall}
+        />
+      ),
+    },
+  ];
 
-      {/* Running Cost Estimate Tracker */}
-      <CostTrackerSection
-        profiles={profiles}
-        stats={stats}
-        resetStats={resetStats}
-        getTotalEstimatedCost={getTotalEstimatedCost}
-      />
-
-      {/* Progressive Web App (PWA) & Offline Access */}
-      <PwaSection
-        isInstallable={isInstallable}
-        isInstalled={isInstalled}
-        promptInstall={promptInstall}
-      />
-
-      {/* Database Backup & Restore */}
-      <BackupRestoreSection
-        profiles={profiles}
-        loadCardsFromDb={loadCardsFromDb}
-        loadProfilesFromDb={loadProfilesFromDb}
-      />
-
-      {/* Build info footer - include this in bug reports so we know which build you're on */}
-      <p className="text-center text-[10px] font-mono text-knight-600 pt-2 select-text">
-        {getBuildLabel()}
+  const header = (
+    <div className="px-4 pt-5">
+      <h2 className="flex items-center gap-2 text-xl font-semibold text-(--text)">
+        <Settings className="h-5 w-5 text-(--accent)" />
+        App Settings & Organized API Configurations
+      </h2>
+      <p className="mt-1 text-[13px] text-(--muted)">
+        Configure BYOK model parameters, connection profiles, and local database backups
       </p>
+    </div>
+  );
+
+  // Build info footer - include this in bug reports so we know which build you're on
+  const buildFooter = (
+    <p className="select-text px-4 pt-5 text-center text-xs text-(--muted)">
+      {getBuildLabel()}
+    </p>
+  );
+
+  const openSection = isPhone ? sections.find((s) => s.key === settingsSection) : undefined;
+
+  const handleBackToList = () => {
+    // Consume the history entry pushed when the section opened, so
+    // browser Back and this button land in the same place.
+    const state = window.history.state as { personakilnPane?: boolean } | null;
+    if (state?.personakilnPane) window.history.back();
+    else setSettingsSection(null);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-3xl bg-(--bg) pb-[calc(72px+env(safe-area-inset-bottom,0px))] text-(--text) md:pb-6">
+      {openSection ? (
+        <>
+          <div className="flex min-h-[52px] items-center gap-1 border-b border-(--line) px-2">
+            <button
+              type="button"
+              onClick={handleBackToList}
+              aria-label="Back to Settings"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-(--text) touch-fast active:opacity-80"
+            >
+              <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            </button>
+            <h2 className="text-lg font-semibold text-(--text)">{openSection.title}</h2>
+          </div>
+          {/* The section's own heading duplicates the screen title here. */}
+          <div className="[&>section>h3]:hidden">{openSection.content}</div>
+        </>
+      ) : isPhone ? (
+        <>
+          {header}
+          <nav aria-label="Settings sections" className="pt-3">
+            {sections.map((section) => (
+              <button
+                key={section.key}
+                type="button"
+                onClick={() => setSettingsSection(section.key)}
+                className="flex min-h-14 w-full items-center gap-3 border-b border-(--line) px-4 py-2 text-left touch-fast active:bg-(--surface)"
+              >
+                {section.icon}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-(--text)">
+                    {section.title}
+                  </span>
+                  <span className="block truncate text-[13px] text-(--muted)">{section.subtitle}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+              </button>
+            ))}
+          </nav>
+          {buildFooter}
+        </>
+      ) : (
+        <>
+          {header}
+          {sections.map((section) => (
+            <React.Fragment key={section.key}>{section.content}</React.Fragment>
+          ))}
+          {buildFooter}
+        </>
+      )}
     </div>
   );
 };
