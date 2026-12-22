@@ -81,4 +81,6 @@ export const createUISlice: StateCreator<CardStore, [], [], UISlice> = (set) => 
   setEditorField: (field) => set({ editorField: field }),
   editorSectionRequest: null,
   setEditorSectionRequest: (request) => set({ editorSectionRequest: request }),
+  payloadSampleInput: '',
+  setPayloadSampleInput: (input) => set({ payloadSampleInput: input }),
 });

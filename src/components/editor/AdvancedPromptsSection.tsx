@@ -33,6 +33,8 @@ export interface AdvancedPromptsSectionProps {
   deleteSnapshot: (id: string) => Promise<void>;
   setDiffSnapshot: (snap: CardSnapshot | null) => void;
   showConfirmDialog: (message: string, title: string) => Promise<boolean>;
+  /** Render only this block, expanded (Details section screens). */
+  only?: 'assets' | 'snapshots' | 'relationships';
 }
 
 export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
@@ -47,11 +49,12 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
   deleteSnapshot,
   setDiffSnapshot,
   showConfirmDialog,
+  only,
 }) => {
   const [expandedSections, setExpandedSections] = React.useState<Record<string, boolean>>({
-    assets: false,
-    historySnapshots: false,
-    relationships: false,
+    assets: only === 'assets',
+    historySnapshots: only === 'snapshots',
+    relationships: only === 'relationships',
   });
 
   React.useEffect(() => {
@@ -69,6 +72,8 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
 
   return (
     <div className="space-y-4">
+      {(!only || only === 'assets') && (
+      <>
       {/* Assets Manager */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
@@ -124,7 +129,11 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {(!only || only === 'snapshots') && (
+      <>
       {/* History & Snapshots */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
@@ -228,7 +237,11 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
           </div>
         )}
       </div>
+      </>
+      )}
 
+      {(!only || only === 'relationships') && (
+      <>
       {/* Character Relationships Section */}
       <div className="bg-void-900 border border-knight-700/40 rounded-2xl overflow-hidden shadow-sm">
         <button
@@ -346,6 +359,8 @@ export const AdvancedPromptsSection: React.FC<AdvancedPromptsSectionProps> = ({
           </div>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 };

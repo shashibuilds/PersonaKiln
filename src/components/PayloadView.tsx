@@ -1,102 +1,56 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { useCardStore } from '../store/useCardStore';
-import { countTokens, countTokensAsync, getTokenSchemeName } from '../utils/tokenizer';
-import { resolveMacros } from '../utils/macroParser';
-import { scanLorebook } from '../utils/lorebookScan';
+import { getTokenSchemeName } from '../utils/tokenizer';
+import { buildSentPrompt } from '../utils/sentPrompt';
 import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight } from 'lucide-react';
 import { ContextBar } from './ContextBar';
 
 export const PayloadView: React.FC = () => {
-  const { activeCard, activeCardRecord, profiles, activeProfileUuid, setActiveTab, setEditorField } = useCardStore();
+  const {
+    activeCard,
+    profiles,
+    activeProfileUuid,
+    setActiveTab,
+    setEditorField,
+    payloadSampleInput: sampleUserInput,
+    setPayloadSampleInput: setSampleUserInput,
+  } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
   const provider = activeProfile?.provider;
 
   const d = activeCard?.data;
 
-  // Interactive sample user input for testing lorebook triggers
-  const [sampleUserInput, setSampleUserInput] = useState<string>('');
-  const [exactTokens, setExactTokens] = useState<number | null>(null);
-
-  const {
-    sections,
-    totalTokens,
-    lorebookEntriesTriggered,
-    triggeredLorebookDetails,
-  } = useMemo(() => {
-    if (!d) return { sections: [], totalTokens: 0, lorebookEntriesTriggered: 0, triggeredLorebookDetails: [] };
-
-    const userName = 'User';
-    const transcriptMessages = sampleUserInput.trim() ? [sampleUserInput.trim()] : [];
-
-    let lorebookSystemText = '';
-    let lorebookEntriesTriggered = 0;
-    let triggeredLorebookDetails: Array<{ key: string; comment: string; content: string; tokens: number }> = [];
-    
-    if (d.character_book) {
-      const activeResults = scanLorebook(d.character_book, transcriptMessages).activatedEntries;
-      if (activeResults.length > 0) {
-        const systemEntries: string[] = [];
-        triggeredLorebookDetails = activeResults.map((r) => {
-          const entryTokens = countTokens(r.cleanContent, true, provider);
-          systemEntries.push(r.cleanContent);
-          const allMatchedKeys = [...r.matchedPrimaryKeys, ...r.matchedSecondaryKeys];
-          return {
-            key: allMatchedKeys.join(', ') || 'constant',
-            comment: r.entry.comment || 'Lorebook Entry',
-            content: r.cleanContent,
-            tokens: entryTokens,
-          };
-        });
-
-        if (systemEntries.length > 0) {
-          lorebookSystemText = systemEntries.join('\n\n');
-        }
-        lorebookEntriesTriggered = activeResults.length;
-      }
-    }
-
-    const sectionsData = [
-      { id: 'system_prompt', title: 'System Prompt', content: resolveMacros(d.system_prompt || '', { charName: d.name, userName }), icon: <Bot className="w-4 h-4" /> },
-      { id: 'description', title: 'Description', content: d.description ? resolveMacros(`Description: ${d.description}`, { charName: d.name, userName }) : '', icon: <FileText className="w-4 h-4" /> },
-      { id: 'personality', title: 'Personality', content: d.personality ? resolveMacros(`Personality: ${d.personality}`, { charName: d.name, userName }) : '', icon: <FileText className="w-4 h-4" /> },
-      { id: 'scenario', title: 'Scenario', content: d.scenario ? resolveMacros(`Scenario: ${d.scenario}`, { charName: d.name, userName }) : '', icon: <ScrollText className="w-4 h-4" /> },
-      { id: 'lorebook', title: 'Lorebook (Active)', content: lorebookSystemText ? resolveMacros(`[Lorebook Information]\n${lorebookSystemText}`, { charName: d.name, userName }) : '', icon: <Search className="w-4 h-4" /> },
-      { id: 'post_history', title: 'Post-History', content: d.post_history_instructions ? resolveMacros(d.post_history_instructions, { charName: d.name, userName }) : '', icon: <GitPullRequest className="w-4 h-4" /> },
-    ];
-
-    let runningTotal = 0;
-    const finalSections = sectionsData.map((sec) => {
-      const tokens = countTokens(sec.content, true, provider);
-      runningTotal += tokens;
-      return { ...sec, tokens };
-    });
-
-    return {
-      sections: finalSections,
-      totalTokens: runningTotal,
-      lorebookEntriesTriggered,
-      triggeredLorebookDetails,
-    };
-  }, [d, activeCardRecord, provider, sampleUserInput]);
-
-  const assembledPrompt = sections
-    .map((s) => s.content)
-    .filter(Boolean)
-    .join('\n\n');
-
-  // Compute exact async token count when activeProfile is configured
-  useEffect(() => {
-    if (!assembledPrompt) return;
-    let isCancelled = false;
-    countTokensAsync(assembledPrompt, true, activeProfile).then((cnt) => {
-      if (!isCancelled) {
-        setExactTokens(cnt);
-      }
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [assembledPrompt, activeProfile]);
+  // One token definition everywhere (header, inspector, Details,
+  // Prompt): buildSentPrompt. The sample input lives in the store so
+  // triggered lorebook entries count identically on every surface.
+  const sent = useMemo(
+    () =>
+      d
+        ? buildSentPrompt(d, provider, sampleUserInput)
+        : {
+            parts: [],
+            totalTokens: 0,
+            assembledPrompt: '',
+            lorebookEntriesTriggered: 0,
+            triggeredLorebookDetails: [],
+          },
+    [d, provider, sampleUserInput]
+  );
+  const sectionIcons: Record<string, React.ReactNode> = {
+    system_prompt: <Bot className="w-4 h-4" />,
+    description: <FileText className="w-4 h-4" />,
+    personality: <FileText className="w-4 h-4" />,
+    scenario: <ScrollText className="w-4 h-4" />,
+    lorebook: <Search className="w-4 h-4" />,
+    mes_example: <FileText className="w-4 h-4" />,
+    post_history: <GitPullRequest className="w-4 h-4" />,
+    first_mes: <FileText className="w-4 h-4" />,
+  };
+  const sections = sent.parts.map((part) => ({ ...part, icon: sectionIcons[part.id] }));
+  const totalTokens = sent.totalTokens;
+  const lorebookEntriesTriggered = sent.lorebookEntriesTriggered;
+  const triggeredLorebookDetails = sent.triggeredLorebookDetails;
+  const assembledPrompt = sent.assembledPrompt;
 
   if (!d) {
     return (
@@ -113,15 +67,17 @@ export const PayloadView: React.FC = () => {
   }
 
   const schemeName = getTokenSchemeName(provider);
-  const displayTotalTokens = (assembledPrompt && exactTokens !== null) ? exactTokens : totalTokens;
+  const displayTotalTokens = totalTokens;
 
-  const barColors = ['#d0745c', '#d9ad4f', '#5fa77e', '#6c9bc7', '#9b7fc4', '#bd718f'];
+  const barColors = ['#d0745c', '#d9ad4f', '#5fa77e', '#6c9bc7', '#9b7fc4', '#bd718f', '#7fae9b', '#c98a5a'];
   const fieldForSection: Record<string, string> = {
     system_prompt: 'system_prompt',
     description: 'description',
     personality: 'personality',
     scenario: 'scenario',
     post_history: 'post_history_instructions',
+    mes_example: 'mes_example',
+    first_mes: 'first_mes',
   };
 
   const openSection = (sectionId: string) => {
@@ -152,6 +108,11 @@ export const PayloadView: React.FC = () => {
             </p>
             <p className="mt-1 text-[13px] text-(--muted)">
               tokens sent now, estimated · {schemeName}
+            </p>
+            <p className="mt-1 text-[12px] leading-snug text-(--muted)">
+              Counts system prompt, description, personality, scenario, active
+              lorebook, example dialogue, post-history instructions and the
+              first message. Creator notes and alternate greetings are not sent.
             </p>
             <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-(--surface)" aria-hidden="true">
               {sections.map((sec, i) => (

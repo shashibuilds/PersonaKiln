@@ -5,7 +5,11 @@ import type { TabType } from '../store/useCardStore';
  * has none, so path URLs such as /studio/x would 404 on refresh).
  *
  *   #/library
- *   #/forge[/<cardUuid>[/details|lorebook|prompt|assist]]
+ *   #/forge[/<cardUuid>[/details[/<field-or-section>]|lorebook|prompt|assist]]
+ *
+ * The optional Details segment names the field or section open in the
+ * editor pane, so the full-screen phone editor owns a history entry and
+ * Back returns to Details instead of leaving the Forge.
  *   #/test[/<cardUuid>[/stress|enhancer]]
  *   #/settings
  */
@@ -13,7 +17,35 @@ export interface Route {
   tab: TabType;
   /** null means "do not change the active card". */
   cardUuid: string | null;
+  /**
+   * Field open in the Details editor pane (a field key, or
+   * 'section:<key>' for a Details section screen). Absent = none open.
+   */
+  editorField?: string | null;
 }
+
+export const EDITOR_FIELD_KEYS = [
+  'name',
+  'description',
+  'personality',
+  'scenario',
+  'first_mes',
+  'mes_example',
+  'system_prompt',
+  'post_history_instructions',
+  'creator_notes',
+] as const;
+
+export const DETAILS_SECTION_KEYS = [
+  'health',
+  'greetings',
+  'lorebook',
+  'assets',
+  'snapshots',
+  'relationships',
+  'info',
+  'cover',
+] as const;
 
 export type Section = 'library' | 'forge' | 'test' | 'settings';
 
@@ -47,7 +79,7 @@ export function parseHash(hash: string): Route | null {
   const parts = hash.replace(/^#/, '').split('/').filter(Boolean);
   if (parts.length === 0) return null;
   const [head, uuid, seg, ...rest] = parts;
-  if (rest.length > 0) return null;
+  if (rest.length > 1) return null;
 
   if (head === 'library') return parts.length === 1 ? { tab: 'gallery', cardUuid: null } : null;
   if (head === 'settings') return parts.length === 1 ? { tab: 'settings', cardUuid: null } : null;
@@ -57,6 +89,17 @@ export function parseHash(hash: string): Route | null {
     const table = head === 'forge' ? FORGE_SEGMENTS : TEST_SEGMENTS;
     const fallback: TabType = head === 'forge' ? 'editor' : 'crucible';
     if (seg !== undefined && !(seg in table)) return null;
+    if (rest.length === 1) {
+      if (head !== 'forge' || seg !== 'details' || uuid === undefined) return null;
+      const pane = rest[0];
+      if ((EDITOR_FIELD_KEYS as readonly string[]).includes(pane)) {
+        return { tab: 'editor', cardUuid: uuid, editorField: pane };
+      }
+      if ((DETAILS_SECTION_KEYS as readonly string[]).includes(pane)) {
+        return { tab: 'editor', cardUuid: uuid, editorField: `section:${pane}` };
+      }
+      return null;
+    }
     return { tab: seg !== undefined ? table[seg] : fallback, cardUuid: uuid ?? null };
   }
   return null;
@@ -69,5 +112,9 @@ export function serializeRoute(route: Route): string {
   const base = section === 'forge' ? '#/forge' : '#/test';
   if (!route.cardUuid) return base;
   const seg = section === 'forge' ? FORGE_BY_TAB[route.tab] : TEST_BY_TAB[route.tab];
-  return `${base}/${route.cardUuid}/${seg}`;
+  const pane =
+    route.tab === 'editor' && route.editorField
+      ? `/${route.editorField.replace(/^section:/, '')}`
+      : '';
+  return `${base}/${route.cardUuid}/${seg}${pane}`;
 }

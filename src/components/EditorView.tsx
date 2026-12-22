@@ -3,7 +3,8 @@ import { validateCardCompleteness, getCardInfoNotes } from '../utils/validation'
 import { useCardStore } from '../store/useCardStore';
 import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
-import { countTokens, countTokensAsync, getTokenSchemeName } from '../utils/tokenizer';
+import { countTokens, getTokenSchemeName } from '../utils/tokenizer';
+import { buildSentPrompt } from '../utils/sentPrompt';
 import { exportCardData, importCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
 import { getCardCoverUrl } from './GalleryView';
@@ -28,6 +29,10 @@ import {
   Download,
   History,
   Zap,
+  BookOpen,
+  ImageIcon,
+  Users,
+  Info,
 } from 'lucide-react';
 import { ContextBar } from './ContextBar';
 import { useFieldRegeneration } from './editor/useFieldRegeneration';
@@ -61,6 +66,7 @@ export const EditorView: React.FC = () => {
     removeCardCoverImage,
     createVariant,
     setActiveTab,
+    payloadSampleInput,
   } = useCardStore();
   const { profiles, activeProfileUuid } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
@@ -86,76 +92,20 @@ export const EditorView: React.FC = () => {
       } as StoredCard)
     : null;
 
-  const [asyncFieldTokens, setAsyncFieldTokens] = React.useState<{
-    desc?: number;
-    greeting?: number;
-    personality?: number;
-    scenario?: number;
-    systemPrompt?: number;
-    postHistory?: number;
-    mesExample?: number;
-  }>({});
+  // One token definition everywhere (header, inspector, Details,
+  // Prompt): buildSentPrompt. See sentPrompt.ts for which fields count.
+  const sent = d ? buildSentPrompt(d, provider, payloadSampleInput) : null;
+  const partTokens = (id: string) => sent?.parts.find((part) => part.id === id)?.tokens ?? 0;
+  const descTokens = partTokens('description');
+  const greetingTokens = partTokens('first_mes');
+  const personalityTokens = partTokens('personality');
+  const scenarioTokens = partTokens('scenario');
+  const systemPromptTokens = partTokens('system_prompt');
+  const postHistoryTokens = partTokens('post_history');
+  const mesExampleTokens = partTokens('mes_example');
+  const lorebookTokens = partTokens('lorebook');
 
-  React.useEffect(() => {
-    if (!d) return;
-    let isCancelled = false;
-    Promise.all([
-      countTokensAsync(d.description || '', true, activeProfile),
-      countTokensAsync(d.first_mes || '', true, activeProfile),
-      countTokensAsync(d.personality || '', true, activeProfile),
-      countTokensAsync(d.scenario || '', true, activeProfile),
-      countTokensAsync(d.system_prompt || '', true, activeProfile),
-      countTokensAsync(d.post_history_instructions || '', true, activeProfile),
-      countTokensAsync(d.mes_example || '', true, activeProfile),
-    ]).then(
-      ([desc, greeting, personality, scenario, systemPrompt, postHistory, mesExample]) => {
-        if (!isCancelled) {
-          setAsyncFieldTokens({
-            desc,
-            greeting,
-            personality,
-            scenario,
-            systemPrompt,
-            postHistory,
-            mesExample,
-          });
-        }
-      }
-    );
-    return () => {
-      isCancelled = true;
-    };
-  }, [
-    d?.description,
-    d?.first_mes,
-    d?.personality,
-    d?.scenario,
-    d?.system_prompt,
-    d?.post_history_instructions,
-    d?.mes_example,
-    activeProfile,
-  ]);
-
-  const descTokens = asyncFieldTokens.desc ?? (d ? countTokens(d.description, true, provider) : 0);
-  const greetingTokens = asyncFieldTokens.greeting ?? (d ? countTokens(d.first_mes, true, provider) : 0);
-  const personalityTokens =
-    asyncFieldTokens.personality ?? (d ? countTokens(d.personality, true, provider) : 0);
-  const scenarioTokens = asyncFieldTokens.scenario ?? (d ? countTokens(d.scenario, true, provider) : 0);
-  const systemPromptTokens =
-    asyncFieldTokens.systemPrompt ?? (d ? countTokens(d.system_prompt, true, provider) : 0);
-  const postHistoryTokens =
-    asyncFieldTokens.postHistory ?? (d ? countTokens(d.post_history_instructions, true, provider) : 0);
-  const mesExampleTokens =
-    asyncFieldTokens.mesExample ?? (d ? countTokens(d.mes_example, true, provider) : 0);
-
-  const totalTokens =
-    descTokens +
-    greetingTokens +
-    personalityTokens +
-    scenarioTokens +
-    systemPromptTokens +
-    postHistoryTokens +
-    mesExampleTokens;
+  const totalTokens = sent?.totalTokens ?? 0;
   const tokenPercentage = Math.min(100, Math.round((totalTokens / tokenBudgetLimit) * 100));
 
   const [lastExported, setLastExported] = React.useState<{
@@ -166,27 +116,14 @@ export const EditorView: React.FC = () => {
   } | null>(null);
 
   const { pendingFieldEdits, handleRegenerateField, renderFieldDiff } = useFieldRegeneration();
-  const [exportOpen, setExportOpen] = React.useState(false);
-  const [snapshotsSignal, setSnapshotsSignal] = React.useState(0);
-  const exportDetailsRef = React.useRef<HTMLDetailsElement>(null);
-  const advancedRef = React.useRef<HTMLDivElement>(null);
 
-  // Overflow-menu requests reveal a section of the Details list.
+  // Overflow-menu / inspector requests open the matching Details section
+  // screen (its own history entry, like a field editor).
   React.useEffect(() => {
     if (!editorSectionRequest) return;
-    if (editorSectionRequest === 'export') {
-      setExportOpen(true);
-      requestAnimationFrame(() =>
-        exportDetailsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      );
-    } else {
-      setSnapshotsSignal((n) => n + 1);
-      requestAnimationFrame(() =>
-        advancedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      );
-    }
+    setEditorField(editorSectionRequest === 'export' ? 'section:cover' : 'section:snapshots');
     setEditorSectionRequest(null);
-  }, [editorSectionRequest, setEditorSectionRequest]);
+  }, [editorSectionRequest, setEditorSectionRequest, setEditorField]);
 
   if (!activeCard || !d) {
     return (
@@ -541,76 +478,98 @@ export const EditorView: React.FC = () => {
     { key: 'creator_notes', label: 'Creator notes', value: d.creator_notes || '', tokens: countTokens(d.creator_notes || '', true, provider), placeholder: 'Private authoring notes, intended models, prompting tips, or lore origins.', regenerate: false },
   ];
   const selectedField = fields.find((f) => f.key === editorField) ?? null;
+  const sectionKey = editorField?.startsWith('section:')
+    ? editorField.slice('section:'.length)
+    : null;
   // On tablet and up the pane is always visible; default to Description.
   const paneField = selectedField ?? fields[1];
+
+  // Close the phone pane by consuming its history entry when we pushed
+  // one, so Back/Done land on Details and no dead entry is left behind.
+  const closePane = () => {
+    const state = window.history.state as { personakilnPane?: boolean } | null;
+    if (state?.personakilnPane) window.history.back();
+    else setEditorField(null);
+  };
 
   const updateField = (key: string, value: string) =>
     updateActiveCardData((c) => ({ ...c, data: { ...c.data, [key]: value } }));
 
-  return (
-    <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_260px]">
-      {/* List column: Forge header, field rows, remaining sections */}
-      <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
-        <ContextBar />
-        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-4">
-          <div>
-            {fields.map((field) => (
-              <button
-                key={field.key}
-                type="button"
-                onClick={() => setEditorField(field.key)}
-                aria-current={paneField.key === field.key ? 'true' : undefined}
-                className={`flex min-h-14 w-full items-center gap-3 border-b border-(--line) px-4 py-2 text-left touch-fast ${
-                  paneField.key === field.key ? 'md:bg-(--surface)' : ''
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold leading-tight text-(--text)">
-                    {field.label}
-                  </span>
-                  <span className="block truncate text-[13px] leading-tight text-(--muted)">
-                    {field.value.trim() ? field.value.replace(/\s+/g, ' ') : 'Empty'}
-                  </span>
-                </span>
-                {field.tokens !== null && (
-                  <span className="shrink-0 text-[13px] text-(--muted)">{field.tokens} tok</span>
-                )}
-                <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-4 px-4 pt-4">
-            <details className="rounded-2xl border border-(--line) bg-(--surface) shadow-sm">
-              <summary className="flex min-h-11 cursor-pointer list-none flex-nowrap items-center justify-between gap-2 px-3">
-                <span
-                  title="Estimated tokens"
-                  className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold ${
-                    tokenPercentage > 90
-                      ? 'border-red-800 bg-red-950/50 text-red-300'
-                      : tokenPercentage > 75
-                        ? 'border-amber-800 bg-amber-950/50 text-amber-300'
-                        : 'border-emerald-800 bg-emerald-950/40 text-emerald-300'
-                  }`}
-                >
-                  {totalTokens}/{tokenBudgetLimit} tok
-                </span>
-                <span className="flex shrink-0 items-center gap-2">
-                  {warnings.length === 0 ? (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-                      OK
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-800/80 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300">
-                      <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
-                      {warnings.length} alerts
-                    </span>
-                  )}
-                  <ChevronDown className="h-4 w-4 shrink-0 text-(--muted)" aria-hidden="true" />
-                </span>
-              </summary>
-              <div className="space-y-4 p-3.5">
+  // Details sections: one row each in the list, opening its own screen
+  // (phone) or pane (tablet/desktop) with the existing components.
+  const advancedProps = {
+    cardData: d,
+    updateActiveCardData,
+    storedCard,
+    cards,
+    activeCardUuid,
+    createSnapshot,
+    restoreSnapshot,
+    deleteSnapshot,
+    setDiffSnapshot,
+    showConfirmDialog: async (msg: string, title?: string) => {
+      return await useDialogStore.getState().showConfirm(msg, title, {
+        variant: 'warning',
+        confirmText: 'Restore Snapshot',
+      });
+    },
+  };
+  const altGreetingCount = d.alternate_greetings?.length || 0;
+  const groupGreetingCount = d.group_only_greetings?.length || 0;
+  const lorebookEntryCount = d.character_book?.entries?.length || 0;
+  const sections = [
+    {
+      key: 'health',
+      title: 'Token budget',
+      subtitle: `${totalTokens} tokens sent · card health`,
+      icon: <BarChart3 className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'greetings',
+      title: 'Greetings',
+      subtitle: `${altGreetingCount} alternate · ${groupGreetingCount} group-only`,
+      icon: <MessageSquare className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'lorebook',
+      title: 'Lorebook',
+      subtitle: lorebookEntryCount ? `${lorebookEntryCount} entries` : 'No embedded lorebook',
+      icon: <BookOpen className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'assets',
+      title: 'Assets',
+      subtitle: `${d.assets?.length || 0} assets`,
+      icon: <ImageIcon className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'snapshots',
+      title: 'Snapshots',
+      subtitle: `${storedCard?.snapshots?.length || 0} saved`,
+      icon: <History className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'relationships',
+      title: 'Relationships',
+      subtitle: `${d.extensions?.character_relationships?.length || 0} linked`,
+      icon: <Users className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'info',
+      title: 'Card info',
+      subtitle: [d.creator, d.character_version].filter(Boolean).join(' · ') || 'Creator, version, tags',
+      icon: <Info className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+    {
+      key: 'cover',
+      title: 'Cover art & export',
+      subtitle: coverUrl ? 'Cover set' : 'No cover',
+      icon: <FileImage className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
+    },
+  ];
+  const sectionTitle = sections.find((sec) => sec.key === sectionKey)?.title ?? '';
+  const sectionContent: Record<string, React.ReactNode> = {
+    health: <div className="space-y-4 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 font-semibold text-(--text)">
                     <BarChart3 className="h-4 w-4 text-(--accent)" />
@@ -658,6 +617,9 @@ export const EditorView: React.FC = () => {
                   {mesExampleTokens > 0 && (
                     <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Examples: {mesExampleTokens}</span>
                   )}
+                  {lorebookTokens > 0 && (
+                    <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Lorebook: {lorebookTokens}</span>
+                  )}
                 </div>
 
                 {warnings.length > 0 ? (
@@ -685,57 +647,48 @@ export const EditorView: React.FC = () => {
                   <p key={idx} className="text-xs text-(--muted)">
                     {note}
                   </p>
-                ))}
-              </div>
-            </details>
-
-            <GreetingsSection
-              cardData={d}
-              updateActiveCardData={updateActiveCardData}
-              onOpenChatPreviewWithGreeting={(idx) => {
-                setChatPreviewGreetingIndex(idx);
-                setChatPreviewOpen(true);
-              }}
-            />
-
-            <LorebookLinksSection
-              cardData={d}
-              onNavigateToLorebookTab={() => setActiveTab('lorebook')}
-            />
-
-            <div ref={advancedRef}>
-              <AdvancedPromptsSection
-                cardData={d}
-                updateActiveCardData={updateActiveCardData}
-                snapshotsOpenSignal={snapshotsSignal}
-                storedCard={storedCard}
-                cards={cards}
-                activeCardUuid={activeCardUuid}
-                createSnapshot={createSnapshot}
-                restoreSnapshot={restoreSnapshot}
-                deleteSnapshot={deleteSnapshot}
-                setDiffSnapshot={setDiffSnapshot}
-                showConfirmDialog={async (msg, title) => {
-                  return await useDialogStore.getState().showConfirm(msg, title, {
-                    variant: 'warning',
-                    confirmText: 'Restore Snapshot',
-                  });
-                }}
-              />
-            </div>
-
-            <MetadataSection cardData={d} updateActiveCardData={updateActiveCardData} />
-
-            <details
-              ref={exportDetailsRef}
-              open={exportOpen}
-              onToggle={(e) => setExportOpen(e.currentTarget.open)}
-              className="rounded-2xl border border-(--line) bg-(--surface) shadow-sm"
-            >
-              <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-(--text)">
-                Cover art and export
-              </summary>
-              <div className="p-4">
+                ))}</div>,
+    greetings: (
+      <div className="p-3">
+        <GreetingsSection
+          cardData={d}
+          updateActiveCardData={updateActiveCardData}
+          onOpenChatPreviewWithGreeting={(idx) => {
+            setChatPreviewGreetingIndex(idx);
+            setChatPreviewOpen(true);
+          }}
+        />
+      </div>
+    ),
+    lorebook: (
+      <div className="p-3">
+        <LorebookLinksSection
+          cardData={d}
+          onNavigateToLorebookTab={() => setActiveTab('lorebook')}
+        />
+      </div>
+    ),
+    assets: (
+      <div className="p-3">
+        <AdvancedPromptsSection {...advancedProps} only="assets" />
+      </div>
+    ),
+    snapshots: (
+      <div className="p-3">
+        <AdvancedPromptsSection {...advancedProps} only="snapshots" />
+      </div>
+    ),
+    relationships: (
+      <div className="p-3">
+        <AdvancedPromptsSection {...advancedProps} only="relationships" />
+      </div>
+    ),
+    info: (
+      <div className="p-3">
+        <MetadataSection cardData={d} updateActiveCardData={updateActiveCardData} />
+      </div>
+    ),
+    cover: <div><div className="p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     aria-label="Export card as"
@@ -846,28 +799,114 @@ export const EditorView: React.FC = () => {
                     )}
                   </div>
                 </div>
-              </div>
-            </details>
+              </div></div>,
+  };
 
-            <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] flex justify-end md:bottom-4">
+
+  return (
+    <div className="subview-container grid min-h-0 flex-1 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_260px]">
+      {/* List column: Forge header, field rows, remaining sections */}
+      <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
+        <ContextBar />
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-4">
+          <div>
+            {fields.map((field) => (
               <button
+                key={field.key}
                 type="button"
-                onClick={() => setChatPreviewOpen(true)}
-                className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-[15px] font-semibold text-white shadow-lg touch-fast active:opacity-90"
+                onClick={() => setEditorField(field.key)}
+                aria-current={paneField.key === field.key ? 'true' : undefined}
+                className={`flex min-h-11 w-full items-center gap-3 border-b border-(--line) px-4 py-1 text-left touch-fast ${
+                  !sectionKey && paneField.key === field.key ? 'md:bg-(--surface)' : ''
+                }`}
               >
-                <MessageSquare className="h-4 w-4" />
-                Test chat
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold leading-tight text-(--text)">
+                    {field.label}
+                  </span>
+                  <span className="block truncate text-[13px] leading-tight text-(--muted)">
+                    {field.value.trim() ? field.value.replace(/\s+/g, ' ') : 'Empty'}
+                  </span>
+                </span>
+                {field.tokens !== null && (
+                  <span className="shrink-0 text-[13px] text-(--muted)">{field.tokens} tok</span>
+                )}
+                <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
               </button>
-            </div>
+            ))}
+          </div>
+
+          <div>
+            {sections.map((sec) => (
+              <button
+                key={sec.key}
+                type="button"
+                onClick={() => setEditorField(`section:${sec.key}`)}
+                aria-current={sectionKey === sec.key ? 'true' : undefined}
+                className={`flex min-h-11 w-full items-center gap-3 border-b border-(--line) px-4 py-1 text-left touch-fast ${
+                  sectionKey === sec.key ? 'md:bg-(--surface)' : ''
+                }`}
+              >
+                {sec.icon}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold leading-tight text-(--text)">
+                    {sec.title}
+                  </span>
+                  <span className="block truncate text-[13px] leading-tight text-(--muted)">
+                    {sec.subtitle}
+                  </span>
+                </span>
+                {sec.key === 'health' && (
+                  <>
+                    <span
+                      title="Estimated tokens"
+                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+                        tokenPercentage > 90
+                          ? 'border-red-800 bg-red-950/50 text-red-300'
+                          : tokenPercentage > 75
+                            ? 'border-amber-800 bg-amber-950/50 text-amber-300'
+                            : 'border-emerald-800 bg-emerald-950/40 text-emerald-300'
+                      }`}
+                    >
+                      {totalTokens}/{tokenBudgetLimit} tok
+                    </span>
+                    {warnings.length === 0 ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                        OK
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-800/80 bg-amber-950/40 px-2.5 py-1 text-xs font-semibold text-amber-300">
+                        <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                        {warnings.length} alerts
+                      </span>
+                    )}
+                  </>
+                )}
+                <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+
+          {/* In-flow, so it never covers list content. */}
+          <div className="px-4 py-2">
+            <button
+              type="button"
+              onClick={() => setChatPreviewOpen(true)}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-(--clay) px-4 text-[15px] font-semibold text-white touch-fast active:opacity-90"
+            >
+              <MessageSquare className="h-4 w-4" />
+              Test chat
+            </button>
           </div>
         </div>
       </div>
 
       {/* Editor pane: full-screen overlay on phone, column from tablet up */}
       <section
-        aria-label={`${paneField.label} editor`}
+        aria-label={sectionKey ? `${sectionTitle} screen` : `${paneField.label} editor`}
         className={
-          selectedField
+          selectedField || sectionKey
             ? 'fixed inset-0 z-[45] flex min-h-0 flex-col bg-(--bg) pb-[env(safe-area-inset-bottom,0px)] md:static md:z-auto md:pb-0'
             : 'hidden min-h-0 flex-col md:flex'
         }
@@ -875,20 +914,22 @@ export const EditorView: React.FC = () => {
         <div className="flex min-h-[52px] shrink-0 items-center gap-1 border-b border-(--line) px-2 pt-[env(safe-area-inset-top,0px)] md:pt-0">
           <button
             type="button"
-            onClick={() => setEditorField(null)}
+            onClick={closePane}
             aria-label="Back to fields"
             className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast md:hidden"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1 px-1">
-            <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">{paneField.label}</p>
+            <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">
+              {sectionKey ? sectionTitle : paneField.label}
+            </p>
             <p className="truncate text-xs leading-tight text-(--muted)">
-              {paneField.tokens !== null ? `${paneField.tokens} tok · ` : ''}
+              {!sectionKey && paneField.tokens !== null ? `${paneField.tokens} tok · ` : ''}
               {saveLabel}
             </p>
           </div>
-          {paneField.regenerate && (
+          {!sectionKey && paneField.regenerate && (
             <button
               type="button"
               onClick={() =>
@@ -911,13 +952,17 @@ export const EditorView: React.FC = () => {
           )}
           <button
             type="button"
-            onClick={() => setEditorField(null)}
+            onClick={closePane}
             className="min-h-11 shrink-0 rounded-[10px] px-3 text-[15px] font-semibold text-(--accent) touch-fast md:hidden"
           >
             Done
           </button>
         </div>
 
+        {sectionKey ? (
+          <div className="min-h-0 flex-1 overflow-y-auto">{sectionContent[sectionKey]}</div>
+        ) : (
+          <>
         {paneField.key === 'name' ? (
           <div className="p-3">
             <input
@@ -959,6 +1004,8 @@ export const EditorView: React.FC = () => {
             </button>
           )}
         </div>
+          </>
+        )}
       </section>
 
       {/* Inspector (desktop) */}

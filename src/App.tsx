@@ -68,7 +68,7 @@ export default function App() {
       <Navigation />
 
       <main className="flex min-h-0 min-w-0 flex-col">
-        {(activeTab === 'gallery' || activeTab === 'settings') && <MobileTopBar />}
+        {activeTab === 'settings' && <MobileTopBar />}
         {/* Details and Prompt render the Forge header inside their list
             column; the remaining Forge/Test tabs get it above their scroll. */}
         {!isSplitTab && activeTab !== 'settings' && <ContextBar />}

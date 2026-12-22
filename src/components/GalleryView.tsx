@@ -27,7 +27,7 @@ import { GalleryCardsGrid } from './gallery/GalleryCardsGrid';
 import { PasteImportModal } from './gallery/PasteImportModal';
 import { Sheet, SheetRow } from './Sheet';
 import { CardAvatar } from './CardAvatar';
-import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer } from 'lucide-react';
+import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer, Download, GraduationCap, Archive, FileCode } from 'lucide-react';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
 import { getCardCoverUrl, type DuplicateChoice } from './gallery/galleryUtils';
 
@@ -52,10 +52,12 @@ export const GalleryView: React.FC = () => {
     setActiveTab,
     importCardRecord,
     activeCardUuid,
+    setIsOnboardingOpen,
   } = useCardStore();
 
   const [selectMode, setSelectMode] = useState(false);
   const [isAddSheetOpen, setIsAddSheetOpen] = useState(false);
+  const [isExportSheetOpen, setIsExportSheetOpen] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const zipInputRef = useRef<HTMLInputElement>(null);
@@ -560,6 +562,24 @@ export const GalleryView: React.FC = () => {
           <h2 className="flex-1 truncate text-xl font-semibold text-(--text)">Library</h2>
           <button
             type="button"
+            onClick={() => setIsOnboardingOpen(true)}
+            aria-label="Guide"
+            title="Onboarding Guide"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-(--muted) touch-fast md:hidden"
+          >
+            <GraduationCap className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsExportSheetOpen(true)}
+            aria-label="Export"
+            title="Export"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-[10px] text-(--muted) touch-fast md:hidden"
+          >
+            <Download className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
             onClick={() => setSelectMode((mode) => !mode)}
             aria-pressed={selectMode}
             className={`min-h-11 rounded-[10px] px-3 text-sm touch-fast ${
@@ -570,7 +590,7 @@ export const GalleryView: React.FC = () => {
           </button>
         </div>
 
-        <div className="shrink-0 space-y-3 px-4 pb-3">
+        <div className="shrink-0 space-y-2 px-4 pb-2">
           {/* Search & Action Bar */}
           <GalleryToolbar
             searchQuery={searchQuery}
@@ -616,7 +636,7 @@ export const GalleryView: React.FC = () => {
         )}
 
         {/* Import Status & Modals */}
-        <div className="shrink-0 space-y-3 px-4 pb-3">
+        <div className="shrink-0 space-y-2 px-4 md:pb-3">
         <GalleryImportStatus
           dragOver={dragOver}
           setDragOver={setDragOver}
@@ -641,7 +661,7 @@ export const GalleryView: React.FC = () => {
         </div>
 
         {/* Card rows */}
-        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-4">
           <GalleryCardsGrid
             isLoadingCards={isLoadingCards}
             filteredCards={filteredCards}
@@ -667,7 +687,7 @@ export const GalleryView: React.FC = () => {
             }}
           />
 
-          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom,0px))] flex justify-end px-4 pt-3 md:bottom-4">
+          <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] flex justify-end px-4 pt-3 md:bottom-4">
             <button
               type="button"
               onClick={() => setIsAddSheetOpen(true)}
@@ -776,6 +796,47 @@ export const GalleryView: React.FC = () => {
           }}
         >
           Import from Chub
+        </SheetRow>
+      </Sheet>
+
+      <Sheet open={isExportSheetOpen} onClose={() => setIsExportSheetOpen(false)} label="Export">
+        <SheetRow
+          icon={<Archive className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsExportSheetOpen(false);
+            void handleBulkExportAllZip('png');
+          }}
+        >
+          Export All PNG ZIP
+        </SheetRow>
+        {selectedCardUuids.length > 0 && (
+          <SheetRow
+            icon={<Archive className="h-5 w-5 shrink-0 text-(--accent)" />}
+            onClick={() => {
+              setIsExportSheetOpen(false);
+              void handleBulkExportSelectedZip('png');
+            }}
+          >
+            Export Selected ({selectedCardUuids.length}) ZIP
+          </SheetRow>
+        )}
+        <SheetRow
+          icon={<Archive className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsExportSheetOpen(false);
+            void handleBulkExportAllZip('charx');
+          }}
+        >
+          Export All CHARX ZIP
+        </SheetRow>
+        <SheetRow
+          icon={<FileCode className="h-5 w-5 shrink-0 text-(--accent)" />}
+          onClick={() => {
+            setIsExportSheetOpen(false);
+            handleExportAllJsonBundle();
+          }}
+        >
+          Export All JSON Bundle
         </SheetRow>
       </Sheet>
     </div>

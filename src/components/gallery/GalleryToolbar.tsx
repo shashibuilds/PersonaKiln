@@ -104,12 +104,12 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
           placeholder="Search name, creator or tag…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full min-w-0 pl-11 pr-4 py-3 bg-void-900 border border-mist-100/5 rounded-2xl text-mist-100 placeholder-knight-500 text-sm focus:outline-none focus:ring-1 focus:ring-maroon-400/60 ring-offset-2 ring-offset-void-950/50 shadow-inner transition-all touch-fast truncate"
+          className="min-h-11 w-full min-w-0 truncate rounded-[10px] border border-(--line) bg-(--surface) py-2 pl-11 pr-4 text-sm text-(--text) placeholder-(--muted) shadow-sm transition-all touch-fast focus:outline-none"
         />
       </div>
 
       {/* Import & Create Buttons */}
-      <div className="grid grid-cols-2 gap-2 w-full min-w-0">
+      <div className="hidden w-full min-w-0 grid-cols-2 gap-2 md:grid">
         {/* Hidden Inputs */}
         <input
           ref={fileInputRef}

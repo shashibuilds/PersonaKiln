@@ -13,7 +13,7 @@ import {
   ChevronLeft,
 } from 'lucide-react';
 import { validateCardCompleteness } from '../utils/validation';
-import { countTokens } from '../utils/tokenizer';
+import { buildSentPrompt } from '../utils/sentPrompt';
 import { WORKSPACE_TABS, LAB_TABS } from '../constants/navigation';
 import { CardAvatar } from './CardAvatar';
 import { getCardCoverUrl } from './gallery/galleryUtils';
@@ -56,6 +56,7 @@ export const ContextBar: React.FC = () => {
     undoStack,
     redoStack,
     saveState,
+    payloadSampleInput,
   } = useCardStore();
   const [showWarnings, setShowWarnings] = useState(false);
   const checklistRef = useRef<HTMLDivElement | null>(null);
@@ -71,18 +72,11 @@ export const ContextBar: React.FC = () => {
   const cardWarnings = validateCardCompleteness(activeCard);
   const isInvalid = cardWarnings.length > 0;
 
-  // Same fields the Details total sums, counted synchronously for the header.
+  // One token definition everywhere: buildSentPrompt (see sentPrompt.ts
+  // for exactly which fields count as sent).
   const provider = profiles.find((p) => p.uuid === activeProfileUuid)?.provider;
   const d = activeCard?.data;
-  const totalTokens = d
-    ? countTokens(d.description, true, provider) +
-      countTokens(d.first_mes, true, provider) +
-      countTokens(d.personality, true, provider) +
-      countTokens(d.scenario, true, provider) +
-      countTokens(d.system_prompt, true, provider) +
-      countTokens(d.post_history_instructions, true, provider) +
-      countTokens(d.mes_example, true, provider)
-    : 0;
+  const totalTokens = d ? buildSentPrompt(d, provider, payloadSampleInput).totalTokens : 0;
 
   const saveLabel =
     saveState === 'saving'

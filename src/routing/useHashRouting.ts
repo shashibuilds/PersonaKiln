@@ -7,8 +7,10 @@ import { parseHash, serializeRoute, sectionOf, type Route } from './hashRoute';
 /**
  * Keeps the URL hash and the store's (activeTab, activeCardUuid) in sync:
  * - Back/Forward and typed hashes drive the store.
- * - Store changes write the hash (push when the screen or card changes,
- *   replace when only a sub-tab inside the same section changes).
+ * - Store changes write the hash (push when the screen or card changes
+ *   or a Details field/section pane opens, replace when only a sub-tab
+ *   inside the same section changes). Opening the pane pushes its own
+ *   entry, so Back closes the pane and lands on Details.
  * The store stays the source of truth, so existing views are untouched.
  */
 export function useHashRouting(): void {
@@ -19,18 +21,23 @@ export function useHashRouting(): void {
 
     const currentRoute = (): Route => {
       const s = useCardStore.getState();
-      return { tab: s.activeTab, cardUuid: s.activeCardUuid };
+      return {
+        tab: s.activeTab,
+        cardUuid: s.activeCardUuid,
+        editorField: s.activeTab === 'editor' ? s.editorField : null,
+      };
     };
 
-    const writeUrl = (mode: 'push' | 'replace') => {
+    const writeUrl = (mode: 'push' | 'replace', state: unknown = null) => {
       const next = serializeRoute(currentRoute());
       if (next === window.location.hash) return;
-      if (mode === 'push') window.history.pushState(null, '', next);
-      else window.history.replaceState(null, '', next);
+      if (mode === 'push') window.history.pushState(state, '', next);
+      else window.history.replaceState(state, '', next);
     };
 
     const goLibrary = (message?: string) => {
       useCardStore.getState().setActiveTab('gallery');
+      useCardStore.getState().setEditorField(null);
       if (message) {
         useToastStore.getState().showToast({ title: message, message: '', type: 'info' });
       }
@@ -56,6 +63,7 @@ export function useHashRouting(): void {
           if (mine !== seq) return;
         }
         useCardStore.getState().setActiveTab(route.tab);
+        useCardStore.getState().setEditorField(route.editorField ?? null);
       } finally {
         if (mine === seq) {
           applying = false;
@@ -66,11 +74,27 @@ export function useHashRouting(): void {
 
     const unsubscribe = useCardStore.subscribe((state, prev) => {
       if (!ready) return;
-      if (state.activeTab === prev.activeTab && state.activeCardUuid === prev.activeCardUuid) return;
+      const paneChanged = state.editorField !== prev.editorField;
+      if (
+        state.activeTab === prev.activeTab &&
+        state.activeCardUuid === prev.activeCardUuid &&
+        !paneChanged
+      ) {
+        return;
+      }
       const samePlace =
         sectionOf(state.activeTab) === sectionOf(prev.activeTab) &&
         state.activeCardUuid === prev.activeCardUuid;
-      writeUrl(applying || samePlace ? 'replace' : 'push');
+      // Opening a Details pane pushes its own entry (marked, so the
+      // pane's Done/Back buttons can consume it with history.back()).
+      const paneOpened =
+        paneChanged && prev.editorField === null && state.editorField !== null &&
+        state.activeTab === 'editor';
+      if (!applying && paneOpened) {
+        writeUrl('push', { personakilnPane: true });
+      } else {
+        writeUrl(applying || samePlace ? 'replace' : 'push');
+      }
     });
 
     const onPop = () => {

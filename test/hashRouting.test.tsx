@@ -58,6 +58,29 @@ describe('useHashRouting', () => {
     expect(window.history.length).toBe(start + 1);
   });
 
+  it('back from the field editor returns to Details, not Library', async () => {
+    const uuid = await makeCard('Dana');
+    useCardStore.setState({ editorField: null });
+    window.history.replaceState(null, '', '#/library');
+    renderHook(() => useHashRouting());
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+
+    act(() => { useCardStore.getState().setActiveTab('editor'); });
+    expect(window.location.hash).toBe(`#/forge/${uuid}/details`);
+    const detailsLength = window.history.length;
+
+    // Opening the full-screen field editor pushes its own history entry.
+    act(() => { useCardStore.getState().setEditorField('description'); });
+    expect(window.location.hash).toBe(`#/forge/${uuid}/details/description`);
+    expect(window.history.length).toBe(detailsLength + 1);
+    expect(useCardStore.getState().editorField).toBe('description');
+
+    window.history.back();
+    await waitFor(() => expect(useCardStore.getState().editorField).toBeNull());
+    expect(useCardStore.getState().activeTab).toBe('editor');
+    expect(window.location.hash).toBe(`#/forge/${uuid}/details`);
+  });
+
   it('applies the hash on popstate (Back button)', async () => {
     const uuid = await makeCard('Cara');
     window.history.replaceState(null, '', '#/library');

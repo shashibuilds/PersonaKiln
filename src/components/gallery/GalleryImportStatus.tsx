@@ -99,7 +99,7 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
           setDragOver(false);
           onFileUpload(e.dataTransfer.files);
         }}
-        className={`p-4 border border-dashed rounded-xl transition-colors text-center cursor-pointer touch-fast ${
+        className={`hidden border border-dashed p-4 text-center transition-colors cursor-pointer touch-fast md:block md:rounded-xl ${
           dragOver
             ? 'border-maroon-400 bg-maroon-400/10 text-maroon-400'
             : 'border-knight-700/40 bg-void-900 text-knight-500 hover:border-knight-700'

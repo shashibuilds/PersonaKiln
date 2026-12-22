@@ -42,6 +42,10 @@ export interface UISlice {
   // One-shot request for the Details list to reveal a section (overflow menu).
   editorSectionRequest: 'export' | 'snapshots' | null;
   setEditorSectionRequest: (request: 'export' | 'snapshots' | null) => void;
+  // Prompt tab lorebook trigger sample; shared so the header/inspector
+  // token total always matches the Prompt tab total.
+  payloadSampleInput: string;
+  setPayloadSampleInput: (input: string) => void;
 }
 
 export interface CardSlice {

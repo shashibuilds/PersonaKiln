@@ -230,7 +230,7 @@ export const Navigation: React.FC = () => {
   );
 };
 
-/** Phone top bar for sections without their own header (Library, Settings). */
+/** Phone top bar for Settings (Library has its own header). */
 export const MobileTopBar: React.FC = () => {
   const { isInstallable, promptInstall } = usePWAInstall();
   const setIsOnboardingOpen = useCardStore((state) => state.setIsOnboardingOpen);
