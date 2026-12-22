@@ -328,4 +328,123 @@ describe('chub import', () => {
     expect(result.card?.data.tags).toEqual(['my-tag']);
     expect(result.card?.data.extensions?.chub).toBeUndefined();
   });
+
+  it('gives each Chub host its own timeout signal on the PNG metadata path', async () => {
+    const pngBytes = await exportCardData(makeCard([]), 'png');
+    const signals: Record<string, AbortSignal | undefined> = {};
+    const mockFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('avatars.charhub.io')) {
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => pngBytes.slice().buffer,
+        } as Response;
+      }
+      if (url.includes('gateway.chub.ai')) {
+        signals.gateway = init?.signal ?? undefined;
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      }
+      if (url.includes('api.chub.ai')) {
+        signals.api = init?.signal ?? undefined;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ node: gatewayNode }),
+        } as Response;
+      }
+      return { ok: false, status: 400 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('test/mage');
+
+    expect(signals.gateway).toBeInstanceOf(AbortSignal);
+    expect(signals.api).toBeInstanceOf(AbortSignal);
+    expect(signals.api).not.toBe(signals.gateway);
+    expect(signals.api?.aborted).toBe(false);
+    expect(result.card?.data.extensions?.chub?.topics).toEqual(['NSFW', 'fantasy']);
+  });
+
+  it('gives each Chub host its own timeout signal on the definition fallback path', async () => {
+    const signals: Record<string, AbortSignal | undefined> = {};
+    const mockFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('avatars.charhub.io')) {
+        return { ok: false, status: 404 } as Response;
+      }
+      if (url.includes('gateway.chub.ai')) {
+        signals.gateway = init?.signal ?? undefined;
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      }
+      if (url.includes('api.chub.ai')) {
+        signals.api = init?.signal ?? undefined;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            node: {
+              ...gatewayNode,
+              definition: {
+                spec: 'chara_card_v2',
+                spec_version: '2.0',
+                data: {
+                  name: 'Chub Mage',
+                  description: 'A powerful mage from chub.ai',
+                  personality: 'Wise',
+                  first_mes: 'Greetings traveler.',
+                },
+              },
+            },
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 400 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('test/mage');
+
+    expect(signals.gateway).toBeInstanceOf(AbortSignal);
+    expect(signals.api).toBeInstanceOf(AbortSignal);
+    expect(signals.api).not.toBe(signals.gateway);
+    expect(signals.api?.aborted).toBe(false);
+    expect(result.card?.data.name).toBe('Chub Mage');
+  });
+
+  it('passes a timeout signal to the CDN PNG fetch and falls back when it aborts', async () => {
+    let cdnSignal: AbortSignal | undefined;
+    const mockFetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.includes('avatars.charhub.io')) {
+        cdnSignal = init?.signal ?? undefined;
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      }
+      if (url.includes('gateway.chub.ai')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            node: {
+              ...gatewayNode,
+              definition: {
+                spec: 'chara_card_v2',
+                spec_version: '2.0',
+                data: {
+                  name: 'Chub Mage',
+                  description: 'A powerful mage from chub.ai',
+                  personality: 'Wise',
+                  first_mes: 'Greetings traveler.',
+                },
+              },
+            },
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 400 } as Response;
+    });
+    vi.stubGlobal('fetch', mockFetch);
+
+    const result = await importChubCard('test/mage');
+
+    expect(cdnSignal).toBeInstanceOf(AbortSignal);
+    expect(result.card?.data.name).toBe('Chub Mage');
+  });
 });
