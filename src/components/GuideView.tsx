@@ -293,7 +293,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
                   <ArrowRight className="h-4 w-4 shrink-0 text-(--muted)" />
                 </h3>
                 <p className="text-[13px] text-(--muted)">
-                  Calculate token budgets and run jailbreak probes to get your Trust Rating.
+                  Calculate token budgets and run jailbreak probes for the keyword leak check.
                 </p>
               </button>
 
@@ -424,7 +424,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               AI Assistant & Character Enhancer
             </h2>
             <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-              Use the <strong>Assistant</strong> and <strong>Enhancer</strong> views to brainstorm character concepts, flesh out lorebooks, or generate optimized prompt snippets. The AI outputs prose suggestions and rewritten text snippets that you can review and manually copy into your card fields.
+              Use the <strong>Assistant</strong> and <strong>Enhancer</strong> views to brainstorm character concepts, flesh out lorebooks, or generate optimized prompt snippets. Ask the Assistant questions in plain prose, or use <strong>Propose Edits</strong> to get structured card patches you can review, selectively apply, and undo.
             </p>
           </div>
 
@@ -451,10 +451,10 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           <div>
             <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
               <Layers className="h-4 w-4 shrink-0 text-(--accent)" />
-              Always-Visible Payload Panel
+              Prompt Tab
             </h2>
             <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-              Toggle the <strong>Payload Side Panel</strong> next to the editor to inspect live token counts across compiled prompt sections (System Prompt, Description, Personality, Scenario, Lorebook, Post-History). Use the interactive sample-input field to test user message triggers and see which lorebook entries actually fire in real time.
+              Open the <strong>Prompt</strong> tab to inspect live token counts across compiled prompt sections (System Prompt, Description, Personality, Scenario, Lorebook, Post-History). Use the interactive sample-input field to test user message triggers and see which lorebook entries actually fire in real time.
             </p>
           </div>
 
@@ -471,11 +471,11 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           <div>
             <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
               <Lock className="h-4 w-4 shrink-0 text-(--accent)" />
-              Zero-Knowledge Passphrase & Key Privacy Architecture
+              Passphrase, Passkey & Key Privacy
             </h2>
             <div className="space-y-3 border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
               <p>
-                <strong>Mandatory Passphrase Encryption:</strong> Storing LLM API keys in IndexedDB strictly requires a Master Passphrase to prevent plaintext credential exposure on disk.
+                <strong>Passphrase or passkey protection:</strong> Saved LLM API keys are encrypted before they are stored in IndexedDB. Protect the vault with a master passphrase, or with a device passkey and a recovery key where supported, so keys are never stored as plaintext.
               </p>
               <p>
                 <strong>AES-256-GCM & PBKDF2:</strong> Credentials are encrypted at rest with AES-256-GCM using PBKDF2 key derivation (600,000 iterations of SHA-256 and a 16-byte random salt).
@@ -646,7 +646,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
               Data & Recovery
             </h2>
             <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-              All character cards, lorebooks, and settings reside strictly inside this browser's local storage with zero cloud synchronization. If you set a Master Passphrase and lose it, your encrypted API keys cannot be recovered by anyone. We strongly advise regularly exporting backup PNGs, JSONs, or CHARX archives of any cards and lorebooks you care about.
+              All character cards, lorebooks, and settings reside inside this browser's local storage with no cloud synchronization. If you lose your passphrase — and your recovery key, for a passkey vault — your encrypted API keys cannot be recovered by anyone. We strongly advise regularly exporting backup PNGs, JSONs, or CHARX archives of any cards and lorebooks you care about.
             </p>
           </div>
 

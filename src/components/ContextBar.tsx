@@ -185,7 +185,7 @@ export const ContextBar: React.FC = () => {
             <button
               ref={checklistTriggerRef}
               type="button"
-              aria-label={`Incomplete card: ${cardWarnings.length} issues. Show checklist`}
+              aria-label={`Incomplete card: ${cardWarnings.length} ${cardWarnings.length === 1 ? 'issue' : 'issues'}. Show checklist`}
               aria-expanded={showWarnings}
               aria-controls="card-completeness-checklist"
               onClick={() => setShowWarnings((open) => !open)}

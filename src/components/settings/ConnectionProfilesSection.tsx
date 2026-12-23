@@ -10,6 +10,7 @@ import {
 } from '../../constants/models';
 import { OpenRouterModelPicker } from '../OpenRouterModelPicker';
 import { useDialogStore } from '../../store/useDialogStore';
+import { useCardStore } from '../../store/useCardStore';
 import {
   Key,
   CheckCircle2,
@@ -21,6 +22,10 @@ import {
   Eye,
   EyeOff,
   Coins,
+  Bot,
+  Shuffle,
+  Server,
+  Lock,
 } from 'lucide-react';
 
 export interface ConnectionProfilesSectionProps {
@@ -52,6 +57,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
     customCompletionPricePer1K: undefined,
   });
 
+  const isPasskeyOnly = useCardStore((state) => state.isPasskeyOnly);
   const [activeTab, setActiveTab] = useState<'basic' | 'parameters' | 'advanced'>('basic');
   const [showApiKey, setShowApiKey] = useState(false);
   const [showPricingOverride, setShowPricingOverride] = useState(false);
@@ -65,7 +71,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
     switch (preset) {
       case 'gemini':
         setEditingProfile({
-          name: 'Google Gemini Flash',
+          name: `Google ${DEFAULT_GEMINI_MODEL}`,
           provider: 'gemini',
           model: DEFAULT_GEMINI_MODEL,
           apiKey: '',
@@ -78,7 +84,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         break;
       case 'openai':
         setEditingProfile({
-          name: 'OpenAI GPT-4o Mini',
+          name: `OpenAI ${DEFAULT_OPENAI_MODEL}`,
           provider: 'openai',
           model: DEFAULT_OPENAI_MODEL,
           apiKey: '',
@@ -91,7 +97,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         break;
       case 'openrouter':
         setEditingProfile({
-          name: 'OpenRouter DeepSeek R1',
+          name: `OpenRouter ${DEFAULT_OPENROUTER_MODEL}`,
           provider: 'openrouter',
           model: DEFAULT_OPENROUTER_MODEL,
           apiKey: '',
@@ -104,7 +110,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         break;
       case 'ollama':
         setEditingProfile({
-          name: 'Local Ollama Llama3',
+          name: `Ollama ${DEFAULT_OLLAMA_MODEL}`,
           provider: 'ollama',
           model: DEFAULT_OLLAMA_MODEL,
           apiKey: '',
@@ -367,25 +373,25 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
               onClick={() => applyPreset('gemini')}
               className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
-              ⚡ Gemini
+              <Zap className="h-4 w-4 text-(--accent)" /> Gemini
             </button>
             <button
               onClick={() => applyPreset('openai')}
               className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
-              🤖 OpenAI
+              <Bot className="h-4 w-4 text-(--accent)" /> OpenAI
             </button>
             <button
               onClick={() => applyPreset('openrouter')}
               className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
-              🔀 OpenRouter
+              <Shuffle className="h-4 w-4 text-(--accent)" /> OpenRouter
             </button>
             <button
               onClick={() => applyPreset('ollama')}
               className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
             >
-              🦙 Ollama
+              <Server className="h-4 w-4 text-(--accent)" /> Ollama
             </button>
           </div>
         </div>
@@ -425,7 +431,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                   type="text"
                   value={editingProfile.name || ''}
                   onChange={(e) => setEditingProfile({ ...editingProfile, name: e.target.value })}
-                  placeholder="e.g. Gemini 2.5 Flash Default"
+                  placeholder={`e.g. My ${DEFAULT_GEMINI_MODEL} profile`}
                   className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
                 />
               </div>
@@ -448,7 +454,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                 >
                   <option value="gemini">Google Gemini Direct</option>
                   <option value="openai">OpenAI Direct</option>
-                  <option value="openrouter">OpenRouter Router</option>
+                  <option value="openrouter">OpenRouter</option>
                   <option value="anthropic">Anthropic Claude</option>
                   <option value="ollama">Ollama / Local API</option>
                   <option value="custom">Custom OpenAI-compatible Endpoint</option>
@@ -470,7 +476,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                       type="text"
                       value={editingProfile.model || ''}
                       onChange={(e) => setEditingProfile({ ...editingProfile, model: e.target.value })}
-                      placeholder="e.g. gemini-2.5-flash, gpt-4o, etc."
+                      placeholder={`e.g. ${DEFAULT_GEMINI_MODEL}, ${DEFAULT_OPENAI_MODEL}`}
                       className="min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted) font-mono"
                     />
                   </>
@@ -496,10 +502,15 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
                     {showApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
-                <p className="mt-1 text-[13px] text-(--muted)">
-                  {isPassphraseSet
-                    ? '🔒 Encrypted with AES-GCM at rest using your Master Passphrase.'
-                    : 'You’ll be asked to create a passphrase when you save this key.'}
+                <p className="mt-1 flex items-start gap-1.5 text-[13px] text-(--muted)">
+                  <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {isPasskeyOnly
+                      ? 'Encrypted with AES-GCM at rest; your passkey protects the vault key.'
+                      : isPassphraseSet
+                        ? 'Encrypted with AES-GCM at rest using your Master Passphrase.'
+                        : 'You’ll be asked to set up passphrase or passkey protection when you save this key.'}
+                  </span>
                 </p>
               </div>
             </div>

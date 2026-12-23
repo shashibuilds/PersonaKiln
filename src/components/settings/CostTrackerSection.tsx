@@ -27,7 +27,7 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-(--text)">Running Cost Estimate</p>
             <p className="text-[13px] text-(--muted)">
-              Accumulated token usage per connection profile (stored in <code>db.settings</code>)
+              Accumulated token usage per connection profile
             </p>
           </div>
         </div>
@@ -35,7 +35,7 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           <div className="text-right">
             <span className="block text-xs text-(--muted)">
-              Est. Session Total
+              Est. Total
             </span>
             <span className="text-[15px] font-semibold text-(--accent)">
               ${getTotalEstimatedCost(profiles).toFixed(5)}

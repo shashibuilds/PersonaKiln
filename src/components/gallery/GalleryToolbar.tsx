@@ -322,7 +322,7 @@ export const GalleryToolbar: React.FC<GalleryToolbarProps> = ({
                 <Archive className="w-4 h-4 text-maroon-400 shrink-0" />
                 <div>
                   <div className="font-semibold">Export All Cards (.png ZIP)</div>
-                  <div className="text-[10px] text-knight-400">Pack all {cardsCount} cards into a PNG ZIP</div>
+                  <div className="text-[10px] text-knight-400">Pack all {cardsCount} {cardsCount === 1 ? 'card' : 'cards'} into a PNG ZIP</div>
                 </div>
               </button>
 

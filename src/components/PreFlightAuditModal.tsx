@@ -295,7 +295,7 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
         {/* Footer */}
         <div className="mt-4 pt-3 border-t border-knight-700/40 flex items-center justify-between shrink-0">
           <span className="text-xs text-knight-400">
-            {lintResult.issues.length} issues found. Checked on your device, no AI used.
+            {lintResult.issues.length} {lintResult.issues.length === 1 ? 'issue' : 'issues'} found. Checked on your device, no AI used.
           </span>
           <button
             onClick={onClose}

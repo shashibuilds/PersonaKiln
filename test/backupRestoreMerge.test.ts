@@ -269,14 +269,14 @@ describe('backup restore merge safety', () => {
     };
     const allKept = buildRestoreMessage({ ...base, cardsKept: 2, lorebooksKept: 1, settingsKept: 1 });
     expect(allKept.startsWith('Database restored!')).toBe(true);
-    expect(allKept).toContain('Kept on this device (same or newer): 2 cards, 1 lorebooks, 1 settings.');
+    expect(allKept).toContain('Kept on this device (same or newer): 2 cards, 1 lorebook, 1 setting.');
     expect(allKept).not.toContain('Skipped:');
     const nothing = buildRestoreMessage(base);
     expect(nothing.startsWith('Database restored!')).toBe(true);
     expect(nothing).not.toContain('Kept on this device');
     expect(nothing).not.toContain('Skipped:');
     const skipped = buildRestoreMessage({ ...base, cardsSkipped: 1, lorebooksSkipped: 1 });
-    expect(skipped).toContain('Skipped: 1 cards, 1 lorebooks (no ID, or could not be saved).');
+    expect(skipped).toContain('Skipped: 1 card, 1 lorebook (no ID, or could not be saved).');
     expect(skipped).not.toContain('Kept on this device');
     const withErrors = buildRestoreMessage({ ...base, errors: ['Something broke'] });
     expect(withErrors).toContain('Notes / Warnings:\nSomething broke');

@@ -32,8 +32,26 @@ async function seedOnce(): Promise<boolean> {
       cardData.data.personality = persona.personality;
       cardData.data.scenario = persona.scenario;
       cardData.data.first_mes = persona.first_mes;
+      cardData.data.alternate_greetings = [...persona.alternate_greetings];
       cardData.data.mes_example = persona.mes_example;
       cardData.data.system_prompt = persona.system_prompt;
+      if (persona.character_book && cardData.data.character_book) {
+        cardData.data.character_book = {
+          ...cardData.data.character_book,
+          name: persona.character_book.name,
+          description: persona.character_book.description,
+          entries: persona.character_book.entries.map((entry, entryIndex) => ({
+            name: entry.name,
+            keys: [...entry.keys],
+            content: entry.content,
+            extensions: {},
+            enabled: true,
+            insertion_order: (entryIndex + 1) * 10,
+            use_regex: false,
+            constant: entry.constant ?? false,
+          })),
+        };
+      }
       return {
         uuid: crypto.randomUUID(),
         name: persona.name,

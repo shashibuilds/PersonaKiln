@@ -253,7 +253,7 @@ export const SettingsView: React.FC = () => {
     <div className="px-4 pt-5">
       <h2 className="flex items-center gap-2 text-xl font-semibold text-(--text)">
         <Settings className="h-5 w-5 text-(--accent)" />
-        App Settings & Organized API Configurations
+        Settings
       </h2>
       <p className="mt-1 text-[13px] text-(--muted)">
         Configure BYOK model parameters, connection profiles, and local database backups

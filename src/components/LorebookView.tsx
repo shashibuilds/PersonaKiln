@@ -344,7 +344,7 @@ export const LorebookView: React.FC = () => {
     const merged = mergeLorebookLayers(layers, `${activeCard?.data.name || 'Character'} Composed Lorebook`);
     updateLorebook(() => merged);
     await saveActiveCard();
-    useDialogStore.getState().showAlert(`Merged ${layers.filter((l) => l.enabled).length} layers into character card lorebook!`, 'Stack Merged', 'info');
+    useDialogStore.getState().showAlert(`Merged ${layers.filter((l) => l.enabled).length} ${layers.filter((l) => l.enabled).length === 1 ? 'layer' : 'layers'} into character card lorebook!`, 'Stack Merged', 'info');
   };
 
   if (!activeCard) {
@@ -553,7 +553,7 @@ export const LorebookView: React.FC = () => {
               <BookOpen className="h-5 w-5 shrink-0 self-center text-(--accent)" aria-hidden="true" />
               {primaryLorebook.name || 'Character Lorebook'}
             </span>
-            <span className="text-[13px] font-normal text-(--muted)">{entries.length} entry(ies)</span>
+            <span className="text-[13px] font-normal text-(--muted)">{entries.length} {entries.length === 1 ? 'entry' : 'entries'}</span>
           </h2>
           <p className="mt-0.5 text-[13px] text-(--muted)">
             {mode === 'single'
@@ -800,7 +800,7 @@ export const LorebookView: React.FC = () => {
         <>
           <h3 className={`${sectionHeaderClass} flex items-center gap-2`}>
             <Layers className="h-4 w-4 text-(--accent)" aria-hidden="true" />
-            Active Layered Lorebook Stack ({layers.length} Layers)
+            Active Layered Lorebook Stack ({layers.length} {layers.length === 1 ? 'Layer' : 'Layers'})
           </h3>
           <p className="px-4 text-[13px] text-(--muted)">
             Compose character lore, world settings, and faction codices simultaneously
@@ -842,7 +842,7 @@ export const LorebookView: React.FC = () => {
                         className="flex min-h-11 w-full items-center rounded-[8px] px-3 text-left text-sm text-(--text) touch-fast hover:bg-(--bg)"
                       >
                         <span className="truncate">
-                          {lb.name} ({lb.lorebook.entries.length} entries)
+                          {lb.name} ({lb.lorebook.entries.length} {lb.lorebook.entries.length === 1 ? 'entry' : 'entries'})
                         </span>
                       </button>
                     ))}
@@ -889,7 +889,7 @@ export const LorebookView: React.FC = () => {
                     )}
                   </span>
                   <span className="block truncate text-[13px] text-(--muted)">
-                    {layer.lorebook?.entries?.length || 0} entry(ies) • Budget:{' '}
+                    {layer.lorebook?.entries?.length || 0} {(layer.lorebook?.entries?.length || 0) === 1 ? 'entry' : 'entries'} • Budget:{' '}
                     {layer.lorebook?.token_budget || 1000} tokens
                   </span>
                 </span>
@@ -1026,7 +1026,7 @@ export const LorebookView: React.FC = () => {
                           Trigger Key Collision: "{col.key}"
                         </span>
                         <span className="text-[13px] text-(--muted)">
-                          Matches {col.entries.length} entries across stack
+                          Matches {col.entries.length} {col.entries.length === 1 ? 'entry' : 'entries'} across stack
                         </span>
                       </div>
 
