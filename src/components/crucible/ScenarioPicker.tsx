@@ -70,7 +70,7 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
         <Bot className="h-4 w-4 text-(--accent)" aria-hidden="true" />
         Scripted Scenario
       </h3>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2">
+      <div className="flex flex-col items-stretch gap-3 px-4 py-2 sm:flex-row sm:items-center">
         <p className="min-w-0 flex-1 text-[13px] text-(--muted)">
           Runs a scripted multi-turn conversation against the card. The replies are scanned for AI-disclaimer phrases (keyword check); no AI scores them.
         </p>
@@ -98,7 +98,7 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
             </button>
 
             {isGroupPickerOpen && (
-              <div className="absolute right-0 z-20 mt-2 max-h-80 w-64 overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-2 shadow-lg custom-scrollbar">
+              <div className="absolute left-0 z-20 mt-2 max-h-80 w-[min(16rem,calc(100vw-2rem))] overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-2 shadow-lg custom-scrollbar sm:left-auto sm:right-0">
                 <p className="px-2 pt-1 pb-2 text-xs font-semibold uppercase tracking-wide text-(--muted)">
                   Add characters to scene
                 </p>
@@ -157,8 +157,7 @@ export const ScenarioPicker: React.FC<ScenarioPickerProps> = ({
       </div>
 
       {/* Persona & Turn Selection Controls */}
-      <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-(--line) px-4 py-2">
-        <span className="text-[15px] font-semibold text-(--text)">Select Tester Persona:</span>
+      <div className="flex min-h-14 flex-wrap items-center justify-end gap-3 border-b border-(--line) px-4 py-2">
         <div className="flex items-center gap-2">
           <span className="text-[13px] text-(--muted)">Turn Length:</span>
           <select

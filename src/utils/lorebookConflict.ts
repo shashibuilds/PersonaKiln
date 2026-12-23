@@ -1,5 +1,6 @@
 import type { Lorebook, LorebookEntry } from '../schemas/cardSchema';
 import { countTokens } from './tokenizer';
+import { scanLorebook } from './lorebookScan';
 
 export interface LorebookLayer {
   id: string;
@@ -46,6 +47,7 @@ export interface LorebookConflictAnalysis {
   totalEntriesCount: number;
   duplicateEntriesCount: number;
   activeEntriesCount: number;
+  firedTokensCount: number;
   totalTokensCount: number;
 }
 
@@ -281,8 +283,24 @@ export function analyzeLorebookConflicts(
 
   const totalEntriesCount = allFlatEntries.length;
   const duplicateEntriesCount = shadowedEntries.filter((s) => s.reason === 'duplicate_content').length;
-  const activeEntriesCount = totalEntriesCount - shadowedEntries.length;
   const totalTokensCount = allFlatEntries.reduce((sum, item) => sum + item.tokens, 0);
+
+  // Live simulator: entries that actually fire for the sample text,
+  // using the same activation rules as scanLorebook (constant entries
+  // always fire; keyword/regex/selective matching, recursive scanning
+  // and the token budget all apply). Shadowed/dropped analysis above
+  // stays a separate, sample-independent report.
+  const fired = scanLorebook(
+    {
+      extensions: {},
+      entries: activeLayers.flatMap((layer) => layer.lorebook?.entries || []),
+      token_budget: effectiveBudget,
+      recursive_scanning: activeLayers.some((l) => l.lorebook.recursive_scanning !== false),
+    },
+    sampleText
+  );
+  const activeEntriesCount = fired.activatedEntries.length;
+  const firedTokensCount = fired.totalTokensConsumed;
 
   return {
     layers,
@@ -290,7 +308,8 @@ export function analyzeLorebookConflicts(
     shadowedEntries,
     totalEntriesCount,
     duplicateEntriesCount,
-    activeEntriesCount: Math.max(0, activeEntriesCount),
+    activeEntriesCount,
+    firedTokensCount,
     totalTokensCount,
   };
 }

@@ -75,12 +75,12 @@ describe('SettingsView and Sub-sections', () => {
     render(<SettingsView />);
 
     // Switch to parameters tab
-    const paramTab = screen.getByRole('button', { name: /2\. Generation Parameters/i });
+    const paramTab = screen.getByRole('button', { name: 'Parameters' });
     fireEvent.click(paramTab);
     expect(screen.getByText(/Max Output Tokens/i)).toBeDefined();
 
     // Switch to advanced tab
-    const advTab = screen.getByRole('button', { name: /3\. Pricing/i });
+    const advTab = screen.getByRole('button', { name: 'Pricing' });
     fireEvent.click(advTab);
     expect(screen.getByText(/Override Pricing/i)).toBeDefined();
   });

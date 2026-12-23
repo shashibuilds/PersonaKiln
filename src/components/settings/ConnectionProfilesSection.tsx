@@ -55,7 +55,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
   const [activeTab, setActiveTab] = useState<'basic' | 'parameters' | 'advanced'>('basic');
   const [showApiKey, setShowApiKey] = useState(false);
   const [showPricingOverride, setShowPricingOverride] = useState(false);
-  const [testStatus, setTestStatus] = useState<{ loading: boolean; message?: string; success?: boolean } | null>(null);
+  const [testStatus, setTestStatus] = useState<{ loading: boolean; message?: string; success?: boolean; source?: 'active' | 'form' } | null>(null);
 
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
 
@@ -118,20 +118,20 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
     }
   };
 
-  const handleTestConnection = async (profToTest?: ConnectionProfile) => {
+  const handleTestConnection = async (profToTest?: ConnectionProfile, source: 'active' | 'form' = 'form') => {
     const target = profToTest || (editingProfile as ConnectionProfile);
     if (!target.provider) {
       await useDialogStore.getState().showAlert('Please specify a provider first.', 'Missing Provider', 'warning');
       return;
     }
 
-    setTestStatus({ loading: true });
+    setTestStatus({ loading: true, source });
     const startTime = Date.now();
 
     try {
       const res = await sendLLMRequest(target as ConnectionProfile, {
         messages: [{ role: 'user', content: 'Respond with exactly the single word OK.' }],
-        maxTokens: 10,
+        maxTokens: 128,
         temperature: 0.1,
       });
 
@@ -139,6 +139,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
       setTestStatus({
         loading: false,
         success: true,
+        source,
         message: `Connected successfully in ${elapsed}ms! Response: "${res.text.trim()}"`,
       });
     } catch (err) {
@@ -146,6 +147,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
       setTestStatus({
         loading: false,
         success: false,
+        source,
         message: `Connection failed: ${message}`,
       });
     }
@@ -215,31 +217,53 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
     setTestStatus({
       loading: false,
       success: true,
+      source: 'form',
       message: `Profile "${prof.name}" saved successfully to local database and activated!`,
     });
   };
+
+  const testStatusBox = testStatus && (
+    <div
+      role="status"
+      className={`flex items-center justify-between rounded-[10px] border px-4 py-3 text-sm ${
+        testStatus.loading
+          ? 'border-(--line) bg-(--surface) text-(--accent) animate-pulse'
+          : testStatus.success
+          ? 'border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400'
+          : 'border-red-300 bg-red-100 text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400'
+      }`}
+    >
+      <span>{testStatus.loading ? 'Pinging endpoint...' : testStatus.message}</span>
+    </div>
+  );
 
   return (
     <section>
       <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Connections</h3>
       {/* Active Profile Quick Status Bar */}
       {activeProfile && (
-        <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
-          <Zap className="h-5 w-5 shrink-0 text-(--accent)" />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold text-(--text)">{activeProfile.name}</p>
-            <p className="text-[13px] text-(--muted)">
-              Active Connection · {activeProfile.provider} • {activeProfile.model}
-            </p>
+        <div className="flex min-h-14 flex-col items-stretch gap-3 border-b border-(--line) px-4 py-2 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <Zap className="h-5 w-5 shrink-0 text-(--accent)" />
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold text-(--text)">{activeProfile.name}</p>
+              <p className="text-[13px] text-(--muted)">
+                Active Connection · {activeProfile.provider} • {activeProfile.model}
+              </p>
+            </div>
           </div>
 
           <button
-            onClick={() => handleTestConnection(activeProfile)}
-            className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
+            onClick={() => handleTestConnection(activeProfile, 'active')}
+            disabled={testStatus?.loading}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-(--clay) px-4 text-sm font-semibold text-white touch-fast disabled:opacity-50"
           >
             <Activity className="h-4 w-4" /> Test Active Connection
           </button>
         </div>
+      )}
+      {testStatus?.source === 'active' && (
+        <div className="border-b border-(--line) px-4 py-2">{testStatusBox}</div>
       )}
 
       {/* Connection Profiles List */}
@@ -370,9 +394,9 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         <div className="flex overflow-x-auto border-b border-(--line)">
           {(
             [
-              { id: 'basic', label: '1. Basic & Credentials', Icon: Globe },
-              { id: 'parameters', label: '2. Generation Parameters', Icon: Sliders },
-              { id: 'advanced', label: '3. Pricing', Icon: Coins },
+              { id: 'basic', label: 'Basic', Icon: Globe },
+              { id: 'parameters', label: 'Parameters', Icon: Sliders },
+              { id: 'advanced', label: 'Pricing', Icon: Coins },
             ] as const
           ).map(({ id, label, Icon }) => (
             <button
@@ -610,20 +634,7 @@ export const ConnectionProfilesSection: React.FC<ConnectionProfilesSectionProps>
         )}
 
         {/* Connection Test Status Output */}
-        {testStatus && (
-          <div
-            role="status"
-            className={`flex items-center justify-between rounded-[10px] border px-4 py-3 text-sm ${
-              testStatus.loading
-                ? 'border-(--line) bg-(--surface) text-(--accent) animate-pulse'
-                : testStatus.success
-                ? 'border-emerald-300 bg-emerald-100 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-400'
-                : 'border-red-300 bg-red-100 text-red-600 dark:border-red-800 dark:bg-red-950 dark:text-red-400'
-            }`}
-          >
-            <span>{testStatus.loading ? 'Pinging endpoint...' : testStatus.message}</span>
-          </div>
-        )}
+        {testStatus?.source !== 'active' && testStatusBox}
 
         {/* Bottom Actions - Sticky on Mobile */}
         <div className="flex flex-wrap items-center gap-2">

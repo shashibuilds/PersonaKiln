@@ -282,7 +282,7 @@ export const SettingsView: React.FC = () => {
     <div className="mx-auto w-full max-w-3xl bg-(--bg) pb-[calc(72px+env(safe-area-inset-bottom,0px))] text-(--text) md:pb-6">
       {openSection ? (
         <>
-          <div className="flex min-h-[52px] items-center gap-1 border-b border-(--line) px-2">
+          <div className="sticky top-0 z-10 flex min-h-[52px] items-center gap-1 border-b border-(--line) bg-(--bg) px-2 pt-[env(safe-area-inset-top,0px)]">
             <button
               type="button"
               onClick={handleBackToList}

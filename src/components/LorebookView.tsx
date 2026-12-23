@@ -1138,13 +1138,13 @@ export const LorebookView: React.FC = () => {
                       style={{
                         width: `${Math.min(
                           100,
-                          (conflictAnalysis.totalTokensCount / (primaryLorebook.token_budget || 1000)) * 100
+                          (conflictAnalysis.firedTokensCount / (primaryLorebook.token_budget || 1000)) * 100
                         )}%`,
                       }}
                     />
                   </div>
                   <div className="text-right text-xs text-(--muted)">
-                    {conflictAnalysis.totalTokensCount} / {primaryLorebook.token_budget || 1000} token budget
+                    {conflictAnalysis.firedTokensCount} / {primaryLorebook.token_budget || 1000} token budget
                   </div>
                 </div>
               </div>

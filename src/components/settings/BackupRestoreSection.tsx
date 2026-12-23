@@ -54,6 +54,7 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
     includeKeys: boolean;
   }>({ isOpen: false, format: 'json', hasPlaintext: false, includeKeys: true });
 
+  const hasSavedKeys = profiles.some((p) => Boolean(p.apiKey));
   const closeExportModal = () => setExportModalState(prev => ({ ...prev, isOpen: false }));
   const exportModalRef = useModalA11y(exportModalState.isOpen, closeExportModal) as React.RefObject<HTMLDivElement>;
 
@@ -194,14 +195,18 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
           </button>
           
           <div className="flex items-center gap-3 mb-4">
-            <div className={`flex h-10 w-10 shrink-0 items-center justify-center ${exportModalState.hasPlaintext ? 'text-amber-700 dark:text-amber-300' : 'text-(--accent)'}`}>
-              {exportModalState.hasPlaintext ? <AlertTriangle className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center ${exportModalState.includeKeys && hasSavedKeys && exportModalState.hasPlaintext ? 'text-amber-700 dark:text-amber-300' : 'text-(--accent)'}`}>
+              {exportModalState.includeKeys && hasSavedKeys
+                ? exportModalState.hasPlaintext ? <AlertTriangle className="w-5 h-5" /> : <Lock className="w-5 h-5" />
+                : <Database className="w-5 h-5" />}
             </div>
             <div>
               <h2 className="text-lg font-semibold text-(--text)">
                 {!exportModalState.includeKeys
                   ? 'Export Backup (no API keys)'
-                  : exportModalState.hasPlaintext ? 'Export Plaintext Keys' : 'Export Encrypted Backup'}
+                  : !hasSavedKeys
+                    ? 'Export Backup'
+                    : exportModalState.hasPlaintext ? 'Export Plaintext Keys' : 'Export Encrypted Backup'}
               </h2>
             </div>
           </div>
@@ -217,7 +222,11 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
                 />
                 <span>Include API keys in this backup</span>
               </label>
-              {exportModalState.includeKeys && isPasskeyOnly ? (
+              {exportModalState.includeKeys && !hasSavedKeys ? (
+                <p className="text-[13px] leading-relaxed text-(--muted)">
+                  No API keys are saved in any connection profile, so this backup will not contain any keys.
+                </p>
+              ) : exportModalState.includeKeys && isPasskeyOnly ? (
                 <p className="text-[13px] leading-relaxed text-amber-700 dark:text-amber-300">
                   Your keys are locked to a passkey. A device without the same passkey may not be able to open them. Leave keys out and enter them again on the new device, or keep this file only for this device.
                 </p>
@@ -227,7 +236,7 @@ export const BackupRestoreSection: React.FC<BackupRestoreSectionProps> = ({
                 </p>
               ) : null}
             </div>
-            {exportModalState.includeKeys && (
+            {exportModalState.includeKeys && hasSavedKeys && (
               exportModalState.hasPlaintext ? (
                 <p>
                   This backup file will contain <strong className="text-amber-700 dark:text-amber-300">unencrypted API keys</strong> because some of your profiles are not encrypted. You should store and share this file with the same care as a password.

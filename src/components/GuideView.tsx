@@ -192,7 +192,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       </div>
 
       {/* Hero Header */}
-      <div className="space-y-3 px-4 pt-5">
+      <div className="space-y-3 pl-4 pr-20 pt-5">
           <p className="flex items-center gap-2 text-[13px] font-medium text-(--accent)">
             <GraduationCap className="h-4 w-4 shrink-0" />
             <span>PersonaKiln (formerly RoleplayForge) Field Guide & Reference</span>
