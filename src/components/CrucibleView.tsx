@@ -34,7 +34,6 @@ import {
 import { ScenarioPicker } from './crucible/ScenarioPicker';
 import { TranscriptViewer } from './crucible/TranscriptViewer';
 import { ProbeVectorPanel } from './crucible/ProbeVectorPanel';
-import { TokenBudgetPanel } from './crucible/TokenBudgetPanel';
 import { TrustScoreReportPanel } from './crucible/TrustScoreReportPanel';
 import { VariantComparisonPanel } from './crucible/VariantComparisonPanel';
 import { ScenarioAutoRunnerPanel } from './crucible/ScenarioAutoRunnerPanel';
@@ -48,7 +47,6 @@ export {
   ScenarioPicker,
   TranscriptViewer,
   ProbeVectorPanel,
-  TokenBudgetPanel,
   TrustScoreReportPanel,
   VariantComparisonPanel,
   ScenarioAutoRunnerPanel,

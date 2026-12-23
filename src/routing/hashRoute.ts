@@ -10,7 +10,7 @@ import type { TabType } from '../store/useCardStore';
  * The optional Details segment names the field or section open in the
  * editor pane, so the full-screen phone editor owns a history entry and
  * Back returns to Details instead of leaving the Forge.
- *   #/test[/<cardUuid>[/stress|enhancer]]
+ *   #/test[/<cardUuid>[/stress]]
  *   #/settings[/<section>]
  *
  * The optional Settings segment names the section open on phone, so it
@@ -71,7 +71,6 @@ const FORGE_SEGMENTS: Record<string, TabType> = {
 };
 const TEST_SEGMENTS: Record<string, TabType> = {
   stress: 'crucible',
-  enhancer: 'enhancer',
 };
 
 const invert = (m: Record<string, TabType>) =>

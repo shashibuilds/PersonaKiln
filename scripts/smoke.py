@@ -9,8 +9,8 @@ What it does: writes a small CCv3 test card to a temp file, imports it through
 the Library file input, edits it (autosave, no Save button), reloads to prove
 it persisted in IndexedDB, edits again and reloads immediately, inside the
 800 ms autosave window, to prove the local draft recovery keeps the edit,
-walks Library/Forge (Details/Lorebook/Prompt/Assist)/Test (Stress tests/
-Enhancer)/Settings/Guide at 390x844 (touch) using the bottom tab bar, the
+walks Library/Forge (Details/Lorebook/Prompt/Assist)/Test (Stress tests)/
+Settings/Guide at 390x844 (touch) using the bottom tab bar, the
 Forge/Test section tabs, the Details field rows and editor pane, and the
 Settings section rows, exports the card as JSON from Cover art & export, then
 proves a full backup round trip: Settings > Backup and restore exports the
@@ -298,16 +298,11 @@ async def main():
             return "pass" if value == "draft note" else f"fail: creator notes show {value[:100]!r}"
         await run_check(pg, "edit then immediate reload (draft recovery)", edit_reload_draft)
 
-        # Forge section tabs, then the Test and Settings bottom tabs;
-        # Enhancer is a section tab inside Test.
-        for tab in ["Details", "Lorebook", "Prompt", "Assist", "Test", "Enhancer", "Settings"]:
+        # Forge section tabs, then the Test and Settings bottom tabs.
+        for tab in ["Details", "Lorebook", "Prompt", "Assist", "Test", "Settings"]:
             async def screen(tab=tab):
                 if tab in ("Test", "Settings"):
                     await primary_tab(pg, tab)
-                elif tab == "Enhancer":
-                    await primary_tab(pg, "Test")
-                    await pg.get_by_role("button", name="Enhancer", exact=True).first.click(timeout=5000)
-                    await settle(pg)
                 else:
                     await primary_tab(pg, "Forge")
                     await pg.get_by_role("button", name=tab, exact=True).first.click(timeout=5000)

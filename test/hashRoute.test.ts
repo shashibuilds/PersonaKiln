@@ -13,7 +13,7 @@ describe('hash routes', () => {
   it('parses card and sub-tab segments', () => {
     expect(parseHash('#/forge/abc-123/lorebook')).toEqual({ tab: 'lorebook', cardUuid: 'abc-123' });
     expect(parseHash('#/forge/abc-123')).toEqual({ tab: 'editor', cardUuid: 'abc-123' });
-    expect(parseHash('#/test/abc-123/enhancer')).toEqual({ tab: 'enhancer', cardUuid: 'abc-123' });
+    expect(parseHash('#/test/abc-123/stress')).toEqual({ tab: 'crucible', cardUuid: 'abc-123' });
   });
 
   it('parses settings section segments', () => {
@@ -35,7 +35,7 @@ describe('hash routes', () => {
   });
 
   it('round-trips every tab with a card', () => {
-    const tabs: TabType[] = ['gallery', 'editor', 'lorebook', 'payload', 'assistant', 'crucible', 'enhancer', 'settings'];
+    const tabs: TabType[] = ['gallery', 'editor', 'lorebook', 'payload', 'assistant', 'crucible', 'settings'];
     for (const tab of tabs) {
       const hash = serializeRoute({ tab, cardUuid: 'card-1' });
       const parsed = parseHash(hash)!;

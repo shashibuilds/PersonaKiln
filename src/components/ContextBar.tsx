@@ -6,7 +6,6 @@ import {
   FlaskConical,
   Bot,
   ShieldAlert,
-  Sparkles,
   AlertTriangle,
   Undo,
   Redo,
@@ -30,7 +29,6 @@ const WORKSPACE_SUB_TABS: { id: TabType; label: string; icon: React.ReactNode }[
 
 const LAB_SUB_TABS: { id: TabType; label: string; icon: React.ReactNode }[] = [
   { id: 'crucible', label: 'Stress tests', icon: <ShieldAlert className="w-3.5 h-3.5 shrink-0" /> },
-  { id: 'enhancer', label: 'Enhancer', icon: <Sparkles className="w-3.5 h-3.5 shrink-0" /> },
 ];
 
 /**

@@ -6,7 +6,7 @@ Usage (from repo root, after `npm ci && npx vite build`):
   npx vite preview --port 4173 &
   RF_URL=http://127.0.0.1:4173/ RF_CARD=/path/to/card.json RF_OUT=/tmp/shots python3 scripts/ui-audit.py
 
-What it does: imports RF_CARD, walks Library/Details/Lorebook/Prompt/Assist/Test/Enhancer/Settings/Guide
+What it does: imports RF_CARD, walks Library/Details/Lorebook/Prompt/Assist/Test/Settings/Guide
 at 390x844 (dark, then light for Library/Guide) and 1280x800, saves screenshots, and prints per-screen
 metrics: horizontal overflow, tap targets under 44px, text under 12px, axe violations (non-minor).
 Also checks the Back button against the Guide overlay. bypass_csp is on only so axe can be injected.
@@ -69,7 +69,6 @@ async def main():
         for t, n in [("Lorebook", "04_lorebook"), ("Prompt", "05_prompt"), ("Assist", "06_assist")]:
             await pg.get_by_role("button", name=t, exact=False).first.click(); await snap(pg, n)
         await pg.get_by_role("button", name="Test", exact=True).first.click(); await snap(pg, "07_test")
-        await pg.get_by_role("button", name="Enhancer", exact=False).first.click(); await snap(pg, "08_enhancer")
         await pg.get_by_role("button", name="Settings", exact=True).first.click(); await snap(pg, "09_settings")
         await pg.get_by_role("button", name="Light Theme").first.click(); await pg.wait_for_timeout(900)
         await pg.get_by_role("button", name="Library", exact=True).first.click(); await snap(pg, "10_library_light")
