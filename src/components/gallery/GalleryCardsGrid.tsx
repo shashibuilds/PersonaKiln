@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { StoredCard } from '../../db';
 import type { TabType } from '../../store/useCardStore';
-import { getCardCoverUrl } from './galleryUtils';
+import { useCardCoverUrl } from '../../hooks/useCardCoverUrl';
 import { CardAvatar } from '../CardAvatar';
 import {
   DndContext,
@@ -81,7 +81,7 @@ export const SortableCard: React.FC<SortableCardProps> = ({
     zIndex: isDragging ? 50 : 'auto',
   };
 
-  const previewUri = getCardCoverUrl(card);
+  const previewUri = useCardCoverUrl(card);
 
   return (
     <div

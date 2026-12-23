@@ -21,7 +21,7 @@ import {
 import type { StoredCard } from '../db';
 import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
-import { getCardCoverUrl } from './GalleryView';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 
 // AssistantView.tsx
 
@@ -56,12 +56,11 @@ export const AssistantView: React.FC = () => {
 
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid) || profiles[0];
 
-  const coverUrl = activeCard
-    ? getCardCoverUrl({
-        cardData: activeCard,
-        embeddedAssets: activeCardEmbeddedAssets,
-      } as StoredCard)
-    : null;
+  const coverUrl = useCardCoverUrl(
+    activeCard
+      ? ({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
+      : null
+  );
 
   const lorebookEntries = activeCard?.data.character_book?.entries || [];
 
