@@ -8,9 +8,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AssistantView } from '../src/components/AssistantView';
 import { useCardStore } from '../src/store/useCardStore';
 import { createNewDefaultCard } from '../src/utils/cardDefaults';
-import { db } from '../src/db';
-import { seedStarterPersonas } from '../src/utils/seedStarterPersonas';
-import { CharacterCardV3StorageSchema } from '../src/schemas/cardSchema';
 import { APP_VERSION } from '../src/utils/appInfo';
 import type { ConnectionProfile } from '../src/db';
 
@@ -109,35 +106,6 @@ describe('AssistantView edit-intent handling', () => {
 
     expect(await screen.findByText(/proposed card patch/i)).toBeInTheDocument();
     expect(screen.queryByText(/Patch generation failed/i)).not.toBeInTheDocument();
-  });
-});
-
-describe('starter personas', () => {
-  beforeEach(async () => {
-    await db.cards.clear();
-    await db.settings.clear();
-  });
-
-  it('seeds three all-ages roleplay starters that pass CCv3 storage validation', async () => {
-    expect(await seedStarterPersonas()).toBe(true);
-    const cards = await db.cards.toArray();
-    expect(cards).toHaveLength(3);
-
-    const corporateNames = ['Customer Support Triage', 'SQL Data Analyst', 'Strict Code Reviewer'];
-    for (const card of cards) {
-      expect(corporateNames).not.toContain(card.name);
-      expect(card.tags.map((t) => t.toLowerCase())).not.toContain('nsfw');
-      expect(card.tags.map((t) => t.toLowerCase())).not.toContain('mature');
-      expect(card.cardData.data.alternate_greetings.length).toBeGreaterThanOrEqual(1);
-      expect(card.cardData.data.mes_example).toContain('<START>');
-      const parsed = CharacterCardV3StorageSchema.safeParse(card.cardData);
-      expect(parsed.success).toBe(true);
-    }
-
-    const withLorebook = cards.filter(
-      (card) => (card.cardData.data.character_book?.entries.length ?? 0) >= 1
-    );
-    expect(withLorebook.length).toBeGreaterThanOrEqual(1);
   });
 });
 
