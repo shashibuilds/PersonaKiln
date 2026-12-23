@@ -1,4 +1,5 @@
-import JSZip from 'jszip';
+// jszip is lazy-loaded on import/export paths only, keeping it out of the initial bundle.
+const loadJSZip = async () => (await import('jszip')).default;
 import { db, stripRemovedProfileFields, type StoredCard, type StoredLorebook, type ConnectionProfile, type AppSetting } from '../db';
 import { decryptText } from '../utils/crypto';
 import { useCardStore } from '../store/useCardStore';
@@ -111,7 +112,7 @@ export async function createFullBackupJson(includeApiKeys: boolean = false): Pro
 }
 
 export async function createFullBackupZip(includeApiKeys: boolean = false): Promise<Uint8Array> {
-  const zip = new JSZip();
+  const zip = new (await loadJSZip())();
   const jsonStr = await createFullBackupJson(includeApiKeys);
   zip.file('backup.json', jsonStr);
 
@@ -169,7 +170,7 @@ export async function parseBackupPayload(input: string | Uint8Array): Promise<Fu
   }
 
   if (input.length >= 4 && input[0] === 0x50 && input[1] === 0x4b && input[2] === 0x03 && input[3] === 0x04) {
-    const zip = await JSZip.loadAsync(input);
+    const zip = await (await loadJSZip()).loadAsync(input);
     const backupFile = zip.file('backup.json');
     if (backupFile) {
       const text = await backupFile.async('text');
@@ -216,7 +217,7 @@ export async function restoreFullBackup(
     backupData = validateParsedBackup(JSON.parse(input));
   } else {
     if (input.length >= 4 && input[0] === 0x50 && input[1] === 0x4b && input[2] === 0x03 && input[3] === 0x04) {
-      const zip = await JSZip.loadAsync(input);
+      const zip = await (await loadJSZip()).loadAsync(input);
       const backupFile = zip.file('backup.json');
       if (backupFile) {
         const text = await backupFile.async('text');

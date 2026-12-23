@@ -1,4 +1,5 @@
-import JSZip from 'jszip';
+// jszip is lazy-loaded on import/export paths only, keeping it out of the initial bundle.
+const loadJSZip = async () => (await import('jszip')).default;
 import {
   CharacterCardV3Schema,
   type CharacterCardV3,
@@ -38,7 +39,7 @@ function isCharacterCardJson(parsed: unknown): parsed is Record<string, unknown>
  * Reads a .charx zip file buffer and returns the validated CharacterCardV3 object and embedded assets.
  */
 export async function readCardFromCharx(zipBuffer: Uint8Array): Promise<ReadCharxResult> {
-  const zip = await JSZip.loadAsync(zipBuffer);
+  const zip = await (await loadJSZip()).loadAsync(zipBuffer);
   const entries = Object.entries(zip.files);
 
   if (entries.length > MAX_ENTRIES) {
@@ -175,7 +176,7 @@ export async function writeCardToCharx(
   card: CharacterCardV3,
   embeddedAssets: Record<string, Uint8Array> = {}
 ): Promise<Uint8Array> {
-  const zip = new JSZip();
+  const zip = new (await loadJSZip())();
 
   const validatedCard = CharacterCardV3Schema.parse(card);
   zip.file('card.json', JSON.stringify(validatedCard, null, 2));

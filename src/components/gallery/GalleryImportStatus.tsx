@@ -50,7 +50,7 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
 
   const importSummary = useMemo(() => {
     const parts: string[] = [
-      importedCount !== null ? `Imported ${importedCount} cards` : 'Import complete',
+      importedCount !== null ? `Imported ${importedCount} ${importedCount === 1 ? 'card' : 'cards'}` : 'Import complete',
     ];
     if (details.length > 0) parts.push(`${details.length} V3 defaults applied`);
     if (warnings.length > 0) {

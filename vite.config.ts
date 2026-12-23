@@ -20,10 +20,10 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'prompt',
-        injectRegister: 'script',
+        injectRegister: 'script-defer',
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-          globIgnores: ['**/vendor-genai-*.js'],
+          globIgnores: ['**/vendor-genai-*.js', '**/vendor-jszip-*.js', '**/vendor-tokenizer-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/manifest\.webmanifest$/, /^\/_headers$/],

@@ -109,6 +109,21 @@ async def settle(pg):
     await pg.wait_for_timeout(700)
 
 
+async def wait_past_skeleton(pg, timeout_ms=10000):
+    # Loading skeleton rows use animate-pulse; wait until none remain.
+    waited = 0
+    while waited < timeout_ms:
+        if await pg.locator(".animate-pulse").count() == 0:
+            return
+        await pg.wait_for_timeout(200)
+        waited += 200
+
+
+async def capture(pg, name):
+    await wait_past_skeleton(pg)
+    await pg.screenshot(path=f"{OUT}/capture-{shot_name(name)}-390x844.png")
+
+
 async def visible(loc):
     return await loc.count() > 0 and await loc.first.is_visible()
 
@@ -261,6 +276,41 @@ async def main():
             return "pass"
         await run_check(pg, "import", do_import)
 
+        async def import_banner_copy():
+            await wait_past_skeleton(pg)
+            await capture(pg, "import banner")
+            copy_btn = pg.get_by_role("button", name="Copy Import results")
+            if await copy_btn.count() == 0:
+                return "not covered: no import report banner for this card"
+            await copy_btn.first.click()
+            await pg.wait_for_timeout(300)
+            label = await copy_btn.first.inner_text()
+            status = pg.get_by_role("status")
+            live = await status.first.inner_text() if await status.count() else ""
+            if "Copied" in label or "copied" in live:
+                return "pass"
+            # Clipboard denied in headless: selectable fallback must appear.
+            fallback = pg.get_by_label("Import results copy text")
+            return "pass" if await fallback.count() else "fail: no Copied state or fallback"
+        await run_check(pg, "import banner copy state", import_banner_copy)
+
+        async def select_mode_capture():
+            await primary_tab(pg, "Library")
+            await wait_past_skeleton(pg)
+            select = pg.get_by_role("button", name="Select", exact=True)
+            if await select.count() == 0:
+                return "not covered: no Select control"
+            await select.first.click()
+            await settle(pg)
+            await capture(pg, "select mode")
+            result = await screen_ok(pg)
+            done = pg.get_by_role("button", name="Done", exact=True)
+            if await done.count():
+                await done.first.click()
+                await settle(pg)
+            return result
+        await run_check(pg, "select mode capture", select_mode_capture)
+
         async def do_open():
             await open_card(pg)
             value = await field_value(pg, "Character name")
@@ -306,6 +356,25 @@ async def main():
                     await settle(pg)
                 return await screen_ok(pg)
             await run_check(pg, f"screen {tab}", screen)
+            if tab == "Prompt":
+                async def forge_prompt_expanded():
+                    expand = pg.get_by_role("button", name="Expand Live payload breakdown")
+                    if await expand.count() == 0:
+                        return "not covered: no payload report shell"
+                    await expand.first.click()
+                    await settle(pg)
+                    await capture(pg, "forge prompt expanded")
+                    evicted = await pg.get_by_text("Evicted (", exact=False).count()
+                    await pg.get_by_role("button", name="Close Live payload breakdown").first.click()
+                    await settle(pg)
+                    return "pass" if evicted else "fail: Evicted section missing"
+                await run_check(pg, "forge prompt expanded evicted", forge_prompt_expanded)
+            if tab == "Test":
+                async def stress_capture():
+                    await wait_past_skeleton(pg)
+                    await capture(pg, "stress tests")
+                    return await screen_ok(pg)
+                await run_check(pg, "stress tests capture", stress_capture)
         # Guide lives in the Library header.
         async def guide():
             await primary_tab(pg, "Library")

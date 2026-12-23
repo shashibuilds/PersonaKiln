@@ -338,7 +338,7 @@ export const ChatPreviewModal: React.FC = () => {
     : '';
   const lorebookReportText = [
     '# Lorebook Debug',
-    `${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`,
+    `${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.evictedEntries.length || 0} evicted · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`,
     ...(lorebookDebug?.activatedEntries.length
       ? lorebookDebug.activatedEntries.flatMap((res) => [
           '',
@@ -347,6 +347,11 @@ export const ChatPreviewModal: React.FC = () => {
           res.entry.content,
         ])
       : ['', 'No lorebook entries triggered for the current context.']),
+    '',
+    `## Evicted (${lorebookDebug?.evictedEntries.length || 0})`,
+    ...(lorebookDebug?.evictedEntries.length
+      ? lorebookDebug.evictedEntries.map((res) => `- ${lorebookEntryTitle(res.entry)} (${res.tokens}t, Evicted)`)
+      : ['- none displaced by token budget or first-message scan']),
   ].join('\n');
   const allGreetings = [
     d.first_mes || 'Hello!',
@@ -903,7 +908,7 @@ export const ChatPreviewModal: React.FC = () => {
 
               <ReportShell
                 title="Lorebook Debug"
-                summary={`${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`}
+                summary={`${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.evictedEntries.length || 0} evicted · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`}
                 copyText={lorebookReportText}
               >
                 {(!lorebookDebug || lorebookDebug.activatedEntries.length === 0) ? (
@@ -939,6 +944,22 @@ export const ChatPreviewModal: React.FC = () => {
                     ))}
                   </div>
                 )}
+                <div className="border-t border-(--line) py-2">
+                  <h5 className="text-[13px] font-semibold text-(--text)">
+                    Evicted ({lorebookDebug?.evictedEntries.length || 0})
+                  </h5>
+                  {lorebookDebug?.evictedEntries.length ? (
+                    lorebookDebug.evictedEntries.map((res, i) => (
+                      <p key={i} className="py-1 text-[13px] text-(--muted) [overflow-wrap:anywhere]">
+                        {lorebookEntryTitle(res.entry)}{' '}
+                        <span className="rounded border border-(--line) px-1 text-xs">Evicted</span>{' '}
+                        · {res.tokens}t
+                      </p>
+                    ))
+                  ) : (
+                    <p className="py-1 text-[13px] text-(--muted)">None displaced by token budget or first-message scan.</p>
+                  )}
+                </div>
               </ReportShell>
             </div>
           </div>
