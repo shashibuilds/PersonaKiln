@@ -20,18 +20,21 @@ export interface BackupRestoreSectionProps {
   loadProfilesFromDb: () => Promise<void>;
 }
 
+const countLabel = (count: number, singular: string, plural: string) =>
+  `${count} ${count === 1 ? singular : plural}`;
+
 export function buildRestoreMessage(res: Awaited<ReturnType<typeof restoreFullBackup>>): string {
-  let msg = `Database restored! Restored ${res.cardsCount} cards, ${res.lorebooksCount} lorebooks, and ${res.profilesCount} profiles.`;
+  let msg = `Database restored! Restored ${countLabel(res.cardsCount, 'card', 'cards')}, ${countLabel(res.lorebooksCount, 'lorebook', 'lorebooks')}, and ${countLabel(res.profilesCount, 'profile', 'profiles')}.`;
   const keptParts: string[] = [];
-  if (res.cardsKept > 0) keptParts.push(`${res.cardsKept} cards`);
-  if (res.lorebooksKept > 0) keptParts.push(`${res.lorebooksKept} lorebooks`);
-  if (res.settingsKept > 0) keptParts.push(`${res.settingsKept} settings`);
+  if (res.cardsKept > 0) keptParts.push(countLabel(res.cardsKept, 'card', 'cards'));
+  if (res.lorebooksKept > 0) keptParts.push(countLabel(res.lorebooksKept, 'lorebook', 'lorebooks'));
+  if (res.settingsKept > 0) keptParts.push(countLabel(res.settingsKept, 'setting', 'settings'));
   if (keptParts.length > 0) {
     msg += `\nKept on this device (same or newer): ${keptParts.join(', ')}.`;
   }
   const skippedParts: string[] = [];
-  if (res.cardsSkipped > 0) skippedParts.push(`${res.cardsSkipped} cards`);
-  if (res.lorebooksSkipped > 0) skippedParts.push(`${res.lorebooksSkipped} lorebooks`);
+  if (res.cardsSkipped > 0) skippedParts.push(countLabel(res.cardsSkipped, 'card', 'cards'));
+  if (res.lorebooksSkipped > 0) skippedParts.push(countLabel(res.lorebooksSkipped, 'lorebook', 'lorebooks'));
   if (skippedParts.length > 0) {
     msg += `\nSkipped: ${skippedParts.join(', ')} (no ID, or could not be saved).`;
   }

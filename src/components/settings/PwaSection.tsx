@@ -139,7 +139,7 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
                 type="button"
                 onClick={handleClearConfirm}
                 disabled={clearing}
-                className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50"
+                className="flex min-h-11 items-center gap-2 rounded-[10px] bg-red-600 px-4 text-sm font-semibold text-white touch-fast active:opacity-90 disabled:opacity-50 dark:bg-red-500"
               >
                 Clear and reload
               </button>
@@ -162,7 +162,7 @@ export const PwaSection: React.FC<PwaSectionProps> = ({
             <Globe className="w-3.5 h-3.5 text-(--accent)" /> Chrome / Edge / Desktop
           </h4>
           <p className="w-full text-[13px] text-(--muted)">
-            Click the install icon in your browser URL address bar or click the button above to install as a native desktop application.
+            Click the install icon in your browser URL address bar{isInstalled ? '' : ' or click the button above'} to install as a native desktop application.
           </p>
         </div>
 

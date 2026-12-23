@@ -174,7 +174,7 @@ export const PayloadView: React.FC = () => {
               </label>
               {lorebookEntriesTriggered > 0 && (
                 <span className="flex items-center gap-1 rounded-full border border-(--line) bg-(--surface) px-2 py-0.5 text-xs text-(--text)">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-(--accent)" /> {lorebookEntriesTriggered} lorebook entry(ies) activated
+                  <CheckCircle2 className="h-3.5 w-3.5 text-(--accent)" /> {lorebookEntriesTriggered} lorebook {lorebookEntriesTriggered === 1 ? 'entry' : 'entries'} activated
                 </span>
               )}
             </div>

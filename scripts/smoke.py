@@ -30,7 +30,7 @@ CHROME = os.environ.get("RF_CHROME")  # optional executable_path
 NAME = "Smoke Test Card"
 DESC = "A small card made by the smoke test."
 # Starter personas seeded into a fresh database on first load (Task 062).
-STARTER_NAMES = ["Customer Support Triage", "SQL Data Analyst", "Strict Code Reviewer"]
+STARTER_NAMES = ["Mira Solace", "Captain Jun Park", "Wren Halloway"]
 os.makedirs(OUT, exist_ok=True)
 
 CARD = {

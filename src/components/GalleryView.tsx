@@ -481,7 +481,7 @@ export const GalleryView: React.FC = () => {
     if (omittedCoverCount > 0) {
       useToastStore.getState().showToast({
         title: 'Some covers were omitted',
-        message: `${omittedCoverCount} cards were exported without a picture (cover could not be converted).`,
+        message: `${omittedCoverCount} ${omittedCoverCount === 1 ? 'card was' : 'cards were'} exported without a picture (cover could not be converted).`,
         type: 'warning',
       });
     }
@@ -532,7 +532,7 @@ export const GalleryView: React.FC = () => {
     if (omittedCoverCount > 0) {
       useToastStore.getState().showToast({
         title: 'Some covers were omitted',
-        message: `${omittedCoverCount} cards were exported without a picture (cover could not be converted).`,
+        message: `${omittedCoverCount} ${omittedCoverCount === 1 ? 'card was' : 'cards were'} exported without a picture (cover could not be converted).`,
         type: 'warning',
       });
     }

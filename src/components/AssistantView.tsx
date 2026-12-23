@@ -149,10 +149,19 @@ Recent Gallery Card Names: ${JSON.stringify(galleryCardNames)}
 
 IMPORTANT DIRECTIVES:
 1. You CAN see the current card and app surface! When the user asks if you can see their card or lorebook, answer affirmatively and reference the actual live values above!
-2. When asked to refine, edit, or expand a card or lorebook, explain your creative logic clearly. Use the structured patch schema to propose edits so the author can review and apply them directly.`;
+2. Answer questions about the card or lorebook in plain prose. Only when the user explicitly asks for edits, use the structured patch schema to propose them so the author can review and apply them directly.`;
   };
 
-  const EDIT_INTENT_REGEX = /\b(edit|change|update|rewrite|modify|fix|add|expand|set|replace|improve|refine|personality|description|first_mes|system_prompt|scenario|creator_notes|lorebook|patch)\b/i;
+  // Patch mode is only for unmistakable edit commands. Merely mentioning
+  // a field (personality, lorebook, ...) or asking a question must stay
+  // in plain prose; the Propose Edits button forces patch mode instead.
+  const EDIT_COMMAND_REGEX =
+    /^(please\s+)?(edit|change|update|rewrite|modify|fix|add|expand|set|replace|improve|refine|remove|delete|shorten|lengthen|make)\b|\b(propose edits|apply (the )?edits?|make (these|those|the) changes)\b|\b(edit|change|update|rewrite|modify|replace|expand|improve|refine)\s+(the|her|his|their|its|this|that)\s+(personality|description|scenario|first message|first_mes|system prompt|system_prompt|creator notes|creator_notes|lorebook|greeting|name|tags)\b/i;
+  const QUESTION_REGEX =
+    /\?\s*$|^(what|why|how|when|where|who|which|is|are|does|do|can|could|would|should)\b/i;
+
+  const hasEditIntent = (text: string) =>
+    !QUESTION_REGEX.test(text.trim()) && EDIT_COMMAND_REGEX.test(text.trim());
 
   const handleSendPrompt = async (customPrompt?: string, forcePatchSchema = false) => {
     const promptToSend = customPrompt || inputPrompt;
@@ -169,7 +178,7 @@ IMPORTANT DIRECTIVES:
     if (!customPrompt) setInputPrompt('');
     setIsGenerating(true);
 
-    const looksLikeEdit = forcePatchSchema || Boolean(activeCard && EDIT_INTENT_REGEX.test(promptToSend));
+    const looksLikeEdit = forcePatchSchema || Boolean(activeCard && hasEditIntent(promptToSend));
 
     try {
       const response = await sendLLMRequest(activeProfile, {
@@ -200,13 +209,12 @@ IMPORTANT DIRECTIVES:
 
           if (parseResult.success && parseResult.data.patches.length > 0) {
             patches = parseResult.data.patches;
-            responseContent = `I have generated ${patches.length} proposed card patch(es) based on your request. Review and apply them below:`;
-          } else {
-            responseContent = 'Patch generation failed: The model output could not be formatted into valid card patches. Please rephrase your request.';
+            responseContent = `I have generated ${patches.length} proposed card ${patches.length === 1 ? 'patch' : 'patches'} based on your request. Review and apply them below:`;
           }
+          // Otherwise the model answered in prose (or unusable JSON):
+          // show what it actually said instead of failing the reply.
         } catch {
-          // If JSON parsing fails, do not display raw unparsed JSON
-          responseContent = 'Patch generation failed: The model response could not be parsed into valid patches. Please rephrase your request.';
+          // Not JSON at all: readable prose, shown as-is below.
         }
       }
 
@@ -387,7 +395,7 @@ IMPORTANT DIRECTIVES:
               <div className="min-w-0">
                 <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Lorebook Entries</span>
                 <span className="block text-[15px] font-semibold text-(--text)">
-                  {lorebookEntries.length} entries
+                  {lorebookEntries.length} {lorebookEntries.length === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
               <div className="min-w-0">
@@ -403,8 +411,8 @@ IMPORTANT DIRECTIVES:
                 </span>
               </div>
               <div className="min-w-0">
-                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Gallery Total</span>
-                <span className="block text-[15px] font-semibold text-(--text)">{galleryCount} cards</span>
+                <span className="block text-xs font-semibold uppercase tracking-wide text-(--muted)">Library Total</span>
+                <span className="block text-[15px] font-semibold text-(--text)">{galleryCount} {galleryCount === 1 ? 'card' : 'cards'}</span>
               </div>
             </div>
           ) : (

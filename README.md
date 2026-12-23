@@ -4,7 +4,7 @@
 
 **PersonaKiln** (formerly RoleplayForge) is a local-first browser workbench for authoring, organizing, converting, and testing AI roleplay assets. The aim is to give creators a reliable place to manage **Character Cards (V2/V3, PNG, JSON, CHARX)**, **lorebooks**, **generation presets**, and **repeatable LLM evaluations** without overstating cross-platform compatibility.
 
-> **Repository state (2026-11-03 — v1.0.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a context bar (undo, redo, save status), paste-to-card import, a chat test bench for cards (with alternate greeting and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, 62 test suites, and a production PWA build.
+> **Repository state (v0.3.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a context bar (undo, redo, save status), paste-to-card import, a chat test bench for cards (with alternate greeting and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, the test suite, and a production PWA build. The version shown in the app comes from `package.json`.
 
 ---
 

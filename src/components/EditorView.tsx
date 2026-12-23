@@ -394,13 +394,13 @@ export const EditorView: React.FC = () => {
       const entriesMatch = canonicalizeJson(origEntries) === canonicalizeJson(reimpEntries);
       diffs.push({
         key: 'lorebook_entries',
-        label: `Lorebook Entries Payload (${origEntries.length} entries)`,
+        label: `Lorebook Entries Payload (${origEntries.length} ${origEntries.length === 1 ? 'entry' : 'entries'})`,
         category: 'Lorebook',
         liveValue: formatValue(origEntries),
         exportedValue: formatValue(reimpEntries),
         isMatch: entriesMatch,
         diffSummary: entriesMatch
-          ? `Exact match (${origEntries.length} entries)`
+          ? `Exact match (${origEntries.length} ${origEntries.length === 1 ? 'entry' : 'entries'})`
           : `Entry count: ${origEntries.length} vs ${reimpEntries.length}`,
       });
 
@@ -459,7 +459,7 @@ export const EditorView: React.FC = () => {
         exportedValue: formatValue(reimpAssets),
         isMatch: assetsMatch,
         diffSummary: assetsMatch
-          ? `Exact match (${origAssets.length} assets)`
+          ? `Exact match (${origAssets.length} ${origAssets.length === 1 ? 'asset' : 'assets'})`
           : `Asset count: ${origAssets.length} vs ${reimpAssets.length}`,
       });
 
@@ -555,13 +555,13 @@ export const EditorView: React.FC = () => {
     {
       key: 'lorebook',
       title: 'Lorebook',
-      subtitle: lorebookEntryCount ? `${lorebookEntryCount} entries` : 'No embedded lorebook',
+      subtitle: lorebookEntryCount ? `${lorebookEntryCount} ${lorebookEntryCount === 1 ? 'entry' : 'entries'}` : 'No embedded lorebook',
       icon: <BookOpen className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
     },
     {
       key: 'assets',
       title: 'Assets',
-      subtitle: `${d.assets?.length || 0} assets`,
+      subtitle: `${d.assets?.length || 0} ${(d.assets?.length || 0) === 1 ? 'asset' : 'assets'}`,
       icon: <ImageIcon className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
     },
     {
