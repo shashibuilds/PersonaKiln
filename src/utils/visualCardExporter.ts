@@ -1,11 +1,12 @@
 import { type CharacterCardV3 } from '../schemas/cardSchema';
 import { exportCardData } from '../io';
-import { countTokens } from './tokenizer';
+import { buildSentPrompt } from './sentPrompt';
 
 interface GenerateVisualCardOptions {
   card: CharacterCardV3;
   coverUrl?: string | null;
   provider?: string;
+  sampleUserInput?: string;
 }
 
 /**
@@ -107,6 +108,7 @@ export async function renderVisualCardCanvasBytes({
   card,
   coverUrl,
   provider,
+  sampleUserInput,
 }: GenerateVisualCardOptions): Promise<Uint8Array> {
   const canvas = document.createElement('canvas');
   const width = 800;
@@ -157,11 +159,8 @@ export async function renderVisualCardCanvasBytes({
   ctx.fillText('• CCv3 SPECIFICATION STUDIO', 158, 52);
 
   // Token Badge Top Right
-  const tokenCount =
-    countTokens(d.description, true, provider) +
-    countTokens(d.personality, true, provider) +
-    countTokens(d.scenario, true, provider) +
-    countTokens(d.first_mes, true, provider);
+  // Same sent-prompt total as Forge, Crucible and the Prompt tab.
+  const tokenCount = buildSentPrompt(d, provider, sampleUserInput).totalTokens;
 
   const badgeText = `${tokenCount} TOKENS`;
   ctx.font = 'bold 11px monospace';
@@ -407,6 +406,7 @@ export async function exportVisualCardPng(
   options: {
     coverUrl?: string | null;
     provider?: string;
+    sampleUserInput?: string;
     embeddedAssets?: Record<string, Uint8Array>;
   } = {}
 ): Promise<Uint8Array> {
@@ -414,6 +414,7 @@ export async function exportVisualCardPng(
     card,
     coverUrl: options.coverUrl,
     provider: options.provider,
+    sampleUserInput: options.sampleUserInput,
   });
 
   return exportCardData(card, 'png', {

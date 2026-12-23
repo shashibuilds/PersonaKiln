@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
-import { countTokens, countTokensAsync } from '../utils/tokenizer';
+import { buildSentPrompt } from '../utils/sentPrompt';
 import { scanLorebook } from '../utils/lorebookScan';
 import { renderTrustBadgeCanvasBytes } from '../utils/crucibleBadgeExporter';
 import {
@@ -64,6 +64,7 @@ export const CrucibleView: React.FC = () => {
     profiles,
     activeProfileUuid,
     setPreFlightAuditOpen,
+    payloadSampleInput,
   } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
 
@@ -150,54 +151,6 @@ export const CrucibleView: React.FC = () => {
 
   const d = activeCard?.data;
 
-  // Async token state for real provider counts
-  const [asyncTokenCounts, setAsyncTokenCounts] = useState<{
-    desc?: number;
-    personality?: number;
-    scenario?: number;
-    firstMes?: number;
-    systemPrompt?: number;
-    postHistory?: number;
-    lorebook?: number;
-  }>({});
-
-  useEffect(() => {
-    let isMounted = true;
-    const timer = setTimeout(async () => {
-      if (!d) return;
-      const [desc, personality, scenario, firstMes, systemPrompt, postHistory] = await Promise.all([
-        countTokensAsync(d.description, true, activeProfile),
-        countTokensAsync(d.personality, true, activeProfile),
-        countTokensAsync(d.scenario, true, activeProfile),
-        countTokensAsync(d.first_mes, true, activeProfile),
-        countTokensAsync(d.system_prompt, true, activeProfile),
-        countTokensAsync(d.post_history_instructions, true, activeProfile),
-      ]);
-      const entries = d.character_book?.entries || [];
-      const entryCounts = await Promise.all(
-        entries.map((entry) => countTokensAsync(entry.content, true, activeProfile))
-      );
-      const lorebook = entryCounts.reduce((a, b) => a + b, 0);
-
-      if (isMounted) {
-        setAsyncTokenCounts({
-          desc,
-          personality,
-          scenario,
-          firstMes,
-          systemPrompt,
-          postHistory,
-          lorebook,
-        });
-      }
-    }, 600);
-
-    return () => {
-      isMounted = false;
-      clearTimeout(timer);
-    };
-  }, [d, activeProfile]);
-
   const simulatedLorebookResults = React.useMemo(() => {
     if (!d) return [];
     return scanLorebook(d.character_book || undefined, simulatorInput).activatedEntries;
@@ -234,28 +187,12 @@ export const CrucibleView: React.FC = () => {
     updateActiveCardTestSuites(updated);
   };
 
-  // Calculate field tokens (fallback to sync countTokens if async not resolved yet)
-  const descTokens = asyncTokenCounts.desc ?? (d ? countTokens(d.description, true, provider) : 0);
-  const personalityTokens = asyncTokenCounts.personality ?? (d ? countTokens(d.personality, true, provider) : 0);
-  const scenarioTokens = asyncTokenCounts.scenario ?? (d ? countTokens(d.scenario, true, provider) : 0);
-  const firstMesTokens = asyncTokenCounts.firstMes ?? (d ? countTokens(d.first_mes, true, provider) : 0);
-  const systemPromptTokens = asyncTokenCounts.systemPrompt ?? (d ? countTokens(d.system_prompt, true, provider) : 0);
-  const postHistoryTokens =
-    asyncTokenCounts.postHistory ?? (d ? countTokens(d.post_history_instructions, true, provider) : 0);
-
-  const lorebookEntries = d?.character_book?.entries || [];
-  const lorebookTokens =
-    asyncTokenCounts.lorebook ??
-    lorebookEntries.reduce((acc, entry) => acc + countTokens(entry.content, true, provider), 0);
-
-  const totalCardTokens =
-    descTokens +
-    personalityTokens +
-    scenarioTokens +
-    firstMesTokens +
-    systemPromptTokens +
-    postHistoryTokens +
-    lorebookTokens;
+  // One token definition everywhere: buildSentPrompt, with the same
+  // Prompt-tab sample Forge uses, counted locally. No provider
+  // count API calls, so card text is never sent just to count it.
+  const totalCardTokens = d
+    ? buildSentPrompt(d, provider, payloadSampleInput).totalTokens
+    : 0;
 
   const targetBudget = 4096;
 
