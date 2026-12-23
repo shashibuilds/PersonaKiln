@@ -6,18 +6,23 @@ import { CardAvatar } from './CardAvatar';
 import { getCardCoverUrl } from './gallery/galleryUtils';
 import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
-import { countTokens, countTokensAsync } from '../utils/tokenizer';
 import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
+import { Sheet } from './Sheet';
+import { buildChatSentPrompt } from '../utils/chatSentPrompt';
+import {
+  loadUserPersonas,
+  saveUserPersonas,
+  type UserPersona,
+} from '../utils/userPersonas';
 import { shouldSendOnEnter } from '../utils/chatKeys';
 import { fixChatMarkup, parseChatMarkup } from '../core/chatMarkup';
 import {
   canRegenerate,
-  dropLast,
   hasUserMessage,
   historyForRegenerate,
-  replaceLastText,
+  replaceTextAt,
+  rewindFrom,
 } from '../utils/chatHistory';
-import { scanLorebook, type LorebookScanDebugInfo } from '../utils/lorebookScan';
 import {
   buildInitialGreetingMessages,
   executeConversationTurn,
@@ -40,6 +45,8 @@ import {
   Users,
   BookOpen,
   EllipsisVertical,
+  Square,
+  Plus,
 } from 'lucide-react';
 
 export const ChatPreviewModal: React.FC = () => {
@@ -55,6 +62,8 @@ export const ChatPreviewModal: React.FC = () => {
     profiles,
     activeProfileUuid,
     setActiveProfileUuid,
+    setActiveTab,
+    setSettingsSection,
   } = useCardStore();
   const activeProfile = profiles.find((p) => p.uuid === activeProfileUuid);
   const provider = activeProfile?.provider;
@@ -62,15 +71,34 @@ export const ChatPreviewModal: React.FC = () => {
   const [inputMsg, setInputMsg] = useState('');
   const [userName, setUserName] = useState('User');
   const [userNameDraft, setUserNameDraft] = useState('User');
+  const [personaDescription, setPersonaDescription] = useState('');
+  const [personaPresets, setPersonaPresets] = useState<UserPersona[]>([]);
+  const [activePersonaId, setActivePersonaId] = useState<string | null>(null);
   const [activeGreetingIdx, setActiveGreetingIdx] = useState<number>(0);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isEditingLastMessage, setIsEditingLastMessage] = useState(false);
+  const [editingMessageIdx, setEditingMessageIdx] = useState<number | null>(null);
   const [editMessageDraft, setEditMessageDraft] = useState('');
   const [typingSpeaker, setTypingSpeaker] = useState<string | null>(null);
   const [groupMemberUuids, setGroupMemberUuids] = useState<string[]>([]);
   const [isGroupPickerOpen, setIsGroupPickerOpen] = useState(false);
   const [isLorebookDebugOpen, setIsLorebookDebugOpen] = useState(false);
+  const [isSentPromptOpen, setIsSentPromptOpen] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const [isMobile, setIsMobile] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(max-width: 767px)').matches ?? false)
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia?.('(max-width: 767px)');
+    if (!query) return;
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    setIsMobile(query.matches);
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
   const [isChatMenuOpen, setIsChatMenuOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
@@ -80,22 +108,73 @@ export const ChatPreviewModal: React.FC = () => {
     typeof window !== 'undefined' &&
     (window.matchMedia?.('(pointer: coarse)').matches ?? false);
 
+  // Saved test personas live in db.settings; the active preset is applied
+  // on open so switching survives closing the preview.
+  useEffect(() => {
+    if (!isChatPreviewOpen) return;
+    let cancelled = false;
+    void loadUserPersonas().then(({ personas, activeId }) => {
+      if (cancelled) return;
+      setPersonaPresets(personas);
+      setActivePersonaId(activeId);
+      const active = personas.find((persona) => persona.id === activeId);
+      if (active) {
+        setUserName(active.name);
+        setUserNameDraft(active.name);
+        setPersonaDescription(active.description);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isChatPreviewOpen]);
+
+  const applyPersonaPreset = (persona: UserPersona) => {
+    setActivePersonaId(persona.id);
+    setUserName(persona.name);
+    setUserNameDraft(persona.name);
+    setPersonaDescription(persona.description);
+    void saveUserPersonas(personaPresets, persona.id);
+  };
+
+  const handleSavePersonaPreset = () => {
+    const name = userNameDraft.trim() || 'User';
+    setUserName(name);
+    setUserNameDraft(name);
+    const existing = personaPresets.find((persona) => persona.id === activePersonaId);
+    const next = existing
+      ? personaPresets.map((persona) =>
+          persona.id === existing.id
+            ? { ...persona, name, description: personaDescription }
+            : persona
+        )
+      : [
+          ...personaPresets,
+          {
+            id: `persona-${Date.now().toString(36)}`,
+            name,
+            description: personaDescription,
+          },
+        ];
+    const nextActiveId = existing ? existing.id : next[next.length - 1].id;
+    setPersonaPresets(next);
+    setActivePersonaId(nextActiveId);
+    void saveUserPersonas(next, nextActiveId);
+  };
+
+  const handleDeletePersonaPreset = () => {
+    if (!activePersonaId) return;
+    const next = personaPresets.filter((persona) => persona.id !== activePersonaId);
+    setPersonaPresets(next);
+    setActivePersonaId(null);
+    void saveUserPersonas(next, null);
+  };
+
   const commitUserNameDraft = () => {
     const nextName = userNameDraft.trim() || 'User';
     setUserNameDraft(nextName);
     setUserName(nextName);
   };
-
-  const lorebookDebug = useMemo(() => {
-    void tokenizerVersion; // recompute once the exact encoder loads
-    if (!activeCard || !activeCard.data.character_book) return null;
-    return scanLorebook(
-      activeCard.data.character_book,
-      messages,
-      userName,
-      activeCard.data.name || 'Character'
-    );
-  }, [activeCard, messages, userName, tokenizerVersion]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -132,6 +211,21 @@ export const ChatPreviewModal: React.FC = () => {
 
   const isGroupMode = sceneCharacters.length > 1;
 
+  // One assembly for the header total, Lorebook Debug and the sent-prompt
+  // preview: exactly what the next request carries for the primary card.
+  const sentPrompt = useMemo(() => {
+    void tokenizerVersion; // recompute once the exact encoder loads
+    return buildChatSentPrompt(
+      sceneCharacters,
+      messages,
+      userName,
+      personaDescription,
+      provider
+    );
+  }, [sceneCharacters, messages, userName, personaDescription, provider, tokenizerVersion]);
+  const lorebookDebug = sentPrompt?.lorebookDebug ?? null;
+  const totalChatTokens = sentPrompt?.totalTokens ?? 0;
+
   // Group member avatars are blob URLs created in the memo above; the
   // primary cover is owned by useCardCoverUrl, so only revoke members
   // when the scene changes or the modal unmounts.
@@ -144,7 +238,7 @@ export const ChatPreviewModal: React.FC = () => {
   }, [sceneCharacters]);
 
   useEffect(() => {
-    if (!isChatMenuOpen) return;
+    if (!isChatMenuOpen || isMobile) return;
 
     const handleClickOutside = (event: PointerEvent) => {
       if (chatMenuRef.current && !chatMenuRef.current.contains(event.target as Node)) {
@@ -154,7 +248,7 @@ export const ChatPreviewModal: React.FC = () => {
 
     document.addEventListener('pointerdown', handleClickOutside);
     return () => document.removeEventListener('pointerdown', handleClickOutside);
-  }, [isChatMenuOpen]);
+  }, [isChatMenuOpen, isMobile]);
 
   useEffect(() => {
     if (!isChatMenuOpen) commitUserNameDraft();
@@ -167,7 +261,7 @@ export const ChatPreviewModal: React.FC = () => {
     setActiveGreetingIdx(nextIdx);
     const initialMsgs = buildInitialGreetingMessages(sceneCharacters, userName, nextIdx);
     setMessages(initialMsgs);
-    setIsEditingLastMessage(false);
+    setEditingMessageIdx(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isChatPreviewOpen, chatPreviewGreetingIndex]);
 
@@ -175,7 +269,7 @@ export const ChatPreviewModal: React.FC = () => {
     if (!activeCard || sceneCharacters.length === 0) return;
     const initialMsgs = buildInitialGreetingMessages(sceneCharacters, userName, activeGreetingIdx);
     setMessages(initialMsgs);
-    setIsEditingLastMessage(false);
+    setEditingMessageIdx(null);
     // userName is handled separately so editing the name cannot reset an active conversation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCard, activeGreetingIdx, groupMemberUuids.join(',')]);
@@ -201,38 +295,12 @@ export const ChatPreviewModal: React.FC = () => {
   }, [inputMsg]);
 
   useEffect(() => {
-    if (!isEditingLastMessage) return;
+    if (editingMessageIdx === null) return;
     const textarea = editMessageTextareaRef.current;
     if (!textarea) return;
     textarea.style.height = 'auto';
     textarea.style.height = String(textarea.scrollHeight) + 'px';
-  }, [editMessageDraft, isEditingLastMessage]);
-
-  const [exactChatTokens, setExactChatTokens] = useState<number | null>(null);
-
-  const fallbackChatTokens = useMemo(() => {
-    void tokenizerVersion; // recompute once the exact encoder loads
-    return messages.reduce((acc, m) => acc + countTokens(m.text, true, provider), 0);
-  }, [messages, provider, tokenizerVersion]);
-
-  useEffect(() => {
-    if (messages.length === 0) {
-      setExactChatTokens(0);
-      return;
-    }
-    let isCancelled = false;
-    const fullText = messages.map((m) => m.text).join('\n\n');
-    countTokensAsync(fullText, true, activeProfile).then((cnt) => {
-      if (!isCancelled) {
-        setExactChatTokens(cnt);
-      }
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [messages, activeProfile]);
-
-  const totalChatTokens = exactChatTokens !== null ? exactChatTokens : fallbackChatTokens;
+  }, [editMessageDraft, editingMessageIdx]);
 
   const modalRef = useModalA11y(isChatPreviewOpen, () => setChatPreviewOpen(false));
 
@@ -253,7 +321,7 @@ export const ChatPreviewModal: React.FC = () => {
   const handleResetChat = () => {
     const initialMsgs = buildInitialGreetingMessages(sceneCharacters, userName, activeGreetingIdx);
     setMessages(initialMsgs);
-    setIsEditingLastMessage(false);
+    setEditingMessageIdx(null);
   };
 
   const showMissingProfileAlert = async () => {
@@ -270,8 +338,10 @@ export const ChatPreviewModal: React.FC = () => {
       return;
     }
 
-    setIsEditingLastMessage(false);
+    setEditingMessageIdx(null);
     setIsGenerating(true);
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     try {
       await executeConversationTurn({
@@ -280,16 +350,29 @@ export const ChatPreviewModal: React.FC = () => {
         history,
         userTurnInput: userText,
         userName,
+        userPersonaDescription: personaDescription,
+        signal: controller.signal,
         onSpeakerTyping: (speaker) => setTypingSpeaker(speaker),
         onStepMessage: (_newMsg, updatedHistory) => setMessages(updatedHistory),
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', text: `[Error generating response: ${message}]` },
-      ]);
+      // A user-initiated stop is clean: no error message, no placeholder
+      // reply to clean up (the typing indicator was never a message), and
+      // the user turn stays in the transcript.
+      const aborted =
+        controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError');
+      if (!aborted) {
+        const message = err instanceof Error ? err.message : String(err);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', text: `[Error generating response: ${message}]` },
+        ]);
+      }
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
       setIsGenerating(false);
       setTypingSpeaker(null);
     }
@@ -318,7 +401,7 @@ export const ChatPreviewModal: React.FC = () => {
 
     const history = historyForRegenerate(messages);
     setMessages(history);
-    setIsEditingLastMessage(false);
+    setEditingMessageIdx(null);
     await generateConversationTurn(history, '');
   };
 
@@ -352,6 +435,227 @@ export const ChatPreviewModal: React.FC = () => {
     return renderTokens(parseChatMarkup(fixChatMarkup(text)));
   };
 
+  const chatMenuContent = (
+    <>
+      <div className="space-y-2 border-b border-(--line) px-2 py-2">
+        <p className="text-[13px] font-medium text-(--muted)">User Persona</p>
+        {personaPresets.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {personaPresets.map((persona) => (
+              <button
+                key={persona.id}
+                type="button"
+                aria-pressed={persona.id === activePersonaId}
+                onClick={() => applyPersonaPreset(persona)}
+                className={`min-h-11 rounded-full border px-3 text-sm touch-fast ${
+                  persona.id === activePersonaId
+                    ? 'border-(--clay) bg-(--clay) font-semibold text-white'
+                    : 'border-(--line) text-(--text) hover:bg-(--bg)'
+                }`}
+              >
+                {persona.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-3">
+          <label htmlFor="chat-user-name" className="shrink-0 text-[13px] font-medium text-(--muted)">Name</label>
+          <input
+            id="chat-user-name"
+            type="text"
+            value={userNameDraft}
+            onChange={(event) => setUserNameDraft(event.target.value)}
+            onBlur={commitUserNameDraft}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                commitUserNameDraft();
+              }
+            }}
+            placeholder="User"
+            aria-label="Your name in the chat"
+            data-testid="chat-user-name"
+            className="min-w-0 flex-1 min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
+          />
+        </div>
+        <label htmlFor="chat-persona-description" className="block text-[13px] font-medium text-(--muted)">
+          Description
+        </label>
+        <textarea
+          id="chat-persona-description"
+          value={personaDescription}
+          onChange={(event) => setPersonaDescription(event.target.value)}
+          placeholder="Who are you in this scene? Sent with the prompt."
+          aria-label="User persona description"
+          rows={3}
+          className="min-h-11 w-full resize-y rounded-[10px] border border-(--line) bg-(--surface) px-3 py-2 text-base text-(--text) placeholder:text-(--muted)"
+        />
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={handleSavePersonaPreset}
+            className="min-h-11 rounded-[10px] bg-(--clay) px-3 text-sm font-semibold text-white touch-fast"
+          >
+            Save persona
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActivePersonaId(null);
+              setUserName('User');
+              setUserNameDraft('User');
+              setPersonaDescription('');
+            }}
+            className="flex min-h-11 items-center gap-1 rounded-[10px] border border-(--line) px-3 text-sm text-(--text) touch-fast hover:bg-(--bg)"
+          >
+            <Plus className="h-4 w-4" />
+            New persona
+          </button>
+          {activePersonaId && (
+            <button
+              type="button"
+              onClick={handleDeletePersonaPreset}
+              className="min-h-11 rounded-[10px] border border-(--line) px-3 text-sm text-red-600 touch-fast hover:bg-(--bg) dark:text-red-400"
+            >
+              Delete persona
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="min-h-14 border-b border-(--line) px-2 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="chat-model-profile" className="text-[13px] font-medium text-(--muted)">Model profile</label>
+          {profiles.length > 0 ? (
+            <select
+              id="chat-model-profile"
+              aria-label="Model profile"
+              value={activeProfileUuid ?? ''}
+              onChange={(event) => {
+                if (event.target.value) {
+                  void setActiveProfileUuid(event.target.value);
+                }
+              }}
+              className="w-44 max-w-full min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
+            >
+              {!activeProfile && <option value="" disabled>Select profile...</option>}
+              {profiles.map((profile) => (
+                <option key={profile.uuid} value={profile.uuid}>{profile.name}</option>
+              ))}
+            </select>
+          ) : (
+            <button
+                                type="button"
+                                onClick={() => {
+                                  setIsChatMenuOpen(false);
+                                  setChatPreviewOpen(false);
+                                  setActiveTab('settings');
+                                  setSettingsSection('connections');
+                                }}
+                                className="min-h-11 rounded-[10px] bg-(--clay) px-3 text-sm font-semibold text-white touch-fast"
+                              >
+                                Add a connection profile
+                              </button>
+          )}
+        </div>
+        <p className="mt-1 text-[13px] text-(--muted)">Same profile as Settings.</p>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setIsLorebookDebugOpen((open) => !open)}
+        className={`flex min-h-14 w-full items-center justify-between gap-3 border-b border-(--line) px-2 py-2 text-left text-[15px] touch-fast ${
+          isLorebookDebugOpen || (lorebookDebug?.activatedEntries.length ?? 0) > 0
+            ? 'font-semibold text-(--accent)'
+            : 'text-(--text) hover:bg-(--bg)'
+        }`}
+      >
+        <span className="flex items-center gap-2">
+          <BookOpen className="w-4 h-4" />
+          Lorebook Debug
+        </span>
+        {(lorebookDebug?.activatedEntries.length ?? 0) > 0 && (
+          <span className="text-sm font-semibold text-(--accent)">
+            {lorebookDebug?.activatedEntries.length}
+          </span>
+        )}
+      </button>
+
+      <div className="border-b border-(--line)">
+        <button
+          type="button"
+          onClick={() => setIsGroupPickerOpen((open) => !open)}
+          className={`flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-[15px] touch-fast ${
+            isGroupMode
+              ? 'font-semibold text-(--accent)'
+              : 'text-(--text) hover:bg-(--bg)'
+          }`}
+          aria-expanded={isGroupPickerOpen}
+        >
+          <span className="flex items-center gap-2">
+            <Users className="w-4 h-4" />
+            Group Preview
+          </span>
+          {groupMemberUuids.length > 0 && (
+            <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-(--clay) px-1.5 text-xs font-bold text-white">
+              {groupMemberUuids.length}
+            </span>
+          )}
+        </button>
+
+        {isGroupPickerOpen && (
+          <div className="mt-1 border-l border-(--line) pl-2">
+            <p className="px-2 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
+              Add characters to scene
+            </p>
+            {cards.filter((c) => c.uuid !== activeCardUuid).length === 0 ? (
+              <p className="px-2 py-2 text-[13px] text-(--muted)">
+                No other cards in your gallery yet.
+              </p>
+            ) : (
+              cards
+                .filter((c) => c.uuid !== activeCardUuid)
+                .map((c) => {
+                  const checked = groupMemberUuids.includes(c.uuid);
+                  return (
+                    <button
+                      key={c.uuid}
+                      type="button"
+                      onClick={() => toggleGroupMember(c.uuid)}
+                      className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left text-[15px] touch-fast ${
+                        checked ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text) hover:bg-(--bg)'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                          checked ? 'border-(--clay) bg-(--clay)' : 'border-(--line) bg-(--surface)'
+                        }`}
+                      >
+                        {checked && <span className="h-1.5 w-1.5 rounded-sm bg-white" />}
+                      </span>
+                      <span className="truncate">{c.name}</span>
+                    </button>
+                  );
+                })
+            )}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          handleResetChat();
+          setIsChatMenuOpen(false);
+        }}
+        className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left text-[15px] text-(--text) touch-fast hover:bg-(--bg)"
+      >
+        <RotateCcw className="w-4 h-4" />
+        Reset chat
+      </button>
+    </>
+  );
+
   return (
     <div
       ref={modalRef}
@@ -359,9 +663,9 @@ export const ChatPreviewModal: React.FC = () => {
       aria-modal="true"
       aria-label="Test Chat Preview"
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-(--bg) text-(--text) animate-fadeIn md:items-center md:justify-center md:bg-black/50 md:p-6"
+      className="fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-(--bg) text-(--text) animate-fadeIn md:items-center md:justify-center md:bg-black/50 md:p-6"
     >
-      <div className="flex h-full w-full flex-col overflow-hidden bg-(--bg) md:max-h-[92dvh] md:max-w-4xl md:rounded-[18px] md:border md:border-(--line)">
+      <div className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-(--bg) md:max-h-[92dvh] md:max-w-4xl md:rounded-[18px] md:border md:border-(--line)">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-(--line) bg-(--surface) px-2 py-2 sm:px-4">
           <div className="flex flex-1 items-center gap-2.5 sm:gap-3 min-w-0">
@@ -415,151 +719,12 @@ export const ChatPreviewModal: React.FC = () => {
                 <EllipsisVertical className="w-5 h-5" />
               </button>
 
-              {isChatMenuOpen && (
+              {!isMobile && isChatMenuOpen && (
                 <div
                   id="chat-header-menu"
                   className="absolute right-0 top-full z-30 mt-2 max-h-[70dvh] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[10px] border border-(--line) bg-(--surface) p-2 shadow-lg"
                 >
-                  <div className="flex min-h-14 items-center gap-3 border-b border-(--line) px-2 py-2">
-                    <label htmlFor="chat-user-name" className="shrink-0 text-[13px] font-medium text-(--muted)">Your name</label>
-                    <input
-                      id="chat-user-name"
-                      type="text"
-                      value={userNameDraft}
-                      onChange={(event) => setUserNameDraft(event.target.value)}
-                      onBlur={commitUserNameDraft}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          commitUserNameDraft();
-                        }
-                      }}
-                      placeholder="User"
-                      aria-label="Your name in the chat"
-                      data-testid="chat-user-name"
-                      className="min-w-0 flex-1 min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
-                    />
-                  </div>
-
-                  <div className="min-h-14 border-b border-(--line) px-2 py-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label htmlFor="chat-model-profile" className="text-[13px] font-medium text-(--muted)">Model profile</label>
-                      {profiles.length > 0 ? (
-                        <select
-                          id="chat-model-profile"
-                          aria-label="Model profile"
-                          value={activeProfileUuid ?? ''}
-                          onChange={(event) => {
-                            if (event.target.value) {
-                              void setActiveProfileUuid(event.target.value);
-                            }
-                          }}
-                          className="w-44 max-w-full min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
-                        >
-                          {!activeProfile && <option value="" disabled>Select profile...</option>}
-                          {profiles.map((profile) => (
-                            <option key={profile.uuid} value={profile.uuid}>{profile.name}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="text-[13px] text-(--muted)">No profile. Add one in Settings.</span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-[13px] text-(--muted)">Same profile as Settings.</p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setIsLorebookDebugOpen((open) => !open)}
-                    className={`flex min-h-14 w-full items-center justify-between gap-3 border-b border-(--line) px-2 py-2 text-left text-[15px] touch-fast ${
-                      isLorebookDebugOpen || (lorebookDebug?.activatedEntries.length ?? 0) > 0
-                        ? 'font-semibold text-(--accent)'
-                        : 'text-(--text) hover:bg-(--bg)'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <BookOpen className="w-4 h-4" />
-                      Lorebook Debug
-                    </span>
-                    {(lorebookDebug?.activatedEntries.length ?? 0) > 0 && (
-                      <span className="text-sm font-semibold text-(--accent)">
-                        {lorebookDebug?.activatedEntries.length}
-                      </span>
-                    )}
-                  </button>
-
-                  <div className="border-b border-(--line)">
-                    <button
-                      type="button"
-                      onClick={() => setIsGroupPickerOpen((open) => !open)}
-                      className={`flex min-h-14 w-full items-center justify-between gap-3 px-2 py-2 text-left text-[15px] touch-fast ${
-                        isGroupMode
-                          ? 'font-semibold text-(--accent)'
-                          : 'text-(--text) hover:bg-(--bg)'
-                      }`}
-                      aria-expanded={isGroupPickerOpen}
-                    >
-                      <span className="flex items-center gap-2">
-                        <Users className="w-4 h-4" />
-                        Group Preview
-                      </span>
-                      {groupMemberUuids.length > 0 && (
-                        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-(--clay) px-1.5 text-xs font-bold text-white">
-                          {groupMemberUuids.length}
-                        </span>
-                      )}
-                    </button>
-
-                    {isGroupPickerOpen && (
-                      <div className="mt-1 border-l border-(--line) pl-2">
-                        <p className="px-2 pt-3 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">
-                          Add characters to scene
-                        </p>
-                        {cards.filter((c) => c.uuid !== activeCardUuid).length === 0 ? (
-                          <p className="px-2 py-2 text-[13px] text-(--muted)">
-                            No other cards in your gallery yet.
-                          </p>
-                        ) : (
-                          cards
-                            .filter((c) => c.uuid !== activeCardUuid)
-                            .map((c) => {
-                              const checked = groupMemberUuids.includes(c.uuid);
-                              return (
-                                <button
-                                  key={c.uuid}
-                                  type="button"
-                                  onClick={() => toggleGroupMember(c.uuid)}
-                                  className={`flex min-h-11 w-full items-center gap-3 rounded-[10px] px-2 py-1.5 text-left text-[15px] touch-fast ${
-                                    checked ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text) hover:bg-(--bg)'
-                                  }`}
-                                >
-                                  <span
-                                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
-                                      checked ? 'border-(--clay) bg-(--clay)' : 'border-(--line) bg-(--surface)'
-                                    }`}
-                                  >
-                                    {checked && <span className="h-1.5 w-1.5 rounded-sm bg-white" />}
-                                  </span>
-                                  <span className="truncate">{c.name}</span>
-                                </button>
-                              );
-                            })
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleResetChat();
-                      setIsChatMenuOpen(false);
-                    }}
-                    className="flex min-h-14 w-full items-center gap-3 px-2 py-2 text-left text-[15px] text-(--text) touch-fast hover:bg-(--bg)"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    Reset chat
-                  </button>
+                  {chatMenuContent}
                 </div>
               )}
             </div>
@@ -574,21 +739,52 @@ export const ChatPreviewModal: React.FC = () => {
           </div>
         </div>
 
+        <Sheet
+          open={isMobile && isChatMenuOpen}
+          onClose={() => setIsChatMenuOpen(false)}
+          label="Chat menu"
+        >
+          <div className="p-2">{chatMenuContent}</div>
+        </Sheet>
+
         {/* Lorebook Debug Panel */}
         {isLorebookDebugOpen && (
-          <div className="max-h-64 shrink-0 overflow-y-auto border-b border-(--line) bg-(--surface) px-4 py-3">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-[15px] font-semibold text-(--text) flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-(--accent)" />
-                Lorebook Activation Status
+          <div className="max-h-80 shrink-0 overflow-y-auto overscroll-contain border-b border-(--line) bg-(--surface) px-4 py-2">
+            <div className="flex min-h-11 items-center gap-2">
+              <h4 className="flex min-w-0 flex-1 items-center gap-2 truncate whitespace-nowrap text-[13px] font-semibold text-(--text)">
+                <BookOpen className="h-4 w-4 shrink-0 text-(--accent)" />
+                <span className="truncate">
+                  Lorebook Activation Status · {lorebookDebug?.activatedEntries.length || 0} active ·{' '}
+                  {lorebookDebug?.totalTokensConsumed || 0}/{lorebookDebug?.tokenBudget || 0} tokens
+                </span>
               </h4>
-              <div className="text-[13px] text-(--muted)">
-                <span className="font-semibold text-(--accent)">
-                  {lorebookDebug?.totalTokensConsumed || 0}
-                </span>{' '}
-                / {lorebookDebug?.tokenBudget || 0} budget tokens used
-              </div>
+              <button
+                type="button"
+                aria-expanded={isSentPromptOpen}
+                onClick={() => setIsSentPromptOpen((open) => !open)}
+                className="min-h-11 shrink-0 rounded-[10px] border border-(--line) px-3 text-[13px] font-semibold text-(--text) touch-fast hover:bg-(--bg)"
+              >
+                View sent prompt
+              </button>
             </div>
+            {isSentPromptOpen && sentPrompt && (
+              <div className="mb-2 space-y-2">
+                <pre className="max-h-48 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--text)">
+                  {sentPrompt.systemPrompt || '(empty system prompt)'}
+                </pre>
+                {sentPrompt.depthInjections.length > 0 && (
+                  <p className="text-[13px] text-(--muted)">
+                    Plus {sentPrompt.depthInjections.length} depth lorebook injection
+                    {sentPrompt.depthInjections.length === 1 ? '' : 's'} inside the transcript.
+                  </p>
+                )}
+                <pre className="max-h-32 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--muted)">
+                  {messages
+                    .map((m) => `${m.role === 'user' ? userName : m.speakerName || d.name}: ${m.text}`)
+                    .join('\n\n')}
+                </pre>
+              </div>
+            )}
             
             {(!lorebookDebug || lorebookDebug.activatedEntries.length === 0) ? (
               <p className="py-2 text-[13px] italic text-(--muted)">
@@ -627,14 +823,12 @@ export const ChatPreviewModal: React.FC = () => {
         )}
 
         {/* Greeting Switcher Bar (Swipe / Prev Next) */}
-        {allGreetings.length > 1 && (
+        {allGreetings.length > 1 && !hasUserMessage(messages) && !isGenerating && (
           <div className="flex min-h-14 items-center justify-between gap-3 border-b border-(--line) bg-(--surface) px-4 py-1">
             <div className="flex items-center gap-2">
-              <span className="text-[13px] text-(--muted)">
-                Greeting Variation:
-              </span>
+              <span className="text-[13px] text-(--muted)">Greeting</span>
               <span className="text-sm font-semibold text-(--accent)">
-                #{activeGreetingIdx + 1} of {allGreetings.length}
+                {activeGreetingIdx + 1} / {allGreetings.length}
               </span>
             </div>
 
@@ -662,7 +856,7 @@ export const ChatPreviewModal: React.FC = () => {
         )}
 
         {/* Messages Stream */}
-        <div className="mx-auto w-full max-w-3xl flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
+        <div className="mx-auto w-full max-w-3xl flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
           {messages.map((m, idx) => {
             const isLastMessage = idx === messages.length - 1;
             const isUser = m.role === 'user';
@@ -707,7 +901,7 @@ export const ChatPreviewModal: React.FC = () => {
                         : 'rounded-tl-[6px] border border-(--line) bg-(--surface) text-(--text)'
                     }`}
                   >
-                    {isEditingLastMessage && isLastMessage ? (
+                    {editingMessageIdx === idx ? (
                       <div className="w-full">
                         <textarea
                           ref={editMessageTextareaRef}
@@ -726,8 +920,8 @@ export const ChatPreviewModal: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              setMessages((prev) => replaceLastText(prev, editMessageDraft));
-                              setIsEditingLastMessage(false);
+                              setMessages((prev) => replaceTextAt(prev, idx, editMessageDraft));
+                              setEditingMessageIdx(null);
                             }}
                             disabled={!editMessageDraft.trim()}
                             className="min-h-11 rounded-[10px] border border-current px-4 text-sm font-semibold touch-fast disabled:opacity-50"
@@ -736,7 +930,7 @@ export const ChatPreviewModal: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => setIsEditingLastMessage(false)}
+                            onClick={() => setEditingMessageIdx(null)}
                             className="min-h-11 rounded-[10px] px-4 text-sm font-semibold touch-fast"
                           >
                             Cancel
@@ -745,9 +939,9 @@ export const ChatPreviewModal: React.FC = () => {
                       </div>
                     ) : renderRoleplayText(m.text)}
                   </div>
-                  {isLastMessage && hasUserMessage(messages) && !isGenerating && !isEditingLastMessage && (
-                    <div className="mt-1 flex items-center gap-2 px-1">
-                      {canRegenerate(messages) && (
+                  {!isGenerating && editingMessageIdx === null && (
+                    <div className={`mt-1 flex items-center gap-2 px-1 ${isUser ? 'flex-row-reverse' : ''}`}>
+                      {isLastMessage && canRegenerate(messages) && (
                         <button
                           type="button"
                           onClick={() => void handleRegenerate()}
@@ -761,24 +955,27 @@ export const ChatPreviewModal: React.FC = () => {
                         type="button"
                         onClick={() => {
                           setEditMessageDraft(m.text);
-                          setIsEditingLastMessage(true);
+                          setEditingMessageIdx(idx);
                         }}
-                        aria-label="Edit message"
+                        aria-label={`Edit message ${idx + 1}`}
                         className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMessages((prev) => dropLast(prev));
-                          setIsEditingLastMessage(false);
-                        }}
-                        aria-label="Delete message"
-                        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {idx > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMessages((prev) => rewindFrom(prev, idx));
+                            setEditingMessageIdx(null);
+                          }}
+                          aria-label={`Delete from message ${idx + 1}`}
+                          title="Delete this message and everything after it"
+                          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-(--muted) touch-fast hover:bg-(--surface) hover:text-(--text) border border-(--line) bg-(--surface)"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -819,14 +1016,25 @@ export const ChatPreviewModal: React.FC = () => {
               aria-label="Message"
               className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-[10px] border border-(--line) bg-(--bg) px-3 py-2.5 text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
             />
-            <button
-              onClick={handleSendMessage}
-              disabled={isGenerating || !inputMsg.trim()}
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] bg-(--clay) text-white touch-fast disabled:opacity-50"
-              aria-label="Send message"
-            >
-              <Send className="w-4 h-4" />
-            </button>
+            {isGenerating ? (
+              <button
+                type="button"
+                onClick={() => abortControllerRef.current?.abort()}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-(--line) bg-(--surface) text-(--text) touch-fast"
+                aria-label="Stop generating"
+              >
+                <Square className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                onClick={handleSendMessage}
+                disabled={!inputMsg.trim()}
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] bg-(--clay) text-white touch-fast disabled:opacity-50"
+                aria-label="Send message"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -28,6 +28,8 @@ export interface LLMRequestOptions {
   systemPrompt?: string;
   onChunk?: (chunkText: string) => void;
   responseSchema?: LLMResponseSchema;
+  /** User-initiated cancellation; aborts surface as AbortError, never retried. */
+  signal?: AbortSignal;
 }
 
 export interface LLMResponse {
@@ -176,6 +178,7 @@ export async function sendSingleLLMRequest(
       systemInstruction: systemPrompt || messages.find((m) => m.role === 'system')?.content,
       temperature,
       maxOutputTokens: maxTokens,
+      ...(options.signal ? { abortSignal: options.signal } : {}),
     };
 
     if (options.responseSchema) {
@@ -219,6 +222,7 @@ export async function sendSingleLLMRequest(
         });
       }
     } catch (err: unknown) {
+      if (options.signal?.aborted) throw err;
       const errObj = err as { message?: string } | undefined;
       let sanitizedErr = errObj?.message || String(err);
       if (apiKey) {
@@ -296,6 +300,7 @@ export async function sendSingleLLMRequest(
       method: 'POST',
       headers,
       body: JSON.stringify(body),
+      signal: options.signal,
     });
 
     if (!res.ok) {
@@ -470,6 +475,7 @@ export async function sendSingleLLMRequest(
         'anthropic-dangerous-direct-browser-access': 'true',
       },
       body: JSON.stringify(requestBody),
+      signal: options.signal,
     });
 
     if (!res.ok) {
@@ -624,6 +630,9 @@ export async function sendLLMRequest(
     try {
       return await sendSingleLLMRequest(prof, options);
     } catch (err: unknown) {
+      // A user-initiated stop is not a profile failure: never fall through
+      // to the next profile or wrap it as an error.
+      if (options.signal?.aborted) throw err;
       const errorObj = err instanceof Error ? err : new Error(String(err));
       errors.push(errorObj);
       console.warn(
