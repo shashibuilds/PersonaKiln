@@ -269,4 +269,71 @@ describe('chat preview controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat menu' }));
     expect(await screen.findByRole('dialog', { name: 'Chat menu' })).toBeInTheDocument();
   });
+
+  it('resolves {{user}} and {{char}} macros inside a saved persona description', async () => {
+    await db.settings.put({
+      key: 'chat_user_personas',
+      value: {
+        personas: [
+          {
+            id: 'a',
+            name: 'Jae',
+            description: '{{user}} is a mechanic who trusts {{char}}. {{USER}} fears deep water.',
+          },
+        ],
+        activeId: 'a',
+      },
+    });
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => replyResponse('Ahoy.'));
+    vi.stubGlobal('fetch', fetchMock);
+    openChat();
+    render(<ChatPreviewModal />);
+
+    // Stored text stays raw so renaming the persona re-resolves the macros.
+    fireEvent.click(screen.getByRole('button', { name: 'Chat menu' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('User persona description')).toHaveValue(
+        '{{user}} is a mechanic who trusts {{char}}. {{USER}} fears deep water.'
+      )
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Chat menu' }));
+
+    await sendUser('Hi there');
+    await screen.findByText('Ahoy.');
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(body.messages[0].content).toContain(
+      'Jae is a mechanic who trusts Mira. Jae fears deep water.'
+    );
+    expect(body.messages[0].content).not.toContain('{{user}}');
+    expect(body.messages[0].content).not.toContain('{{USER}}');
+    expect(body.messages[0].content).not.toContain('{{char}}');
+  });
+
+  it('keeps the mobile sheet model select neutral once a profile is picked', async () => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+    openChat([PROFILE, { ...PROFILE, uuid: 'p2', name: 'Second profile' }]);
+    render(<ChatPreviewModal />);
+    fireEvent.click(screen.getByRole('button', { name: 'Chat menu' }));
+    expect(await screen.findByRole('dialog', { name: 'Chat menu' })).toBeInTheDocument();
+
+    const select = screen.getByLabelText('Model profile');
+    expect(select.className).toContain('border-(--line)');
+    expect(select.className).not.toContain('border-(--clay)');
+    expect(select.className).toContain('focus-visible:outline');
+
+    // A tap-pick must not leave the select focused with its clay outline.
+    select.focus();
+    fireEvent.pointerDown(select);
+    fireEvent.change(select, { target: { value: 'p2' } });
+    expect(document.activeElement).not.toBe(select);
+  });
 });

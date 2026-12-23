@@ -103,6 +103,7 @@ export const ChatPreviewModal: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatMenuRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const profileSelectPointerRef = useRef(false);
   const editMessageTextareaRef = useRef<HTMLTextAreaElement>(null);
   const isTouchDevice =
     typeof window !== 'undefined' &&
@@ -531,12 +532,23 @@ export const ChatPreviewModal: React.FC = () => {
               id="chat-model-profile"
               aria-label="Model profile"
               value={activeProfileUuid ?? ''}
+              onPointerDown={() => {
+                profileSelectPointerRef.current = true;
+              }}
               onChange={(event) => {
                 if (event.target.value) {
                   void setActiveProfileUuid(event.target.value);
                 }
+                // A tap-pick leaves the select focused, and browsers match
+                // :focus-visible on selects even for touch, so the clay
+                // outline would persist. Blur after a pointer pick only;
+                // keyboard changes keep focus and the focus ring.
+                if (profileSelectPointerRef.current) {
+                  profileSelectPointerRef.current = false;
+                  event.currentTarget.blur();
+                }
               }}
-              className="w-44 max-w-full min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) placeholder:text-(--muted)"
+              className="w-44 max-w-full min-h-11 w-full rounded-[10px] border border-(--line) bg-(--surface) px-3 text-base text-(--text) outline-none placeholder:text-(--muted) focus-visible:outline-2 focus-visible:outline-(--accent) focus-visible:outline-offset-2"
             >
               {!activeProfile && <option value="" disabled>Select profile...</option>}
               {profiles.map((profile) => (
