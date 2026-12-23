@@ -188,6 +188,7 @@ export const EditorView: React.FC = () => {
         bytes = await exportVisualCardPng(activeCard, {
           coverUrl,
           provider,
+          sampleUserInput: payloadSampleInput,
           embeddedAssets: activeCardEmbeddedAssets,
         });
       } else {
@@ -260,6 +261,7 @@ export const EditorView: React.FC = () => {
         card: activeCard,
         coverUrl,
         provider,
+        sampleUserInput: payloadSampleInput,
       });
       const blob = new Blob([bytes as unknown as BlobPart], { type: 'image/png' });
       const url = URL.createObjectURL(blob);

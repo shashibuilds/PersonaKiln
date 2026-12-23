@@ -4,7 +4,7 @@ import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { extractDecorators, resolveMacros } from '../utils/macroParser';
-import { countTokens, countTokensAsync } from '../utils/tokenizer';
+import { countTokens } from '../utils/tokenizer';
 import type { LorebookEntry, Lorebook } from '../schemas/cardSchema';
 import type { StoredLorebook } from '../db';
 import {
@@ -93,7 +93,6 @@ export const LorebookView: React.FC = () => {
   // Phone: the filter input hides behind the toolbar search toggle so
   // the first entry starts near the top.
   const [isFilterOpen, setIsFilterOpen] = useState(false);
-  const [entryExactTokens, setEntryExactTokens] = useState<number | null>(null);
 
   // The entry editor is a full-screen overlay on phone and a static pane
   // from md up; only the phone overlay gets modal behaviour (Back, Escape,
@@ -163,20 +162,6 @@ export const LorebookView: React.FC = () => {
 
   const entries = primaryLorebook.entries || [];
   const selectedEntry = selectedEntryIndex !== null ? entries[selectedEntryIndex] : null;
-  const selectedContent = selectedEntry?.content || '';
-
-  React.useEffect(() => {
-    if (!selectedContent) return;
-    let isCancelled = false;
-    countTokensAsync(selectedContent, true, activeProfile).then((cnt) => {
-      if (!isCancelled) {
-        setEntryExactTokens(cnt);
-      }
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [selectedContent, activeProfile]);
 
   const isPhoneEditorOpen =
     isPhone && isEditorOpen && mode === 'single' && selectedEntry !== null && selectedEntry !== undefined;
@@ -700,9 +685,7 @@ export const LorebookView: React.FC = () => {
                     </p>
                     <p className="truncate text-xs leading-tight text-(--muted)">
                       Editing Entry #{selectedEntryIndex + 1} ·{' '}
-                      {entryExactTokens !== null
-                        ? entryExactTokens
-                        : countTokens(selectedEntry.content, true, provider)}{' '}
+                      {countTokens(selectedEntry.content, true, provider)}{' '}
                       tokens
                     </p>
                   </div>
