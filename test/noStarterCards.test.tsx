@@ -3,6 +3,7 @@ import '../test/setup';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import App from '../src/App';
+import { GuideView } from '../src/components/GuideView';
 import { db } from '../src/db';
 import { useCardStore } from '../src/store/useCardStore';
 
@@ -55,5 +56,16 @@ describe('no hardcoded starter cards', () => {
 
     await waitFor(() => expect(screen.getAllByText('My Own Card').length).toBeGreaterThan(0), { timeout: 10000 });
     expect(await db.cards.count()).toBe(1);
+  });
+
+  it('the Guide offers no hardcoded sample cards to import', () => {
+    render(<GuideView />);
+
+    expect(screen.getByText('Quickstart Creation Pipeline')).toBeInTheDocument();
+    const sampleNames = ['Aeliana' + ' Vane', 'Garrick' + ' Ironwill', 'Vex' + '-09'];
+    expect(screen.queryAllByText(new RegExp(sampleNames.join('|')))).toHaveLength(0);
+    expect(screen.queryByText(/Sample Characters/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /import to gallery/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Quickstart$/ })).toBeInTheDocument();
   });
 });

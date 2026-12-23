@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useCardStore } from '../store/useCardStore';
-import type { CharacterCardV3 } from '../schemas/cardSchema';
 import {
   GraduationCap,
   Sparkles,
@@ -23,153 +22,14 @@ import {
   BarChart3,
 } from 'lucide-react';
 
-// Sample Cards Data
-const SAMPLE_CARDS: { title: string; subtitle: string; tag: string; card: CharacterCardV3 }[] = [
-  {
-    title: 'Aeliana Vane',
-    subtitle: 'Starlight Astronomer & Runesmith',
-    tag: 'Fantasy RPG',
-    card: {
-      spec: 'chara_card_v3',
-      spec_version: '3.0',
-      data: {
-        name: 'Aeliana Vane',
-        description: 'Aeliana is a high elven runesmith who observes astral alignments to forge star-infused weapons. She has shimmering silver-white hair tied in a loose braid, deep violet eyes that glow faint indigo when she casts spells, and wears lightweight blue obsidian robes lined with silver runes.',
-        personality: 'Analytical, quietly compassionate, focused on celestial mechanics, protective of ancient lore.',
-        scenario: 'Aeliana is inspecting an ancient celestial observatory at midnight when {{user}} stumbles upon her forge.',
-        first_mes: '*Aeliana pauses her silver hammer mid-air as celestial spark embers drift around her anvil. She turns her glowing violet eyes toward you, adjusting her runic leather gloves.* "A visitor at midnight? Be cautious where you step—these star-charts are aligned with active ley lines."',
-        alternate_greetings: [
-          '*Sitting at a grand telescope, Aeliana marks a celestial parchment with a quill.* "If you are looking for star-steel weapons, you will need patience. The stars must align first."',
-        ],
-        system_prompt: 'Adhere closely to high fantasy dialogue. Speak with poise and detailed sensory descriptions.',
-        post_history_instructions: 'Keep responses immersive, descriptive, and limited to 2-3 paragraphs per turn.',
-        character_version: '1.0',
-        mes_example: '',
-        creator_notes: '',
-        extensions: {},
-        group_only_greetings: [],
-        tags: ['fantasy', 'elf', 'mage', 'runesmith'],
-        creator: 'PersonaKiln Studio',
-        creation_date: Math.floor(Date.now() / 1000),
-        modification_date: Math.floor(Date.now() / 1000),
-        character_book: {
-          name: 'Aeliana Lorebook',
-          scan_depth: 5,
-          token_budget: 1000,
-          recursive_scanning: true,
-          extensions: {},
-          entries: [
-            {
-              keys: ['star-steel', 'runes', 'weapons'],
-              content: '@@depth 3\nStar-steel is forged under starlight using astral runes. It never dulls and radiates faint moonlight.',
-              enabled: true,
-              insertion_order: 10,
-              use_regex: false,
-              extensions: {},
-            },
-            {
-              keys: ['observatory', 'astronomy'],
-              content: '@@depth 4\nThe Observatory of Aethelgard sits atop the Silver Crags, housing the grand celestial lens.',
-              enabled: true,
-              insertion_order: 20,
-              use_regex: false,
-              extensions: {},
-            },
-          ],
-        },
-      },
-    },
-  },
-  {
-    title: 'Garrick Ironwill',
-    subtitle: 'Dwarf Blacksmith & Tactical Leader',
-    tag: 'D&D Tactician',
-    card: {
-      spec: 'chara_card_v3',
-      spec_version: '3.0',
-      data: {
-        name: 'Garrick Ironwill',
-        description: 'Garrick is a veteran mountain dwarf commander with a braided copper beard, scarred knuckles, and custom mithril full-plate armor. He leads battle tactical planning for the Northern Keep.',
-        personality: 'Gruff, fiercely loyal, pragmatic, fond of strong ale and solid steel.',
-        scenario: 'Garrick is reviewing battlemaps over a mug of spiced ale when {{user}} enters his war room.',
-        first_mes: '*Garrick slams a heavy gauntleted fist onto the oak war map, scattering wooden markers across the table.* "Ah, {{user}}! Good timing. The goblins are massing near the Eastern Ridge. Grab a chair and help me pick our ambush point."',
-        alternate_greetings: [],
-        system_prompt: 'Use gruff, confident dwarven speech patterns.',
-        post_history_instructions: '',
-        character_version: '1.0',
-        mes_example: '',
-        creator_notes: '',
-        extensions: {},
-        group_only_greetings: [],
-        tags: ['dwarf', 'warrior', 'tactician', 'rpg'],
-        creator: 'PersonaKiln Studio',
-        creation_date: Math.floor(Date.now() / 1000),
-        modification_date: Math.floor(Date.now() / 1000),
-        character_book: {
-          name: 'Northern Keep Lore',
-          extensions: {},
-          entries: [
-            {
-              keys: ['eastern ridge', 'goblins'],
-              content: '@@depth 3\nThe Eastern Ridge is a narrow mountain pass ideal for defensive chokepoints.',
-              enabled: true,
-              insertion_order: 10,
-              use_regex: false,
-              extensions: {},
-            },
-          ],
-        },
-      },
-    },
-  },
-  {
-    title: 'Vex-09',
-    subtitle: 'Cyberpunk Rogue Netrunner',
-    tag: 'Sci-Fi Cyberpunk',
-    card: {
-      spec: 'chara_card_v3',
-      spec_version: '3.0',
-      data: {
-        name: 'Vex-09',
-        description: 'Vex-09 is a freelance netrunner with holographic neon arm tattoos, cybernetic optic implants, and a custom stealth deck loaded with illegal subroutines.',
-        personality: 'Sarcastic, sharp-witted, hyper-resourceful, distrustful of megacorps.',
-        scenario: 'Vex is jacked into an underground data terminal in Neon Alley when {{user}} arrives with a hot datadrive.',
-        first_mes: '*Vex flickers her optic visor, holographic data streams reflecting in her eyes.* "Keep your head down, {{user}}. The Arasaka IC scanners just swept the block. Show me what you fetched on that drive before they trace us."',
-        alternate_greetings: [],
-        system_prompt: 'Use cyberpunk slang (jacked in, ICE, netrunner, subroutines).',
-        post_history_instructions: 'Include bracketed optic status readouts occasionally.',
-        character_version: '1.0',
-        mes_example: '',
-        creator_notes: '',
-        extensions: {},
-        group_only_greetings: [],
-        tags: ['cyberpunk', 'netrunner', 'sci-fi', 'hacker'],
-        creator: 'PersonaKiln Studio',
-        creation_date: Math.floor(Date.now() / 1000),
-        modification_date: Math.floor(Date.now() / 1000),
-      },
-    },
-  },
-];
-
 export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
-  const { importCardRecord, setActiveTab, selectCardForEditing, setIsOnboardingOpen } = useCardStore();
+  const { setActiveTab, setIsOnboardingOpen } = useCardStore();
   const [copiedMacro, setCopiedMacro] = useState<string | null>(null);
-  const [importedSampleTitle, setImportedSampleTitle] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'quickstart' | 'crucible' | 'features' | 'spec' | 'macros' | 'responsible'>('quickstart');
 
   const handleClose = () => {
     setIsOnboardingOpen(false);
     if (onClose) onClose();
-  };
-
-  const handleImportSample = async (sample: typeof SAMPLE_CARDS[0]) => {
-    const uuid = await importCardRecord(sample.card);
-    setImportedSampleTitle(sample.title);
-    setTimeout(() => setImportedSampleTitle(null), 3000);
-    await selectCardForEditing(uuid);
-    setActiveTab('editor');
-    setIsOnboardingOpen(false);
   };
 
   const copyToClipboard = (text: string) => {
@@ -207,7 +67,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           {/* Guide Sub-Nav Tabs */}
           <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pt-2 pb-1">
             {[
-              { id: 'quickstart', label: 'Quickstart & Samples', icon: Layers },
+              { id: 'quickstart', label: 'Quickstart', icon: Layers },
               { id: 'crucible', label: 'Crucible Resilience Testing', icon: FlaskConical },
               { id: 'features', label: 'AI Tools & Productivity Features', icon: Sparkles },
               { id: 'spec', label: 'CCv3 Spec Reference', icon: FileCode2 },
@@ -235,7 +95,7 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           </div>
       </div>
 
-      {/* SECTION 1: Quickstart Pipeline & 1-Click Samples */}
+      {/* SECTION 1: Quickstart Pipeline */}
       {activeSection === 'quickstart' && (
         <div>
           {/* 4-Step Walkthrough */}
@@ -316,55 +176,6 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
             </div>
           </div>
 
-          {/* 1-Click Sample Cards */}
-          <div>
-            <div>
-              <div>
-                <h2 className="flex items-center gap-2 px-4 pt-5 pb-1 text-[15px] font-semibold text-(--text)">
-                  <Sparkles className="w-4 h-4 text-(--accent)" />
-                  1-Click Ready-to-Use Sample Characters
-                </h2>
-                <p className="px-4 pb-2 text-[13px] text-(--muted)">
-                  Import fully structured CCv3 character cards with lorebooks, greetings, and prompts directly into your local gallery.
-                </p>
-              </div>
-            </div>
-
-            {importedSampleTitle && (
-              <div className="flex items-center gap-2 border-b border-(--line) px-4 py-3 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-(--accent)" />
-                Successfully imported "{importedSampleTitle}" into your gallery! Opening editor...
-              </div>
-            )}
-
-            <div>
-              {SAMPLE_CARDS.map((sample, idx) => (
-                <div
-                  key={idx}
-                  className="space-y-3 border-b border-(--line) px-4 py-3"
-                >
-                  <div className="space-y-1">
-                    <span className="text-[13px] font-medium text-(--accent)">
-                      {sample.tag}
-                    </span>
-                    <h3 className="text-[15px] font-semibold text-(--text)">{sample.title}</h3>
-                    <p className="text-[13px] text-(--muted)">{sample.subtitle}</p>
-                    <p className="line-clamp-3 text-[13px] leading-relaxed text-(--muted)">
-                      {sample.card.data.description}
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => handleImportSample(sample)}
-                    className="flex min-h-11 items-center gap-2 rounded-[10px] border border-(--line) bg-(--surface) px-3 text-sm font-medium text-(--text) touch-fast disabled:opacity-50 w-full justify-center sm:w-auto"
-                  >
-                    <Download className="h-4 w-4 text-(--accent)" />
-                    Import to Gallery
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       )}
 
