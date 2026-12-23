@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useCardStore } from '../store/useCardStore';
 import { auditWritingQuality, applyWritingAutoFix, type WritingIssue } from '../utils/writingLint';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { ReportShell } from './ReportShell';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -37,6 +38,16 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
     return issue.severity === selectedFilter;
   });
 
+  const passCount = lintResult.criticalCount + lintResult.warningCount === 0 ? 1 : 0;
+  const reportCopyText = [
+    `# Pre-flight audit: ${activeCard.data.name || 'Untitled card'}`,
+    `Errors: ${lintResult.criticalCount} · Warnings: ${lintResult.warningCount} · Enhancements: ${lintResult.infoCount} · Score: ${lintResult.score}/100 (${lintResult.status.replace('_', ' ')})`,
+    '',
+    ...(lintResult.issues.length
+      ? lintResult.issues.map((i) => `- [${i.severity}] ${i.title} (${i.field}): ${i.description} Recommendation: ${i.recommendation}`)
+      : ['No issues found.']),
+  ].join('\n');
+
   const handleApplyAutoFix = (issue: WritingIssue) => {
     if (!activeCard) return;
     const fixed = applyWritingAutoFix(activeCard, issue);
@@ -71,12 +82,6 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
           </span>
         );
     }
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 85) return 'text-emerald-400 border-emerald-500/50 bg-emerald-950/30';
-    if (score >= 70) return 'text-amber-400 border-amber-500/50 bg-amber-950/30';
-    return 'text-red-400 border-red-500/50 bg-red-950/30';
   };
 
   return (
@@ -119,88 +124,61 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
           </button>
         </div>
 
-        {/* Top Summary Banner */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 sm:gap-3 sm:mb-4 shrink-0">
-          <div className={`p-3.5 rounded-xl border flex flex-col justify-center items-center ${getScoreColor(lintResult.score)}`}>
-            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold opacity-80">Writing Score</span>
-            <span className="text-2xl font-black">{lintResult.score}/100</span>
-            <span className="text-[10px] capitalize font-medium">{lintResult.status.replace('_', ' ')}</span>
+        {/* Pass / warning / error buckets first; score is secondary. */}
+        <div className="grid grid-cols-3 gap-2 mb-2 shrink-0" aria-label="Audit result buckets">
+          <div className={`p-3 rounded-xl border flex flex-col items-center ${passCount ? 'border-emerald-500/50 bg-emerald-950/30 text-emerald-300' : 'border-knight-800 bg-void-950/80 text-knight-400'}`}>
+            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold">Pass</span>
+            <span className="text-xl font-black">{passCount ? '✓' : '—'}</span>
+            <span className="text-[10px]">{passCount ? 'No errors or warnings' : 'Not passing yet'}</span>
           </div>
-
-          <div className="bg-void-950/80 border border-knight-800 p-3.5 rounded-xl flex flex-col justify-center">
-            <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-knight-400">Critical Errors</span>
-              <span className="font-bold text-red-400">{lintResult.criticalCount}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs mb-1">
-              <span className="text-knight-400">Warnings</span>
-              <span className="font-bold text-amber-400">{lintResult.warningCount}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-knight-400">Enhancements</span>
-              <span className="font-bold text-cyan-400">{lintResult.infoCount}</span>
-            </div>
+          <div className="p-3 rounded-xl border border-amber-800/80 bg-void-950/80 flex flex-col items-center text-amber-300">
+            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold">Warnings</span>
+            <span className="text-xl font-black">{lintResult.warningCount}</span>
+            <span className="text-[10px] text-knight-400">+ {lintResult.infoCount} enhancements</span>
           </div>
-
-          <div className="bg-void-950/80 border border-knight-800 p-3.5 rounded-xl flex flex-col justify-center col-span-2 sm:col-span-2">
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="w-4 h-4 text-maroon-400" />
-              <span className="text-xs font-semibold text-mist-100">Zero Token Cost Advantage</span>
-            </div>
-            <p className="text-[11px] text-knight-400 leading-snug">
-              Audits godmoding risks, wall-of-prose, generic greetings, and dialogue mismatches completely offline. Uses no AI tokens.
-            </p>
+          <div className="p-3 rounded-xl border border-red-800/80 bg-void-950/80 flex flex-col items-center text-red-300">
+            <span className="text-[10px] uppercase font-mono tracking-wider font-semibold">Errors</span>
+            <span className="text-xl font-black">{lintResult.criticalCount}</span>
+            <span className="text-[10px] text-knight-400">Critical issues</span>
           </div>
         </div>
+        <p className="mb-3 shrink-0 truncate text-[11px] text-knight-400">
+          Zero token cost · runs offline on your device · Score {lintResult.score}/100 ({lintResult.status.replace('_', ' ')})
+        </p>
 
+        <div className="min-h-0 grow overflow-y-auto pr-1 [&_.fixed]:z-[110]">
+        <ReportShell
+          title="Pre-flight findings"
+          summary={`${lintResult.criticalCount} errors · ${lintResult.warningCount} warnings · ${lintResult.infoCount} enhancements`}
+          copyText={reportCopyText}
+        >
         {/* Filter Bar */}
-        <div className="flex items-center justify-between border-b border-knight-700/40 pb-3 mb-3 shrink-0">
+        <div className="flex items-center justify-between border-b border-knight-700/40 pb-3 mb-3">
           <div className="flex flex-wrap gap-1.5">
-            <button
-              onClick={() => setSelectedFilter('all')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                selectedFilter === 'all'
-                  ? 'bg-maroon-600 text-white shadow-sm'
-                  : 'bg-void-950 text-knight-400 hover:text-mist-200'
-              }`}
-            >
-              All Issues ({lintResult.issues.length})
-            </button>
-            <button
-              onClick={() => setSelectedFilter('critical')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                selectedFilter === 'critical'
-                  ? 'bg-red-950 text-red-300 border border-red-800'
-                  : 'bg-void-950 text-knight-400 hover:text-red-300'
-              }`}
-            >
-              Critical ({lintResult.criticalCount})
-            </button>
-            <button
-              onClick={() => setSelectedFilter('warning')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                selectedFilter === 'warning'
-                  ? 'bg-amber-950 text-amber-300 border border-amber-800'
-                  : 'bg-void-950 text-knight-400 hover:text-amber-300'
-              }`}
-            >
-              Warnings ({lintResult.warningCount})
-            </button>
-            <button
-              onClick={() => setSelectedFilter('info')}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
-                selectedFilter === 'info'
-                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-800'
-                  : 'bg-void-950 text-knight-400 hover:text-cyan-300'
-              }`}
-            >
-              Enhancements ({lintResult.infoCount})
-            </button>
+            {([
+              ['all', `All Issues (${lintResult.issues.length})`],
+              ['critical', `Critical (${lintResult.criticalCount})`],
+              ['warning', `Warnings (${lintResult.warningCount})`],
+              ['info', `Enhancements (${lintResult.infoCount})`],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => setSelectedFilter(value)}
+                aria-pressed={selectedFilter === value}
+                className={`min-h-11 px-3 py-1 rounded-lg text-xs font-medium transition-all ${
+                  selectedFilter === value
+                    ? 'bg-maroon-600 text-white shadow-sm'
+                    : 'bg-void-950 text-knight-400 hover:text-mist-200'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
 
         {/* Issue Cards Scrollable List */}
-        <div className="overflow-y-auto space-y-3 pr-1 grow min-h-0">
+        <div className="space-y-3">
           {filteredIssues.length === 0 ? (
             <div className="p-8 text-center text-knight-400 space-y-2">
               <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto opacity-80" />
@@ -282,7 +260,7 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
                   </div>
 
                   {issue.snippet && (
-                    <div className="mt-2 text-[10px] font-mono bg-void-950 p-2 rounded border border-knight-800/80 text-knight-400 truncate">
+                    <div className="mt-2 text-[10px] font-mono bg-void-950 p-2 rounded border border-knight-800/80 text-knight-400 whitespace-pre-wrap [overflow-wrap:anywhere]">
                       Snippet: <span className="text-mist-200">"{issue.snippet}"</span>
                     </div>
                   )}
@@ -290,6 +268,9 @@ export const PreFlightAuditModal: React.FC<PreFlightAuditModalProps> = ({ isOpen
               );
             })
           )}
+        </div>
+
+        </ReportShell>
         </div>
 
         {/* Footer */}

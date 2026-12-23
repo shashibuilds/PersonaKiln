@@ -33,3 +33,5 @@ Support, card drafting, lorebook design, preset coaching and test analysis shoul
 ## Product boundaries
 
 The initial product is not intended to be a chat-hosting service, character marketplace, cloud-sync service or model-hosting platform. These add privacy, operating and maintenance costs and should be separate decisions backed by evidence of user demand.
+
+No character cards are bundled with the app: a fresh install opens on an empty library, and every card there is one the user created or imported. There is no separate Enhancer surface; AI edit proposals live in the Assistant, reviewed before applying.

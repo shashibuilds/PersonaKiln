@@ -1,4 +1,6 @@
 import type { CharacterCardV3 } from '../schemas/cardSchema';
+import { scanLorebook } from './lorebookScan';
+import { depthPromptOf, lorebookEntryTitle } from './lorebookTitles';
 
 export type IssueSeverity = 'critical' | 'warning' | 'info';
 
@@ -54,7 +56,7 @@ function checkHardcodedName(name: string, firstMes: string, mesEx: string): Writ
       description: `The character's exact name "${name}" is hardcoded in the First Message instead of using {{char}}.`,
       recommendation: `Replace "${name}" with {{char}} to allow instant card renaming and macro consistency across frontends.`,
       snippet: firstMes.slice(0, 120) + '...',
-      autoFixAvailable: true,
+      autoFixAvailable: (firstMes.match(new RegExp(`\\b${escapeRegex(name)}\\b`, 'g')) || []).length === mesNameMatches,
       autoFixType: 'replace_name_macro',
     });
   }
@@ -70,7 +72,7 @@ function checkHardcodedName(name: string, firstMes: string, mesEx: string): Writ
       description: `The character's name "${name}" is hardcoded in Example Dialogue instead of using {{char}}.`,
       recommendation: `Replace "${name}" with {{char}} in example dialogue blocks for proper macro substitution.`,
       snippet: mesEx.slice(0, 120) + '...',
-      autoFixAvailable: true,
+      autoFixAvailable: (mesEx.match(new RegExp(`\\b${escapeRegex(name)}\\b`, 'g')) || []).length === exNameMatches,
       autoFixType: 'replace_name_macro',
     });
   }
@@ -314,6 +316,32 @@ function checkModelCompatibility(sysPrompt: string, postHist: string): WritingIs
   return issues;
 }
 
+
+function checkStructural(d: CharacterCardV3['data']): WritingIssue[] {
+  const issues: WritingIssue[] = [];
+  const allText = [d.system_prompt, d.description, d.personality, d.scenario, d.first_mes, d.mes_example, d.post_history_instructions, depthPromptOf(d)?.prompt].filter(Boolean).join('\n');
+  if (/\{\s*\{\{(user|char)\}\}\s*\}/i.test(allText)) issues.push({ id: 'unescaped_macro_braces', field: 'extensions', severity: 'warning', category: 'Syntax & Formatting', title: 'Unescaped macro inside braces', description: 'A pattern like { {{user}} } still expands the inner macro.', recommendation: 'Use spaced braces { { user } } if literal braces are intended.' });
+  if (!d.mes_example?.trim()) issues.push({ id: 'empty_mes_example', field: 'mes_example', severity: 'info', category: 'Dialogue Mismatch', title: 'Empty example dialogue', description: 'No example dialogue is set, so the model has no voice sample.', recommendation: 'Add a short <START> example exchange.' });
+  if (/<style|@import|<script|<iframe/i.test(d.creator_notes || '')) issues.push({ id: 'creator_notes_raw_html', field: 'creator_notes', severity: 'warning', category: 'Syntax & Formatting', title: 'Raw HTML/CSS in creator notes', description: 'Creator notes contain raw <style>/@import HTML. PersonaKiln renders it safely as plain text; other frontends may not.', recommendation: 'Remove raw style/import markup or keep it only where the target frontend supports it.' });
+  if (/\[!\[[^\]]*\]\([^)]+\)\]\([^)]+\)/.test(d.first_mes || '')) issues.push({ id: 'greeting_image_ad', field: 'first_mes', severity: 'warning', category: 'Greeting Hook', title: 'Markdown image/link ad in greeting', description: 'The greeting contains a linked markdown image, which many frontends fetch or render as an ad.', recommendation: 'Remove the linked image from the greeting.' });
+  if (depthPromptOf(d) || d.post_history_instructions?.trim()) issues.push({ id: 'depth_post_history_compat', field: 'extensions', severity: 'info', category: 'Model Compatibility', title: 'Depth/post-history compatibility note', description: 'This card uses depth_prompt and/or post-history instructions; strict single-system-message models may reject or ignore mid-chat inserts.', recommendation: 'Test on the target model/frontend.' });
+  const book = d.character_book;
+  if (book) {
+    const entries = book.entries || [];
+    if (entries.some((e) => (e.position as string | undefined) === '')) issues.push({ id: 'lorebook_blank_position', field: 'character_book', severity: 'warning', category: 'Syntax & Formatting', title: 'Blank lorebook entry position', description: 'One or more lorebook entries have a blank position string.', recommendation: 'Set an explicit position or remove the blank value.' });
+    if ((book.token_budget ?? 0) > 8192) issues.push({ id: 'lorebook_extreme_budget', field: 'character_book', severity: 'warning', category: 'Token Efficiency', title: `Extreme lorebook token_budget (${book.token_budget})`, description: 'A very large lorebook budget can flood the context window.', recommendation: 'Consider a budget at or below 8192 unless intentional.' });
+    if (book.recursive_scanning && entries.length && entries.every((e) => e.exclude_recursion)) issues.push({ id: 'lorebook_recursive_dead_loop', field: 'character_book', severity: 'warning', category: 'Internal Consistency', title: 'Recursive scanning can never recurse', description: 'recursive_scanning is true but every entry sets exclude_recursion.', recommendation: 'Disable recursive scanning or allow recursion on some entries.' });
+    const broad = entries.filter((e) => (e.keys || []).some((k) => /^[a-z]{1,3}$/i.test(String(k).trim())));
+    if (broad.length) issues.push({ id: 'lorebook_broad_triggers', field: 'character_book', severity: 'info', category: 'Token Efficiency', title: 'Very broad lorebook triggers', description: `${broad.length} entr${broad.length === 1 ? 'y uses' : 'ies use'} a 1-3 letter trigger key.`, recommendation: 'Use more specific trigger keys.' });
+    if (d.first_mes) {
+      const scan = scanLorebook(book, [d.first_mes], 'User', d.name || 'Character');
+      const keyword = scan.activatedEntries.filter((r) => !r.isConstant);
+      if (keyword.length || scan.evictedEntries.length) issues.push({ id: 'first_mes_lorebook_self_trigger', field: 'first_mes', severity: 'warning', category: 'Token Efficiency', title: `Greeting self-triggers ${keyword.length} lorebook entr${keyword.length === 1 ? 'y' : 'ies'} (+${keyword.reduce((a, r) => a + r.tokens, 0)} tokens)`, description: `Turn 1 already activates: ${keyword.map((r) => lorebookEntryTitle(r.entry)).join(', ') || 'none'}${scan.evictedEntries.length ? `; budget-evicted: ${scan.evictedEntries.map((r) => lorebookEntryTitle(r.entry)).join(', ')}` : ''}.`, recommendation: 'Check this turn-1 cost is intentional.' });
+    }
+  }
+  return issues;
+}
+
 function calculateQualityScore(issues: WritingIssue[]): {
   score: number;
   status: PreFlightLintResult['status'];
@@ -405,6 +433,7 @@ export function auditWritingQuality(card: CharacterCardV3 | null): PreFlightLint
   // 8. MODEL COMPATIBILITY: UNRESTRICTED / ANTI-REFUSAL PROMPTS
   issues.push(...checkModelCompatibility(sysPrompt, postHist));
 
+  issues.push(...checkStructural(d));
   // CALCULATE OVERALL QUALITY SCORE
   const { score, status, criticalCount, warningCount, infoCount } = calculateQualityScore(issues);
 
@@ -434,7 +463,7 @@ function formatParagraphText(val?: string): string {
 
 function applyNameMacroFix(d: CharacterCardV3['data'], issue: WritingIssue, name: string): void {
   if (!name) return;
-  const nameRegex = new RegExp(`\\b${escapeRegex(name)}\\b`, 'gi');
+  const nameRegex = new RegExp(`\\b${escapeRegex(name)}\\b`, 'g');
   if (issue.field === 'first_mes' && d.first_mes) {
     d.first_mes = d.first_mes.replace(nameRegex, '{{char}}');
   } else if (issue.field === 'mes_example' && d.mes_example) {

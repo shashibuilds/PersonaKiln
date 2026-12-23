@@ -99,6 +99,7 @@ export const SortableCard: React.FC<SortableCardProps> = ({
         isDragging ? 'bg-(--surface) opacity-60' : ''
       } ${isSelected && !isDragging ? 'bg-(--surface)' : ''}`}
     >
+      {!selectMode && (
       <div
         {...attributes}
         {...listeners}
@@ -107,6 +108,7 @@ export const SortableCard: React.FC<SortableCardProps> = ({
       >
         <GripVertical className="h-4 w-4" />
       </div>
+      )}
 
       {selectMode && (
         <button
@@ -145,7 +147,9 @@ export const SortableCard: React.FC<SortableCardProps> = ({
         <p className="truncate text-[13px] leading-tight text-(--muted)">{cardMeta(card, allCards)}</p>
       </div>
 
-      <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+      {!selectMode && (
+        <ChevronRight className="h-5 w-5 shrink-0 text-(--muted)" aria-hidden="true" />
+      )}
     </div>
   );
 };
@@ -182,7 +186,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   selectedCardUuids,
   selectMode,
   toggleSelectCardUuid,
-  clearCardSelections,
+  clearCardSelections: _clearCardSelections,
   bulkDeleteCards,
   handleBulkExportSelectedZip,
   handleCardClick,
@@ -190,7 +194,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   activeId,
   handleDragStart,
   handleDragEnd,
-  fileInputRef: _fileInputRef,
+  fileInputRef,
   createNewCard,
   setActiveTab,
   hasActiveFilters,
@@ -201,8 +205,33 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   // Every card is hidden by the mature-content setting: say so instead
   // of claiming the library is empty or that filters matched nothing.
   const matureOnlyEmpty = !hasActiveFilters && hiddenMatureCount > 0 && filteredCards.length === 0;
+  const allFilteredSelected =
+    filteredCards.length > 0 &&
+    filteredCards.every((card) => selectedCardUuids.includes(card.uuid));
+  const toggleSelectAllFiltered = () => {
+    for (const card of filteredCards) {
+      if (selectedCardUuids.includes(card.uuid) === allFilteredSelected) {
+        toggleSelectCardUuid(card.uuid);
+      }
+    }
+  };
   return (
     <>
+      {selectMode && filteredCards.length > 0 && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2">
+          <span className="min-w-0 truncate text-[13px] text-(--muted)">
+            {selectedCardUuids.length} selected · {filteredCards.length} shown
+          </span>
+          <button
+            type="button"
+            onClick={toggleSelectAllFiltered}
+            aria-pressed={allFilteredSelected}
+            className="min-h-11 shrink-0 rounded-[10px] px-3 text-sm font-semibold text-(--accent) touch-fast"
+          >
+            {allFilteredSelected ? 'Deselect all' : 'Select all'}
+          </button>
+        </div>
+      )}
       {/* Bulk Operations Toolbar */}
       {selectedCardUuids.length > 0 && (
         <div className="sticky top-2 z-20 mx-3 flex flex-col items-stretch justify-between gap-3 rounded-xl border border-(--line) bg-(--surface) p-3 text-sm text-(--text) shadow-lg">
@@ -223,12 +252,6 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
             >
               <Trash2 className="h-4 w-4 shrink-0" />
               Delete
-            </button>
-            <button
-              onClick={clearCardSelections}
-              className="col-span-2 min-h-11 rounded-[10px] border border-(--line) px-3 py-2 text-sm font-medium text-(--text) touch-fast"
-            >
-              Cancel
             </button>
           </div>
         </div>
@@ -280,15 +303,23 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
                 Clear filters
               </button>
             ) : (
-              <button
-                onClick={async () => {
-                  await createNewCard('New Character');
-                  setActiveTab('editor');
-                }}
-                className="min-h-11 rounded-[10px] bg-(--clay) px-4 py-2.5 text-sm font-semibold text-white touch-fast"
-              >
-                Create character
-              </button>
+              <div className="grid w-full grid-cols-2 gap-2">
+                <button
+                  onClick={() => fileInputRef?.current?.click()}
+                  className="min-h-11 rounded-[10px] border border-(--line) bg-(--bg) px-4 py-2.5 text-sm font-semibold text-(--text) touch-fast"
+                >
+                  Import card
+                </button>
+                <button
+                  onClick={async () => {
+                    await createNewCard('New Character');
+                    setActiveTab('editor');
+                  }}
+                  className="min-h-11 rounded-[10px] bg-(--clay) px-4 py-2.5 text-sm font-semibold text-white touch-fast"
+                >
+                  Create character
+                </button>
+              </div>
             )}
           </div>
         </div>

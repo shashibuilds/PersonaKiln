@@ -2,16 +2,17 @@
 
 ## Current CI boundary
 
-The GitHub Actions workflow in `.github/workflows/ci.yml` runs these checks on pushes and pull requests targeting `main`:
+The GitHub Actions workflow in `.github/workflows/ci.yml` runs on Node.js 24 (`actions/setup-node` with `node-version: 24`) on pushes and pull requests targeting `main` (pushes that only touch `docs/**` or `**.md` are skipped):
 
 ```bash
-npm ci
+npm ci --no-audit --no-fund
 npm run lint
 npm test
 npm run build
+npm audit --omit=dev --audit-level=high   # non-blocking: continue-on-error: true
 ```
 
-`npm run lint` includes TypeScript checking and ESLint. CI runs the production PWA build after the tests pass. Check the latest [GitHub Actions run](https://github.com/shashibuilds/PersonaKiln/actions) for the status of the current commit; do not infer current status from an earlier run.
+`npm run lint` includes TypeScript checking and ESLint. CI runs the production PWA build after the tests pass. The dependency audit step is non-blocking, so an audit finding alone does not fail CI or prove the tree is clean when it passes. Check the latest [GitHub Actions run](https://github.com/shashibuilds/PersonaKiln/actions) for the status of the current commit; do not infer current status from an earlier run.
 
 Run the same checks locally before tagging a release:
 
@@ -50,3 +51,4 @@ Compare outputs using automated metrics and transcript evidence. A single LLM ju
 - Run the same test scenario twice and verify that run metadata supports comparison.
 - Verify backup/restore and encrypted-key unlock.
 - Check offline authoring after the PWA cache is installed.
+- Confirm the production deployment on Vercel (project `personakiln`, live at personakiln.vercel.app) serves the new build; do not rename the project or domain, since saved cards and passkeys are tied to that origin.

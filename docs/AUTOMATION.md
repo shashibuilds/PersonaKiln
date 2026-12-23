@@ -1,5 +1,7 @@
 # Automation audit
 
+> **Historical document.** Kept for history; it describes an earlier state of the project and is not the current plan or architecture. Where it disagrees with the code or README, the code and README win.
+
 Date: 2026-10-29. `main` head when written: `cfad9f5`. Sources: repo files (read from a clone), Vercel project data through the connector, owner screenshot of the ruleset. Anything not seen is marked unverified.
 
 **Status: on hold.** Owner decision, 2026-10-29: set up nothing new for now, so work keeps moving. "Worth doing" below is a menu, not a plan. Revisit after the quick-wins cards (001-006) and the Details reorder are merged. Items 1 and 3 need no setup.

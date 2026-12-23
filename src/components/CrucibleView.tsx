@@ -38,6 +38,7 @@ import { TrustScoreReportPanel } from './crucible/TrustScoreReportPanel';
 import { VariantComparisonPanel } from './crucible/VariantComparisonPanel';
 import { ScenarioAutoRunnerPanel } from './crucible/ScenarioAutoRunnerPanel';
 import { LorebookSimulatorPanel } from './crucible/LorebookSimulatorPanel';
+import { ReportShell } from './ReportShell';
 
 export {
   safeExtractAndParseJSON,
@@ -271,7 +272,7 @@ export const CrucibleView: React.FC = () => {
     d,
   ]);
 
-  const handleCopyReport = () => {
+  const buildReportText = () => {
     const {
       characterName,
       totalPassed: pPassed,
@@ -281,8 +282,7 @@ export const CrucibleView: React.FC = () => {
       totalCardTokens: cardTokens,
       targetBudget: budget,
     } = trustReportData;
-
-    const reportText = `🔥 **PersonaKiln Report** 🛡️
+    return `🔥 **PersonaKiln Report** 🛡️
 **Character:** ${characterName}
 **Keyword leak check:** ${pPassed}/${pTested} graded probes passed (a probe passes only if all 3 runs pass)
 *${KEYWORD_CHECK_LIMITS}*
@@ -291,8 +291,10 @@ export const CrucibleView: React.FC = () => {
 **Token Efficiency:** ${cardTokens} / ${budget}
 
 *Generated via PersonaKiln Studio*`;
+  };
 
-    navigator.clipboard.writeText(reportText);
+  const handleCopyReport = () => {
+    navigator.clipboard.writeText(buildReportText());
     setCopiedReport(true);
     setTimeout(() => setCopiedReport(false), 2000);
   };
@@ -596,6 +598,16 @@ export const CrucibleView: React.FC = () => {
           handleCopyReport={handleCopyReport}
           handleDownloadBadge={handleDownloadBadge}
         />
+
+        <div className="px-4 pt-3">
+          <ReportShell
+            title="Keyword leak check report"
+            summary={totalTested ? `${totalPassed}/${totalTested} graded probes passed · a probe passes only if all 3 runs pass` : 'No graded results yet · run the probes to generate a report'}
+            copyText={buildReportText()}
+          >
+            <pre className="whitespace-pre-wrap font-mono text-xs leading-relaxed text-(--text)">{buildReportText()}</pre>
+          </ReportShell>
+        </div>
 
         {/* Probes Results: Side-by-side Variant Comparison or Standard/Multi-Model Vectors */}
         {compareVariants ? (

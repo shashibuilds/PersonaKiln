@@ -1,6 +1,6 @@
 # Platform and Format Support
 
-**Last reviewed:** 2026-10-28. This matrix reflects code paths observed in the repository, not a certification of every runtime. Successful import alone does not prove semantic compatibility in a target application.
+**Last reviewed:** 2026-12-24. This matrix reflects code paths observed in the repository, not a certification of every runtime. Successful import alone does not prove semantic compatibility in a target application.
 
 | Target | Current status | Evidence / limits |
 |---|---|---|
@@ -8,10 +8,13 @@
 | Character Card V3 fields | Implemented path | Editor and import/export paths exist. Unknown extensions and downstream runtime behavior require separate checks. |
 | PNG cards with `chara` / `ccv3` metadata | Implemented path | Keep malformed, missing and oversized metadata covered by regression tests. |
 | Character Card JSON | Implemented path | Test round trips for known and unknown fields. |
-| CHARX archives | Implemented path | Bundled assets, archive safety and lorebook references need explicit fixtures. |
+| CHARX archives | Implemented path | Assets packed inside the archive, archive safety and lorebook references need explicit fixtures. (No character cards are bundled with the app itself; a fresh install starts with an empty library.) |
 | Add from link (Chub or direct PNG/JSON card link) | Implemented path exists, with a preview before saving | Network/CORS failures, inaccessible cards and upstream schema changes can affect it; this is not an API-partnership claim. |
 | Lorebook editing | Implemented | Cross-platform export parity and actual runtime activation need platform-specific tests. |
 | Preset authoring/import/export across platforms | Planned | Do not advertise general portable preset support until schemas and adapters are implemented and tested. |
+| Mature-content filter | Implemented | Hides mature-tagged cards in the Library (explicit mature tag/topic or Chub nsfw flag only, no prose scan) until "Show mature content" is enabled in Settings. A label filter, not an age gate. |
+| Keyword leak check (Crucible) | Implemented | Checks probe replies for set phrases and copied system-prompt/post-history text; a probe passes only if all 3 runs pass. Misses paraphrases. |
+| Autosave / draft recovery | Implemented | Edits autosave to local browser storage; an interrupted edit is kept as a recoverable draft. Local only, no cloud sync. |
 | SillyTavern-specific behavior | Candidate first adapter | Field overlap is not enough; validate settings, lorebook semantics and export behavior against current docs or a test instance. |
 | RisuAI and other frontends | Planned | Add only after supported fields and conversion behavior are documented. |
 

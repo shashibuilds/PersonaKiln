@@ -5,6 +5,7 @@ import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
 import { countTokens, getTokenSchemeName } from '../utils/tokenizer';
 import { buildSentPrompt } from '../utils/sentPrompt';
+import { depthPromptOf } from '../utils/lorebookTitles';
 import { exportCardData, importCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
 import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
@@ -122,6 +123,10 @@ export const EditorView: React.FC = () => {
   const postHistoryTokens = partTokens('post_history');
   const mesExampleTokens = partTokens('mes_example');
   const lorebookTokens = partTokens('lorebook');
+  const depthPromptTokens = partTokens('depth_prompt');
+  const alwaysOnTokens = sent?.alwaysOnTokens ?? 0;
+  const firstMesTokens = sent?.firstMesTokens ?? greetingTokens;
+  const depthPrompt = d ? depthPromptOf(d) : null;
 
   const totalTokens = sent?.totalTokens ?? 0;
   const tokenPercentage = Math.min(100, Math.round((totalTokens / tokenBudgetLimit) * 100));
@@ -543,7 +548,7 @@ export const EditorView: React.FC = () => {
     {
       key: 'health',
       title: 'Token budget',
-      subtitle: `${totalTokens}/${tokenBudgetLimit} tok · card health`,
+      subtitle: `${totalTokens}/${tokenBudgetLimit} tok · ${alwaysOnTokens} always-on · ${firstMesTokens} first message`,
       icon: <BarChart3 className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
     },
     {
@@ -625,6 +630,20 @@ export const EditorView: React.FC = () => {
                   />
                 </div>
 
+                <p className="text-xs text-(--muted)">
+                  Always-on: <span className="font-semibold text-(--text)">{alwaysOnTokens} tok</span>
+                  {' · '}First message: <span className="font-semibold text-(--text)">{firstMesTokens} tok</span>
+                  {' · '}Total sent now: <span className="font-semibold text-(--text)">{totalTokens} tok</span>
+                </p>
+                {depthPrompt && (
+                  <div className="rounded-xl border border-(--line) bg-(--bg) p-3 text-xs">
+                    <p className="font-semibold text-(--text)">
+                      Depth prompt <span className="font-normal text-(--muted)">· extensions.depth_prompt · depth {depthPrompt.depth} · {depthPromptTokens} tok</span>
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-(--muted) [overflow-wrap:anywhere]">{depthPrompt.prompt}</p>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-1.5 pt-1 font-mono text-[10px] text-(--muted)">
                   <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Desc: {descTokens}</span>
                   <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Greeting: {greetingTokens}</span>
@@ -641,6 +660,9 @@ export const EditorView: React.FC = () => {
                   )}
                   {lorebookTokens > 0 && (
                     <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Lorebook: {lorebookTokens}</span>
+                  )}
+                  {depthPromptTokens > 0 && (
+                    <span className="rounded-md border border-(--line) bg-(--bg) px-2 py-0.5">Depth prompt: {depthPromptTokens}</span>
                   )}
                 </div>
 
@@ -696,7 +718,7 @@ export const EditorView: React.FC = () => {
       </div>
     ),
     snapshots: (
-      <div className="p-3">
+      <div className="p-3 pb-6">
         <AdvancedPromptsSection {...advancedProps} only="snapshots" />
       </div>
     ),
@@ -830,7 +852,7 @@ export const EditorView: React.FC = () => {
       {/* List column: Forge header, field rows, remaining sections */}
       <div className="flex min-h-0 min-w-0 flex-col md:border-r md:border-(--line)">
         <ContextBar />
-        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom,0px))] md:pb-4">
           <div>
             {fields.map((field) => (
               <button
@@ -973,7 +995,7 @@ export const EditorView: React.FC = () => {
         </div>
 
         {sectionKey ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">{sectionContent[sectionKey]}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(96px+env(safe-area-inset-bottom,0px))] md:pb-4">{sectionContent[sectionKey]}</div>
         ) : (
           <>
         {paneField.key === 'name' ? (
@@ -1024,7 +1046,7 @@ export const EditorView: React.FC = () => {
       {/* Inspector (desktop) */}
       <aside
         aria-label="Card inspector"
-        className="hidden min-h-0 overflow-y-auto border-l border-(--line) p-4 xl:block"
+        className="hidden min-h-0 overflow-y-auto border-l border-(--line) p-4 pb-8 xl:block"
       >
         <p className="text-[32px] font-semibold leading-none text-(--text)">{totalTokens}</p>
         <p className="mt-1 text-[13px] text-(--muted)">tokens sent now, estimated</p>
