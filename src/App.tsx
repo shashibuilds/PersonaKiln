@@ -45,6 +45,7 @@ export default function App() {
     setIsOnboardingOpen,
     isPreFlightAuditOpen,
     setPreFlightAuditOpen,
+    settingsSection,
   } = useCardStore();
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export default function App() {
       <Navigation />
 
       <main className="flex min-h-0 min-w-0 flex-col">
-        {activeTab === 'settings' && <MobileTopBar />}
+        {activeTab === 'settings' && !settingsSection && <MobileTopBar />}
         {/* Details and Prompt render the Forge header inside their list
             column; the remaining Forge/Test tabs get it above their scroll. */}
         {!isSplitTab && activeTab !== 'settings' && <ContextBar />}

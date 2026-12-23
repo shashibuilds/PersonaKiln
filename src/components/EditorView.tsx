@@ -543,7 +543,7 @@ export const EditorView: React.FC = () => {
     {
       key: 'health',
       title: 'Token budget',
-      subtitle: `${totalTokens} tokens sent · card health`,
+      subtitle: `${totalTokens}/${tokenBudgetLimit} tok · card health`,
       icon: <BarChart3 className="h-5 w-5 shrink-0 text-(--accent)" aria-hidden="true" />,
     },
     {
@@ -874,24 +874,15 @@ export const EditorView: React.FC = () => {
                   <span className="block truncate text-[15px] font-semibold leading-tight text-(--text)">
                     {sec.title}
                   </span>
-                  <span className="block truncate text-[13px] leading-tight text-(--muted)">
+                  <span
+                    title={sec.key === 'health' ? 'Estimated tokens' : undefined}
+                    className="block truncate text-[13px] leading-tight text-(--muted)"
+                  >
                     {sec.subtitle}
                   </span>
                 </span>
                 {sec.key === 'health' && (
                   <>
-                    <span
-                      title="Estimated tokens"
-                      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[11px] font-semibold ${
-                        tokenPercentage > 90
-                          ? 'border-red-800 bg-red-950/50 text-red-300'
-                          : tokenPercentage > 75
-                            ? 'border-amber-800 bg-amber-950/50 text-amber-300'
-                            : 'border-emerald-800 bg-emerald-950/40 text-emerald-300'
-                      }`}
-                    >
-                      {totalTokens}/{tokenBudgetLimit} tok
-                    </span>
                     {warnings.length === 0 ? (
                       <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-800/60 bg-emerald-950/40 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                         <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />

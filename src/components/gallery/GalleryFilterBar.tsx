@@ -66,7 +66,7 @@ export const GalleryFilterBar: React.FC<GalleryFilterBarProps> = ({
             aria-expanded={isTagPickerOpen}
             aria-controls="library-tag-picker"
             onClick={() => setIsTagPickerOpen((open) => !open)}
-            className={`min-h-11 max-w-full flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold touch-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-400 ${selectedTag ? 'border-maroon-500/60 bg-maroon-950/50 text-maroon-200' : 'border-knight-800 bg-void-900 text-knight-300 hover:text-mist-100'}`}
+            className={`min-h-11 max-w-full flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold touch-fast focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-400 ${selectedTag ? 'border-(--clay) bg-(--surface) text-(--accent)' : 'border-(--line) bg-(--surface) text-(--muted) hover:text-(--text)'}`}
           >
             <Tag className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="max-w-36 truncate">{selectedTag ? selectedTag : 'Tags'}</span>
@@ -78,11 +78,11 @@ export const GalleryFilterBar: React.FC<GalleryFilterBarProps> = ({
               id="library-tag-picker"
               role="dialog"
               aria-label="Choose tag filter"
-              className="absolute left-0 sm:left-auto sm:right-0 z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] max-h-[min(65vh,28rem)] overflow-hidden rounded-2xl border border-knight-700/70 bg-void-900/98 p-3 shadow-2xl"
+              className="absolute left-0 sm:left-auto sm:right-0 z-50 mt-2 w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:w-80 max-h-[min(65vh,28rem)] overflow-hidden rounded-2xl border border-(--line) bg-(--surface) p-3 text-(--text) shadow-2xl"
             >
-              <label htmlFor="library-tag-search" className="mb-2 block text-xs font-semibold text-knight-300">Filter by tag</label>
+              <label htmlFor="library-tag-search" className="mb-2 block text-xs font-semibold text-(--muted)">Filter by tag</label>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-knight-500" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-(--muted)" aria-hidden="true" />
                 <input
                   ref={tagSearchRef}
                   id="library-tag-search"
@@ -90,7 +90,7 @@ export const GalleryFilterBar: React.FC<GalleryFilterBarProps> = ({
                   value={tagQuery}
                   onChange={(event) => setTagQuery(event.target.value)}
                   placeholder="Search tags…"
-                  className="min-h-11 w-full rounded-xl border border-knight-700 bg-void-950 pl-9 pr-3 text-sm text-mist-100 placeholder:text-knight-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-400"
+                  className="min-h-11 w-full rounded-xl border border-(--line) bg-(--bg) pl-9 pr-3 text-sm text-(--text) placeholder:text-(--muted) focus-visible:outline focus-visible:outline-2 focus-visible:outline-maroon-400"
                 />
               </div>
               <div className="mt-2 max-h-64 space-y-1 overflow-y-auto overscroll-contain" role="group" aria-label="Available tags">
@@ -98,7 +98,7 @@ export const GalleryFilterBar: React.FC<GalleryFilterBarProps> = ({
                   type="button"
                   aria-pressed={selectedTag === null}
                   onClick={() => selectTag(null)}
-                  className={`min-h-11 w-full rounded-xl px-3 py-2 text-left text-sm touch-fast ${selectedTag === null ? 'bg-knight-700 text-mist-100' : 'text-knight-300 hover:bg-void-800 hover:text-mist-100'}`}
+                  className={`min-h-11 w-full rounded-xl px-3 py-2 text-left text-sm touch-fast ${selectedTag === null ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text) hover:bg-(--bg)'}`}
                 >
                   All tags
                 </button>
@@ -108,12 +108,12 @@ export const GalleryFilterBar: React.FC<GalleryFilterBarProps> = ({
                     key={tag}
                     aria-pressed={selectedTag === tag}
                     onClick={() => selectTag(selectedTag === tag ? null : tag)}
-                    className={`min-h-11 w-full rounded-xl px-3 py-2 text-left text-sm touch-fast ${selectedTag === tag ? 'bg-maroon-950/70 text-maroon-200' : 'text-knight-300 hover:bg-void-800 hover:text-mist-100'}`}
+                    className={`min-h-11 w-full rounded-xl px-3 py-2 text-left text-sm touch-fast ${selectedTag === tag ? 'bg-(--bg) font-semibold text-(--accent)' : 'text-(--text) hover:bg-(--bg)'}`}
                   >
                     #{tag}
                   </button>
                 )) : (
-                  <p className="px-3 py-4 text-sm text-knight-400">No tags match that search.</p>
+                  <p className="px-3 py-4 text-sm text-(--muted)">No tags match that search.</p>
                 )}
               </div>
             </div>

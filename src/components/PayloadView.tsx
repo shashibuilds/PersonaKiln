@@ -99,11 +99,16 @@ export const PayloadView: React.FC = () => {
   };
 
   return (
-    <div className="subview-container grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[320px_minmax(0,1fr)] md:overflow-hidden xl:grid-cols-[340px_minmax(0,1fr)_260px]">
-      {/* List column: total, stacked bar, per-part rows, trigger test */}
-      <div className="flex min-w-0 flex-col md:min-h-0 md:border-r md:border-(--line)">
+    <div className="subview-container flex min-h-0 flex-1 flex-col overflow-hidden md:grid md:grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_260px]">
+      {/* Forge header pinned above the mobile scroll container,
+          matching EditorView; on md it heads the list column. */}
+      <div className="shrink-0 md:col-start-1 md:row-start-1 md:border-r md:border-(--line)">
         <ContextBar />
-        <div className="pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-4">
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto md:contents">
+      {/* List column: total, stacked bar, per-part rows, trigger test */}
+      <div className="flex min-w-0 flex-col md:col-start-1 md:row-start-2 md:min-h-0 md:border-r md:border-(--line)">
+        <div className="md:min-h-0 md:flex-1 md:overflow-y-auto md:pb-4">
           <div className="px-4 pt-4">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-(--text)">
               <FlaskConical className="h-4 w-4 text-(--accent)" />
@@ -209,7 +214,7 @@ export const PayloadView: React.FC = () => {
       </div>
 
       {/* Assembled prompt pane */}
-      <section aria-label="Assembled system prompt" className="flex min-w-0 flex-col md:min-h-0">
+      <section aria-label="Assembled system prompt" className="flex min-w-0 flex-col pb-[calc(72px+env(safe-area-inset-bottom,0px))] md:col-start-2 md:row-start-1 md:row-span-2 md:min-h-0 md:pb-0">
         <div className="flex min-h-[52px] shrink-0 items-center gap-2 border-b border-(--line) px-4">
           <Bot className="h-4 w-4 text-(--muted)" aria-hidden="true" />
           <h3 className="flex-1 text-[15px] font-semibold text-(--text)">Assembled System Prompt</h3>
@@ -225,7 +230,7 @@ export const PayloadView: React.FC = () => {
       {/* Inspector (desktop): same totals and rows as the list column */}
       <aside
         aria-label="Prompt inspector"
-        className="hidden min-h-0 overflow-y-auto border-l border-(--line) p-4 xl:block"
+        className="hidden min-h-0 overflow-y-auto border-l border-(--line) p-4 xl:col-start-3 xl:row-start-1 xl:row-span-2 xl:block"
       >
         <p className="text-[32px] font-semibold leading-none text-(--text)">
           {displayTotalTokens.toLocaleString()}
@@ -289,6 +294,7 @@ export const PayloadView: React.FC = () => {
           ))}
         </div>
       </aside>
+      </div>
     </div>
   );
 };

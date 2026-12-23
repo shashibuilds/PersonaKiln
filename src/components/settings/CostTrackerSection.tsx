@@ -21,16 +21,18 @@ export const CostTrackerSection: React.FC<CostTrackerSectionProps> = ({
   return (
     <section className="min-w-0">
       <h3 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)">Usage</h3>
-      <div className="flex min-h-14 flex-wrap items-center gap-3 border-b border-(--line) px-4 py-2">
-        <Coins className="h-5 w-5 shrink-0 text-(--accent)" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold text-(--text)">Running Cost Estimate</p>
-          <p className="text-[13px] text-(--muted)">
-            Accumulated token usage per connection profile (stored in <code>db.settings</code>)
-          </p>
+      <div className="flex min-h-14 flex-col items-stretch gap-3 border-b border-(--line) px-4 py-2 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <Coins className="h-5 w-5 shrink-0 text-(--accent)" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold text-(--text)">Running Cost Estimate</p>
+            <p className="text-[13px] text-(--muted)">
+              Accumulated token usage per connection profile (stored in <code>db.settings</code>)
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-3 sm:justify-end">
           <div className="text-right">
             <span className="block text-xs text-(--muted)">
               Est. Session Total
