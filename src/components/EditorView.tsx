@@ -8,6 +8,7 @@ import { buildSentPrompt } from '../utils/sentPrompt';
 import { exportCardData, importCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
 import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import { CardAvatar } from './CardAvatar';
 import type { StoredCard, CardSnapshot } from '../db';
 import { exportVisualCardPng, renderVisualCardCanvasBytes } from '../utils/visualCardExporter';
@@ -45,6 +46,7 @@ import { ExportVerifyModal, type VerifyReport, type VerifyDiffItem } from './edi
 export type { VerifyReport, VerifyDiffItem };
 
 export const EditorView: React.FC = () => {
+  useTokenizerVersion();
   const {
     activeCard,
     activeCardUuid,

@@ -5,6 +5,7 @@ import { useToastStore } from '../store/useToastStore';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { extractDecorators, resolveMacros } from '../utils/macroParser';
 import { countTokens } from '../utils/tokenizer';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import type { LorebookEntry, Lorebook } from '../schemas/cardSchema';
 import type { StoredLorebook } from '../db';
 import {
@@ -53,6 +54,7 @@ const sectionHeaderClass =
   'px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted)';
 
 export const LorebookView: React.FC = () => {
+  const tokenizerVersion = useTokenizerVersion();
   const {
     activeCard,
     updateActiveCardData,
@@ -334,8 +336,9 @@ export const LorebookView: React.FC = () => {
   };
 
   const conflictAnalysis = useMemo(() => {
+    void tokenizerVersion; // recompute once the exact encoder loads
     return analyzeLorebookConflicts(layers, primaryLorebook.token_budget || 1000, sampleTestText);
-  }, [layers, primaryLorebook.token_budget, sampleTestText]);
+  }, [layers, primaryLorebook.token_budget, sampleTestText, tokenizerVersion]);
 
   const handleMergeStackToCard = async () => {
     const merged = mergeLorebookLayers(layers, `${activeCard?.data.name || 'Character'} Composed Lorebook`);
