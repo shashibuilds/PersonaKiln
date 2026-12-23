@@ -4,22 +4,22 @@
 
 **PersonaKiln** (formerly RoleplayForge) is a local-first browser workbench for authoring, organizing, converting, and testing AI roleplay assets. The aim is to give creators a reliable place to manage **Character Cards (V2/V3, PNG, JSON, CHARX)**, **lorebooks**, **generation presets**, and **repeatable LLM evaluations** without overstating cross-platform compatibility.
 
-> **Repository state (v0.3.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a context bar (undo, redo, save status), paste-to-card import, a chat test bench for cards (with alternate greeting and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, the test suite, and a production PWA build. The version shown in the app comes from `package.json`.
+**Why I built this:** Desktop tools like SillyTavern and RisuAI are powerful for running chats, but painful for editing cards, debugging lorebooks, and running quick sanity tests on a phone. PersonaKiln stays strictly a fast, mobile-first card-authoring and testing workbench rather than trying to be another full cloud chat client.
+
+> **Repository state (v0.3.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a pinned context bar (undo, redo, save status), paste-to-card import, an overhauled chat test bench (saved user personas, alternate greeting switcher, message edit/regenerate/rewind, stop/abort, and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, the test suite, a production PWA build, and a non-blocking dependency audit. The version shown in the app comes from `package.json`.
 
 ---
 
-## Current Foundation & Key Features
+## Key Features
 
-The current codebase includes:
-
-- **Character Card V2 & V3 Studio:** A searchable card gallery and full Character Card V2/V3 editing workflows.
+- **Character Card V2 & V3 Studio:** Searchable card gallery and full Character Card V2/V3 editing workflows with phone-first layouts.
 - **Multi-Format Import & Export:** PNG card metadata (with V2 backfill and extra-asset chunk preservation), JSON, CHARX, and multi-card ZIP import/export paths, plus an "Add from link" path (Chub links and direct PNG/JSON card links, previewed before saving) and paste-to-card import.
-- **Lorebook Editor & Diagnostics:** Lorebook entry editing, activation keys, regex options, position preservation, and overlap utilities.
-- **Schema-Validated AI Patching:** AI-proposed card patches with diff review, selective application, and undo/redo support.
-- **Scenario Testing & Model Evaluation:** Card variants, comparison tools, chat test bench, scenario runs, transcript review, and diagnostic metrics.
-- **Multi-Provider LLM Connections:** Direct connections to configured model providers, including **Google Gemini**, **OpenAI**, **Anthropic**, **OpenRouter**, and local **Ollama** endpoints where the provider/endpoint supports them.
+- **Lorebook Editor & Live Diagnostics:** Lorebook entry editing, activation keys, regex options, position preservation, overlap utilities, and a live stack simulator mirroring real scan semantics.
+- **Schema-Validated AI Patching:** Conversational Q&A separated from explicit AI-proposed card patches, with diff review, selective application, and undo/redo support.
+- **Scenario Testing & Chat Test Bench:** Card variants, comparison tools, scenario runs, transcript review, diagnostic metrics, and a mobile-friendly Chat Preview workbench with saved `{{user}}` personas, `< 1 / N >` alternate greeting switching, edit/regenerate/rewind controls, abort/stop support, and a full sent-prompt inspector.
+- **Multi-Provider LLM Connections:** Direct connections to configured model providers, including **Google Gemini**, **OpenAI**, **Anthropic**, **OpenRouter**, and local **Ollama** endpoints where supported.
 - **Local-First Storage & Backups:** Local browser storage (IndexedDB), backup/restore (with the option to exclude API keys), and optional passphrase/passkey encryption for saved API keys.
-- **Installable PWA:** Progressive Web App configuration for offline-capable, installable desktop and mobile browser use.
+- **Installable PWA:** Progressive Web App configuration for offline-capable, installable desktop and mobile browser use (with the tokenizer precached for offline token counts and heavy provider SDKs lazy-loaded).
 
 Feature presence does not, by itself, prove complete compatibility with every receiving platform. See the [platform support matrix](docs/PLATFORM_SUPPORT.md) for the limits of current claims.
 
@@ -27,8 +27,8 @@ Feature presence does not, by itself, prove complete compatibility with every re
 
 ## Product Principles
 
-- **One workbench, specialist workflows.** Support, card building, lorebook design, preset coaching, and test analysis should share the same project data and history rather than fragment into separate bots or apps.
-- **Local-first by default.** Keep character data in the user's browser unless a deliberate feature says otherwise. AI operations send selected content to the user's chosen provider; make that boundary clear.
+- **One workbench, specialist workflows.** Card building, lorebook design, preset coaching, and test analysis share the same project data and history rather than fragmenting into separate bots or apps.
+- **Local-first by default.** Keep character data in the user's browser unless a deliberate feature says otherwise. AI operations send selected content directly to the user's chosen provider; make that boundary clear.
 - **Review before applying.** Material AI edits must be inspectable and selectively applicable, with undo support.
 - **Loss-aware conversion.** Preserve unknown fields where feasible. When data must be transformed or dropped, provide a clear conversion report instead of silently losing it.
 - **Repeatable evaluation.** Store enough information about the asset versions, model, settings, scenario, and evaluator to explain comparisons.
@@ -42,13 +42,13 @@ Feature presence does not, by itself, prove complete compatibility with every re
 Organize character cards, edit supported V2/V3 fields, import and export known formats (PNG, JSON, CHARX, ZIP), manage variants, and run local consistency and token-budget checks.
 
 ### Lorebook Studio
-Create and edit world-info/lorebook entries, activation keys, regex options, and ordering. Expand toward fixture-based validation of platform-specific activation behavior.
+Create and edit world-info/lorebook entries, activation keys, regex options, ordering, and live activation simulations. Expand toward fixture-based validation of platform-specific activation behavior.
 
 ### AI Assistance
 Use structured, schema-validated proposals with previews and selective application rather than allowing unreviewed model output to rewrite a project.
 
-### Testing Lab
-Run roleplay scenarios against configured LLM providers, review transcripts, compare card variants, and inspect diagnostic signals. Evaluator scores are fallible evidence, not ground truth.
+### Testing Lab & Chat Preview
+Run roleplay scenarios against configured LLM providers, test cards interactively with saved user personas and alternate greetings, review transcripts, compare card variants, and inspect diagnostic signals. Evaluator scores are fallible evidence, not ground truth.
 
 ### Preset Workshop — *Planned*
 Manage versioned generation settings separately from provider credentials. Show which parameters map cleanly across platforms and which are platform-specific or unsupported.
@@ -77,7 +77,7 @@ Cards and lorebooks are stored in browser IndexedDB (`RoleplayForgeDB`). The opt
 
 ## Local Development
 
-Requirements: **Node.js 20+** (Node 20 is used by CI) or a compatible Bun environment.
+Requirements: **Node.js 24+** (Node 24 LTS is used by CI) or a compatible Bun environment.
 
 ```bash
 npm ci
@@ -85,24 +85,3 @@ npm run dev
 npm run lint
 npm test
 npm run build
-```
-
-The Vite development server normally uses port `3000`. The current CI workflow runs dependency installation, lint/type checking, automated tests, and `npm run build` (PWA icons are generated separately with `npm run generate:icons`). A green CI run verifies the production bundle for that commit, but it does not replace the installed-PWA smoke test on Android. `scripts/smoke.py` (Python Playwright, run by hand against `vite preview`; usage is in its docstring) is a manual browser smoke test and is not part of CI.
-
----
-
-## Contribution and Release Rules
-
-- Add or extend fixtures for every new import/export capability.
-- Test `import → edit → export → re-import` for data-bearing formats.
-- Preserve unknown extension fields where feasible and report unsupported or dropped fields.
-- Date platform compatibility claims and cite the tested version/schema.
-- Label model pricing as estimated and potentially stale unless it is fetched and verified.
-- Keep provider credentials out of card exports, logs, and test fixtures.
-- Update the relevant docs when behavior or support boundaries change. There is no changelog file: squash-merged pull request titles are the changelog.
-
----
-
-## License
-
-MIT. See [LICENSE](LICENSE) for the original CardCrucible license and attribution. Retain that attribution through the transition to PersonaKiln.
