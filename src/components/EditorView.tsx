@@ -7,7 +7,7 @@ import { countTokens, getTokenSchemeName } from '../utils/tokenizer';
 import { buildSentPrompt } from '../utils/sentPrompt';
 import { exportCardData, importCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
-import { getCardCoverUrl } from './GalleryView';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import { CardAvatar } from './CardAvatar';
 import type { StoredCard, CardSnapshot } from '../db';
 import { exportVisualCardPng, renderVisualCardCanvasBytes } from '../utils/visualCardExporter';
@@ -76,6 +76,23 @@ export const EditorView: React.FC = () => {
   const [isExportingVisual, setIsExportingVisual] = React.useState(false);
   const [isPreviewModalOpen, setIsPreviewModalOpen] = React.useState(false);
   const [previewDataUrl, setPreviewDataUrl] = React.useState<string | null>(null);
+  const previewUrlRef = React.useRef<string | null>(null);
+
+  const revokePreviewUrl = () => {
+    if (previewUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    previewUrlRef.current = null;
+  };
+
+  // Release the poster preview blob URL on unmount.
+  React.useEffect(() => revokePreviewUrl, []);
+
+  const closePreviewModal = () => {
+    revokePreviewUrl();
+    setPreviewDataUrl(null);
+    setIsPreviewModalOpen(false);
+  };
   const [isGeneratingPreview, setIsGeneratingPreview] = React.useState(false);
   const [diffSnapshot, setDiffSnapshot] = React.useState<CardSnapshot | null>(null);
   const [verifyReport, setVerifyReport] = React.useState<VerifyReport | null>(null);
@@ -85,12 +102,11 @@ export const EditorView: React.FC = () => {
   const storedCard = cards.find((c) => c.uuid === activeCardUuid);
 
   // Cover Image URL calculation
-  const coverUrl = activeCard
-    ? getCardCoverUrl({
-        cardData: activeCard,
-        embeddedAssets: activeCardEmbeddedAssets,
-      } as StoredCard)
-    : null;
+  const coverUrl = useCardCoverUrl(
+    activeCard
+      ? ({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
+      : null
+  );
 
   // One token definition everywhere (header, inspector, Details,
   // Prompt): buildSentPrompt. See sentPrompt.ts for which fields count.
@@ -247,6 +263,8 @@ export const EditorView: React.FC = () => {
       });
       const blob = new Blob([bytes as unknown as BlobPart], { type: 'image/png' });
       const url = URL.createObjectURL(blob);
+      revokePreviewUrl();
+      previewUrlRef.current = url;
       setPreviewDataUrl(url);
       setIsPreviewModalOpen(true);
     } catch (err) {
@@ -1073,7 +1091,7 @@ export const EditorView: React.FC = () => {
       <ExportVerifyModal
         cardData={d}
         isPreviewModalOpen={isPreviewModalOpen}
-        setIsPreviewModalOpen={setIsPreviewModalOpen}
+        setIsPreviewModalOpen={(open) => (open ? setIsPreviewModalOpen(true) : closePreviewModal())}
         previewDataUrl={previewDataUrl}
         handleExport={handleExport}
         diffSnapshot={diffSnapshot}

@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { CardAvatar } from './CardAvatar';
-import { getCardCoverUrl } from './gallery/galleryUtils';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
 
 /**
@@ -44,9 +44,11 @@ export const Navigation: React.FC = () => {
   } = useCardStore();
   const { getTotalEstimatedCost } = useTokenTracker();
   const totalEstimatedCost = getTotalEstimatedCost(profiles);
-  const coverUrl = activeCard
-    ? getCardCoverUrl({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
-    : null;
+  const coverUrl = useCardCoverUrl(
+    activeCard
+      ? ({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
+      : null
+  );
 
   const [lastWorkspaceTab, setLastWorkspaceTab] = useState<TabType>('editor');
   const [lastLabTab, setLastLabTab] = useState<TabType>('crucible');

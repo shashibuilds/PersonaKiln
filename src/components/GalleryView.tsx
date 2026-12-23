@@ -8,6 +8,7 @@ import JSZip from 'jszip';
 import { findDuplicateCard, type DuplicateMatchKind } from '../utils/contentHash';
 import { uniqueZipFileName } from '../utils/zipFileNames';
 import { useModalA11y } from '../hooks/useModalA11y';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 
 import {
   KeyboardSensor,
@@ -32,14 +33,12 @@ import { CardAvatar } from './CardAvatar';
 import { Plus, FileUp, ClipboardPaste, Sparkles, Hammer, Download, GraduationCap, Archive, FileCode } from 'lucide-react';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
 import {
-  getCardCoverUrl,
   hiddenImportNote,
   isMatureCard,
   isMatureCardData,
   type DuplicateChoice,
 } from './gallery/galleryUtils';
 
-export { getCardCoverUrl };
 
 export const GalleryView: React.FC = () => {
   const {
@@ -565,6 +564,7 @@ export const GalleryView: React.FC = () => {
 
   const summaryCard =
     filteredCards.find((c) => c.uuid === activeCardUuid) ?? filteredCards[0] ?? null;
+  const summaryCoverUrl = useCardCoverUrl(summaryCard);
 
   const openCard = async (uuid: string) => {
     if (selectMode) {
@@ -732,7 +732,7 @@ export const GalleryView: React.FC = () => {
             <div className="flex items-center gap-4">
               <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-(--clay) text-lg font-semibold text-white">
                 <CardAvatar
-                  src={getCardCoverUrl(summaryCard)}
+                  src={summaryCoverUrl}
                   name={summaryCard.name}
                   alt=""
                   referrerPolicy="no-referrer"

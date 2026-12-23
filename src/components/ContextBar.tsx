@@ -16,7 +16,7 @@ import { validateCardCompleteness } from '../utils/validation';
 import { buildSentPrompt } from '../utils/sentPrompt';
 import { WORKSPACE_TABS, LAB_TABS } from '../constants/navigation';
 import { CardAvatar } from './CardAvatar';
-import { getCardCoverUrl } from './gallery/galleryUtils';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
 import { ContextMoreMenu, type ContextMenuItem } from './ContextMoreMenu';
 
@@ -66,9 +66,11 @@ export const ContextBar: React.FC = () => {
   const isLabTab = LAB_TABS.includes(activeTab);
   const mode = isWorkspaceTab ? 'Forge' : 'Test';
   const tabs = isWorkspaceTab ? WORKSPACE_SUB_TABS : isLabTab ? LAB_SUB_TABS : [];
-  const coverUrl = activeCard
-    ? getCardCoverUrl({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
-    : null;
+  const coverUrl = useCardCoverUrl(
+    activeCard
+      ? ({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
+      : null
+  );
   const cardWarnings = validateCardCompleteness(activeCard);
   const isInvalid = cardWarnings.length > 0;
 

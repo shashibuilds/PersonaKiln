@@ -4,6 +4,7 @@ import { useDialogStore } from '../store/useDialogStore';
 import { useModalA11y } from '../hooks/useModalA11y';
 import { CardAvatar } from './CardAvatar';
 import { getCardCoverUrl } from './gallery/galleryUtils';
+import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
 import { countTokens, countTokensAsync } from '../utils/tokenizer';
 import { shouldSendOnEnter } from '../utils/chatKeys';
@@ -99,16 +100,12 @@ export const ChatPreviewModal: React.FC = () => {
 
   // Full cast for this preview session: the active card plus any characters
   // added to the "Group Preview" scene from the gallery.
-  const primaryCoverUrl = useMemo(
-    () =>
-      activeCard
-        ? getCardCoverUrl({
-            cardData: activeCard,
-            embeddedAssets: activeCardEmbeddedAssets,
-          } as StoredCard) || activeCard.data.avatar
-        : undefined,
-    [activeCard, activeCardEmbeddedAssets]
+  const primaryCover = useCardCoverUrl(
+    activeCard
+      ? ({ cardData: activeCard, embeddedAssets: activeCardEmbeddedAssets } as StoredCard)
+      : null
   );
+  const primaryCoverUrl = primaryCover || activeCard?.data.avatar;
 
   const sceneCharacters: SceneCharacter[] = useMemo(() => {
     if (!activeCard) return [];
@@ -131,6 +128,17 @@ export const ChatPreviewModal: React.FC = () => {
   }, [activeCard, activeCardUuid, primaryCoverUrl, groupMemberUuids, cards]);
 
   const isGroupMode = sceneCharacters.length > 1;
+
+  // Group member avatars are blob URLs created in the memo above; the
+  // primary cover is owned by useCardCoverUrl, so only revoke members
+  // when the scene changes or the modal unmounts.
+  useEffect(() => {
+    const memberAvatars = sceneCharacters
+      .slice(1)
+      .map((character) => character.avatar)
+      .filter((avatar): avatar is string => !!avatar && avatar.startsWith('blob:'));
+    return () => memberAvatars.forEach((avatar) => URL.revokeObjectURL(avatar));
+  }, [sceneCharacters]);
 
   useEffect(() => {
     if (!isChatMenuOpen) return;
