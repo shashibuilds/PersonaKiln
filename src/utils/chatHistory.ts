@@ -32,3 +32,16 @@ export function replaceLastText(messages: ChatMessage[], text: string): ChatMess
     index === messages.length - 1 ? { ...message, text } : message
   );
 }
+
+export function replaceTextAt(
+  messages: ChatMessage[],
+  index: number,
+  text: string
+): ChatMessage[] {
+  return messages.map((message, i) => (i === index ? { ...message, text } : message));
+}
+
+/** Rewind: drop the message at index and everything after it. */
+export function rewindFrom(messages: ChatMessage[], index: number): ChatMessage[] {
+  return messages.slice(0, Math.max(0, index));
+}

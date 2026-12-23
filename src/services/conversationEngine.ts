@@ -31,6 +31,9 @@ export interface TurnInputOptions {
    */
   userTurnInput: UserTurnSource;
   userName?: string;
+  /** Who the user is playing as; injected into the system prompt when non-empty. */
+  userPersonaDescription?: string;
+  signal?: AbortSignal;
   temperature?: number;
   maxTokens?: number;
   onSpeakerTyping?: (speakerName: string | null) => void;
@@ -64,7 +67,8 @@ export function buildSystemPrompt(
   sc: SceneCharacter,
   chatHistory: ChatMessage[],
   sceneCharacters: SceneCharacter[],
-  userName: string = 'User'
+  userName: string = 'User',
+  userPersonaDescription: string = ''
 ): { systemPrompt: string; depthInjections: { depth: number; content: string }[]; lorebookDebug?: LorebookScanDebugInfo } {
   const cd = sc.data;
   const isGroupMode = sceneCharacters.length > 1;
@@ -116,6 +120,9 @@ export function buildSystemPrompt(
       cd.description ? `Description: ${cd.description}` : '',
       cd.personality ? `Personality: ${cd.personality}` : '',
       cd.scenario ? `Scenario: ${cd.scenario}` : '',
+      userPersonaDescription.trim()
+        ? `[User Persona]\n${userName}: ${userPersonaDescription.trim()}`
+        : '',
       lorebookSystemText ? `[Lorebook Information]\n${lorebookSystemText}` : '',
       buildExampleDialogueBlock(cd.mes_example),
       relationshipText,
@@ -131,7 +138,7 @@ export function buildSystemPrompt(
     { charName: cd.name, userName }
   );
 
-  return { systemPrompt, depthInjections };
+  return { systemPrompt, depthInjections, lorebookDebug };
 }
 
 /**
@@ -192,6 +199,8 @@ export async function executeConversationTurn(
     history: initialHistory,
     userTurnInput,
     userName = 'User',
+    userPersonaDescription = '',
+    signal,
     temperature: temperatureOpt,
     maxTokens: maxTokensOpt,
     onSpeakerTyping,
@@ -237,9 +246,20 @@ export async function executeConversationTurn(
 
   // 2. Generate assistant response for each character in scene
   for (const sc of sceneCharacters) {
+    if (signal?.aborted) {
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    }
     onSpeakerTyping?.(sc.name);
 
-    const { systemPrompt, depthInjections } = buildSystemPrompt(sc, currentHistory, sceneCharacters, userName);
+    const { systemPrompt, depthInjections } = buildSystemPrompt(
+      sc,
+      currentHistory,
+      sceneCharacters,
+      userName,
+      userPersonaDescription
+    );
 
     const llmMessages: LLMMessage[] = currentHistory.map((m) => {
       if (m.role === 'user') {
@@ -263,6 +283,7 @@ export async function executeConversationTurn(
       messages: llmMessages,
       temperature,
       maxTokens,
+      signal,
     });
 
     const newMsg: ChatMessage = {
