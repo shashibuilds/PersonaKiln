@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Historical document.** Kept for history; it describes an earlier state of the project and is not the current plan or architecture. Where it disagrees with the code or README, the code and README win.
+
 This roadmap is dependency-ordered. Items remain planned until code, tests and compatibility evidence show they are complete.
 
 ## v1.0.0 cutline (owner said yes 2026-11-01)

@@ -1,10 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import {
-  Sparkles,
-  X,
-  Info,
-  FileCode,
-} from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Sparkles, X } from 'lucide-react';
+import { ReportShell } from '../ReportShell';
+import { classifyImportMessages, importReportText } from '../../utils/importReport';
 import type { DuplicateMatchKind } from '../../utils/contentHash';
 import type { DuplicateChoice } from './galleryUtils';
 
@@ -26,6 +23,7 @@ export interface GalleryImportStatusProps {
   } | null;
   duplicateModalRef: React.RefObject<HTMLDivElement | null>;
   handleDuplicateChoice: (choice: DuplicateChoice, applyToAll: boolean) => void;
+  importedCount?: number | null;
 }
 
 export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
@@ -42,36 +40,27 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
   duplicatePrompt,
   duplicateModalRef,
   handleDuplicateChoice,
+  importedCount = null,
 }) => {
-  const [isWarningsExpanded, setIsWarningsExpanded] = useState(false);
-
-  const groupedWarnings = useMemo(() => {
-    if (!importWarning) return [];
-    const lines = importWarning.split('\n').map((s) => s.trim()).filter(Boolean);
-    const map = new Map<string, string[]>();
-
-    for (const line of lines) {
-      const colonIdx = line.indexOf(': ');
-      let fileName = 'Import Notice';
-      let msg = line;
-      if (colonIdx !== -1) {
-        fileName = line.slice(0, colonIdx);
-        msg = line.slice(colonIdx + 2);
-      }
-      if (!map.has(fileName)) map.set(fileName, []);
-      map.get(fileName)!.push(msg);
-    }
-
-    return Array.from(map.entries()).map(([fileName, messages]) => ({
-      fileName,
-      messages,
-    }));
+  const { details, warnings } = useMemo(() => {
+    if (!importWarning) return { details: [] as string[], warnings: [] as string[] };
+    const lines = importWarning.split('\n').map((line) => line.trim()).filter(Boolean);
+    return classifyImportMessages(lines);
   }, [importWarning]);
 
-  const totalWarningMessages = useMemo(
-    () => groupedWarnings.reduce((sum, g) => sum + g.messages.length, 0),
-    [groupedWarnings]
-  );
+  const importSummary = useMemo(() => {
+    const parts: string[] = [
+      importedCount !== null ? `Imported ${importedCount} cards` : 'Import complete',
+    ];
+    if (details.length > 0) parts.push(`${details.length} V3 defaults applied`);
+    if (warnings.length > 0) {
+      parts.push(`${warnings.length} ${warnings.length === 1 ? 'warning' : 'warnings'}`);
+    }
+    if (importSuccessMessage && /hidden/i.test(importSuccessMessage)) {
+      parts.push('hidden in Library (mature content off)');
+    }
+    return parts.join(' · ');
+  }, [importedCount, details.length, warnings.length, importSuccessMessage]);
 
   return (
     <>
@@ -102,11 +91,11 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
       </div>
 
       {/* Import Success Message */}
-      {importSuccessMessage && (
+      {importSuccessMessage && !importWarning && (
         <div className="p-3 bg-emerald-950/50 border border-emerald-800/60 rounded-xl text-emerald-300 text-xs flex justify-between items-center shadow-sm">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{importSuccessMessage}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{importSuccessMessage}</span>
           </div>
           <button
             onClick={() => setImportSuccessMessage(null)}
@@ -121,7 +110,7 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
       {/* Import Error Message */}
       {importError && (
         <div className="p-3 bg-red-950/50 border border-red-900/60 rounded-xl text-red-300 text-xs flex justify-between items-center">
-          <span>{importError}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{importError}</span>
           <button
             onClick={() => setImportError(null)}
             aria-label="Dismiss error message"
@@ -132,50 +121,61 @@ export const GalleryImportStatus: React.FC<GalleryImportStatusProps> = ({
         </div>
       )}
 
-      {/* Import Warning Message (grouped & expandable, informational style) */}
+      {/* Import report: routine V3 defaults are details, only real
+          problems are called warnings. */}
       {importWarning && (
-        <div className="p-3 bg-void-900/90 border border-knight-700/60 rounded-xl text-knight-300 text-xs shadow-md space-y-2 backdrop-blur-md">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-knight-800/80 pb-2">
-            <div className="flex items-center gap-2">
-              <Info className="w-4 h-4 text-knight-400 shrink-0" />
-              <span className="font-semibold text-mist-100 text-xs">
-                Import Defaults Applied ({totalWarningMessages})
-              </span>
-            </div>
-            <button
-              onClick={() => setImportWarning(null)}
-              className="text-knight-400 hover:text-mist-100 font-bold shrink-0 touch-fast p-2 min-w-10 min-h-10 flex items-center justify-center rounded-lg"
-              aria-label="Close import warnings"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {isWarningsExpanded && (
-            <div className="space-y-2 pt-0.5 max-h-48 overflow-y-auto">
-              {groupedWarnings.map((group) => (
-                <div key={group.fileName} className="space-y-1">
-                  <div className="font-mono text-[11px] font-semibold text-mist-200 flex items-center gap-1.5">
-                    <FileCode className="w-3.5 h-3.5 text-knight-400 shrink-0" />
-                    <span>{group.fileName}</span>
-                  </div>
-                  <ul className="pl-5 list-disc space-y-0.5 text-[11px] text-knight-300">
-                    {group.messages.map((msg, idx) => (
-                      <li key={idx}>{msg}</li>
+        <div className="flex min-w-0 items-start gap-2">
+          <ReportShell
+            title="Import results"
+            className="min-w-0 flex-1"
+            summary={
+              <>
+                {importSummary}
+                {details.length > 0 && <> · Show {details.length} details</>}
+                {details.length === 0 && warnings.length > 0 && (
+                  <> · Show {warnings.length} {warnings.length === 1 ? 'warning' : 'warnings'}</>
+                )}
+              </>
+            }
+            copyText={importReportText(importSummary, details, warnings)}
+          >
+            <div className="space-y-4 text-sm">
+              {warnings.length > 0 && (
+                <section aria-label="Import warnings">
+                  <h4 className="mb-1 font-semibold">
+                    Warnings ({warnings.length})
+                  </h4>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {warnings.map((warning, idx) => (
+                      <li key={idx} className="[overflow-wrap:anywhere]">{warning}</li>
                     ))}
                   </ul>
-                </div>
-              ))}
+                </section>
+              )}
+              {details.length > 0 && (
+                <section aria-label="V3 defaults applied">
+                  <h4 className="mb-1 font-semibold">
+                    V3 defaults applied ({details.length})
+                  </h4>
+                  <ul className="list-disc space-y-1 pl-5">
+                    {details.map((detail, idx) => (
+                      <li key={idx} className="[overflow-wrap:anywhere]">{detail}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
-          )}
-
+          </ReportShell>
           <button
-            onClick={() => setIsWarningsExpanded(!isWarningsExpanded)}
-            className="text-[11px] font-medium text-maroon-300 hover:text-maroon-200 underline pt-0.5 block touch-fast"
+            type="button"
+            onClick={() => {
+              setImportWarning(null);
+              setImportSuccessMessage(null);
+            }}
+            aria-label="Dismiss import results"
+            className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-(--muted) touch-fast"
           >
-            {isWarningsExpanded
-              ? 'Show less'
-              : `Show ${totalWarningMessages} ${totalWarningMessages === 1 ? 'warning' : 'warnings'}`}
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}

@@ -1,5 +1,7 @@
 # Roleplay Forge — UI/UX Redesign Specification
 
+> **Historical document.** Kept for history; it describes an earlier state of the project and is not the current plan or architecture. Where it disagrees with the code or README, the code and README win.
+
 | | |
 |---|---|
 | **Status** | Draft for review. Not approved. P0 implementation is underway; see §15 for changes and validation status. |

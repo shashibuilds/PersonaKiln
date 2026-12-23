@@ -8,6 +8,8 @@ import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
 import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import { Sheet } from './Sheet';
+import { ReportShell } from './ReportShell';
+import { lorebookEntryTitle } from '../utils/lorebookTitles';
 import { buildChatSentPrompt } from '../utils/chatSentPrompt';
 import {
   loadUserPersonas,
@@ -226,6 +228,8 @@ export const ChatPreviewModal: React.FC = () => {
   }, [sceneCharacters, messages, userName, personaDescription, provider, tokenizerVersion]);
   const lorebookDebug = sentPrompt?.lorebookDebug ?? null;
   const totalChatTokens = sentPrompt?.totalTokens ?? 0;
+  const tokensAreEstimate =
+    !provider || ['anthropic', 'google', 'gemini', 'ollama'].includes(provider);
 
   // Group member avatars are blob URLs created in the memo above; the
   // primary cover is owned by useCardCoverUrl, so only revoke members
@@ -308,6 +312,42 @@ export const ChatPreviewModal: React.FC = () => {
   if (!isChatPreviewOpen || !activeCard) return null;
 
   const d = activeCard.data;
+  const transcriptText = messages
+    .map((m) => `${m.role === 'user' ? userName : m.speakerName || d.name}: ${m.text}`)
+    .join('\n\n');
+  const sentPromptText = sentPrompt
+    ? [
+        '# Sent prompt',
+        `${totalChatTokens} tokens${tokensAreEstimate ? ' (estimate)' : ''} · Profile: ${activeProfile ? activeProfile.name : 'None'}`,
+        '',
+        '## System prompt',
+        sentPrompt.systemPrompt || '(empty system prompt)',
+        ...(sentPrompt.depthInjections.length > 0
+          ? [
+              '',
+              '## Depth lorebook injections',
+              ...sentPrompt.depthInjections.map(
+                (inj) => `[depth ${inj.depth}] ${inj.content}`
+              ),
+            ]
+          : []),
+        '',
+        '## Transcript',
+        transcriptText,
+      ].join('\n')
+    : '';
+  const lorebookReportText = [
+    '# Lorebook Debug',
+    `${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`,
+    ...(lorebookDebug?.activatedEntries.length
+      ? lorebookDebug.activatedEntries.flatMap((res) => [
+          '',
+          `## ${lorebookEntryTitle(res.entry)} (${res.tokens}t${res.entry.constant ? ', constant' : ''})`,
+          `Keys: ${res.entry.keys?.join(', ') || '(none)'}`,
+          res.entry.content,
+        ])
+      : ['', 'No lorebook entries triggered for the current context.']),
+  ].join('\n');
   const allGreetings = [
     d.first_mes || 'Hello!',
     ...(d.alternate_greetings || []),
@@ -406,7 +446,8 @@ export const ChatPreviewModal: React.FC = () => {
     await generateConversationTurn(history, '');
   };
 
-  // Render the small, safe chat-markup subset in display only.
+  // Render the small, safe chat-markup subset in display only, line by
+  // line so markdown headings and lists get clean, tight blocks.
   const renderRoleplayText = (text: string) => {
     const renderTokens = (tokens: ReturnType<typeof parseChatMarkup>): React.ReactNode[] =>
       tokens.map((token, idx) => {
@@ -424,7 +465,7 @@ export const ChatPreviewModal: React.FC = () => {
             return <s key={idx}>{children}</s>;
           case 'code':
             return (
-              <code key={idx} className="rounded bg-black/20 px-1 font-mono text-[0.9em]">
+              <code key={idx} className="rounded bg-black/20 px-1 font-mono text-[0.9em] [overflow-wrap:anywhere]">
                 {token.text}
               </code>
             );
@@ -432,8 +473,43 @@ export const ChatPreviewModal: React.FC = () => {
             return <span key={idx}>{token.text}</span>;
         }
       });
+    const renderInline = (line: string) =>
+      renderTokens(parseChatMarkup(fixChatMarkup(line)));
 
-    return renderTokens(parseChatMarkup(fixChatMarkup(text)));
+    return text.split('\n').map((line, idx) => {
+      const heading = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+      if (heading) {
+        const level = heading[1].length;
+        return (
+          <div
+            key={idx}
+            role="heading"
+            aria-level={Math.min(level + 2, 6)}
+            className={`min-w-0 font-semibold leading-snug [overflow-wrap:anywhere] ${
+              level <= 2 ? 'text-base' : 'text-[15px]'
+            } ${idx > 0 ? 'mt-2' : ''} mb-0.5`}
+          >
+            {renderInline(heading[2])}
+          </div>
+        );
+      }
+      const listItem = line.match(/^\s*([-*\u2022]|\d+[.)])\s+(.*)$/);
+      if (listItem) {
+        const marker = /^\d/.test(listItem[1]) ? listItem[1] : '\u2022';
+        return (
+          <div key={idx} className="flex min-w-0 gap-2 leading-snug">
+            <span aria-hidden="true" className="shrink-0">{marker}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{renderInline(listItem[2])}</span>
+          </div>
+        );
+      }
+      if (!line.trim()) return <div key={idx} aria-hidden="true" className="h-2" />;
+      return (
+        <div key={idx} className="min-w-0 [overflow-wrap:anywhere]">
+          {renderInline(line)}
+        </div>
+      );
+    });
   };
 
   const chatMenuContent = (
@@ -700,19 +776,21 @@ export const ChatPreviewModal: React.FC = () => {
               />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-semibold text-(--text) truncate">
-                {isGroupMode ? sceneCharacters.map((sc) => sc.name).join(' + ') : d.name || 'Character'}
-              </h3>
-              <p className="flex items-center gap-1.5 truncate text-[13px] text-(--muted)">
-                <span className="shrink-0 font-semibold text-(--accent)">{totalChatTokens} tokens</span>
-                <span>•</span>
-                <span className="truncate">Profile: {activeProfile ? activeProfile.name : 'None'}</span>
+              <div className="flex min-w-0 items-center gap-2">
+                <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-(--text)">
+                  {isGroupMode ? sceneCharacters.map((sc) => sc.name).join(' + ') : d.name || 'Character'}
+                </h3>
                 {isGroupMode && (
-                  <>
-                    <span>•</span>
-                    <span className="text-(--accent)">Group Preview</span>
-                  </>
+                  <span className="shrink-0 rounded-full border border-(--line) bg-(--bg) px-2 py-0.5 text-[11px] font-semibold text-(--accent)">
+                    Group · {sceneCharacters.length}
+                  </span>
                 )}
+              </div>
+              <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-(--muted)">
+                <span className="shrink-0 font-semibold text-(--accent)">{totalChatTokens} tokens</span>
+                {tokensAreEstimate && <span className="shrink-0">(estimate)</span>}
+                <span className="shrink-0">•</span>
+                <span className="min-w-0 truncate">Profile: {activeProfile ? activeProfile.name : 'None'}</span>
               </p>
             </div>
           </div>
@@ -761,81 +839,113 @@ export const ChatPreviewModal: React.FC = () => {
 
         {/* Lorebook Debug Panel */}
         {isLorebookDebugOpen && (
-          <div className="max-h-80 shrink-0 overflow-y-auto overscroll-contain border-b border-(--line) bg-(--surface) px-4 py-2">
-            <div className="flex min-h-11 items-center gap-2">
-              <h4 className="flex min-w-0 flex-1 items-center gap-2 truncate whitespace-nowrap text-[13px] font-semibold text-(--text)">
-                <BookOpen className="h-4 w-4 shrink-0 text-(--accent)" />
-                <span className="truncate">
-                  Lorebook Activation Status · {lorebookDebug?.activatedEntries.length || 0} active ·{' '}
-                  {lorebookDebug?.totalTokensConsumed || 0}/{lorebookDebug?.tokenBudget || 0} tokens
-                </span>
-              </h4>
-              <button
-                type="button"
-                aria-expanded={isSentPromptOpen}
-                onClick={() => setIsSentPromptOpen((open) => !open)}
-                className="min-h-11 shrink-0 rounded-[10px] border border-(--line) px-3 text-[13px] font-semibold text-(--text) touch-fast hover:bg-(--bg)"
-              >
-                View sent prompt
-              </button>
-            </div>
-            {isSentPromptOpen && sentPrompt && (
-              <div className="mb-2 space-y-2">
-                <pre className="max-h-48 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--text)">
-                  {sentPrompt.systemPrompt || '(empty system prompt)'}
-                </pre>
-                {sentPrompt.depthInjections.length > 0 && (
-                  <p className="text-[13px] text-(--muted)">
-                    Plus {sentPrompt.depthInjections.length} depth lorebook injection
-                    {sentPrompt.depthInjections.length === 1 ? '' : 's'} inside the transcript.
-                  </p>
-                )}
-                <pre className="max-h-32 overflow-y-auto overscroll-contain whitespace-pre-wrap break-words rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--muted)">
-                  {messages
-                    .map((m) => `${m.role === 'user' ? userName : m.speakerName || d.name}: ${m.text}`)
-                    .join('\n\n')}
-                </pre>
+          <div className="max-h-[60dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-(--line) bg-(--bg) px-3 py-2 sm:px-4">
+            <div className="space-y-2 rounded-xl border border-(--line) bg-(--surface) p-3 shadow-sm">
+              <div className="flex min-h-11 items-center gap-2">
+                <h4 className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-semibold text-(--text)">
+                  <BookOpen className="h-4 w-4 shrink-0 text-(--accent)" />
+                  <span className="min-w-0 truncate">
+                    Lorebook Activation Status · {lorebookDebug?.activatedEntries.length || 0} active ·{' '}
+                    {lorebookDebug?.totalTokensConsumed || 0}/{lorebookDebug?.tokenBudget || 0} tokens
+                  </span>
+                </h4>
+                <button
+                  type="button"
+                  aria-expanded={isSentPromptOpen}
+                  onClick={() => setIsSentPromptOpen((open) => !open)}
+                  className="min-h-11 shrink-0 rounded-[10px] border border-(--line) px-3 text-[13px] font-semibold text-(--text) touch-fast hover:bg-(--bg)"
+                >
+                  View sent prompt
+                </button>
+                <button
+                  type="button"
+                  aria-label="Close lorebook debug"
+                  onClick={() => setIsLorebookDebugOpen(false)}
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-(--line) text-(--muted) touch-fast hover:bg-(--bg)"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-            )}
-            
-            {(!lorebookDebug || lorebookDebug.activatedEntries.length === 0) ? (
-              <p className="py-2 text-[13px] italic text-(--muted)">
-                No lorebook entries triggered for the current context.
-              </p>
-            ) : (
-              <div>
-                {lorebookDebug.activatedEntries.map((res, i) => (
-                  <div key={i} className="flex flex-col gap-1 border-b border-(--line) py-3 last:border-b-0">
-                    <div className="flex justify-between items-start gap-4">
-                      <div className="flex-1 break-all font-mono text-[13px] text-(--text)">
-                        {res.entry.name ? (
-                          <span className="mr-2 font-sans font-semibold text-(--text)">{res.entry.name}:</span>
-                        ) : null}
-                        {res.entry.keys?.join(', ')}
+
+              {isSentPromptOpen && sentPrompt && (
+                <ReportShell
+                  title="Sent prompt"
+                  summary={
+                    <>
+                      {totalChatTokens} tokens{tokensAreEstimate ? ' (estimate)' : ''} ·{' '}
+                      {sentPrompt.systemPrompt || '(empty system prompt)'}
+                    </>
+                  }
+                  copyText={sentPromptText}
+                >
+                  <div className="min-w-0 space-y-3 text-sm">
+                    <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--text)">
+                      {sentPrompt.systemPrompt || '(empty system prompt)'}
+                    </pre>
+                    {sentPrompt.depthInjections.length > 0 && (
+                      <div className="space-y-1">
+                        <h5 className="font-semibold">
+                          Depth lorebook injections ({sentPrompt.depthInjections.length})
+                        </h5>
+                        {sentPrompt.depthInjections.map((inj, idx) => (
+                          <p key={idx} className="text-[13px] text-(--muted) [overflow-wrap:anywhere]">
+                            [depth {inj.depth}] {inj.content}
+                          </p>
+                        ))}
                       </div>
-                      <div className="shrink-0 flex items-center gap-2">
-                        {res.entry.constant && (
-                          <span className="text-xs font-semibold text-(--accent)">
-                            Constant
-                          </span>
-                        )}
-                        <span className="text-[13px] font-semibold text-(--accent)">
-                          {res.tokens}t
-                        </span>
-                      </div>
-                    </div>
-                    <div className="line-clamp-2 border-l border-(--line) pl-2 text-[13px] italic text-(--muted)">
-                      {res.entry.content}
-                    </div>
+                    )}
+                    <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[10px] border border-(--line) bg-(--bg) p-3 text-[13px] leading-relaxed text-(--muted)">
+                      {transcriptText}
+                    </pre>
                   </div>
-                ))}
-              </div>
-            )}
+                </ReportShell>
+              )}
+
+              <ReportShell
+                title="Lorebook Debug"
+                summary={`${lorebookDebug?.activatedEntries.length || 0} active · ${lorebookDebug?.totalTokensConsumed || 0}/${lorebookDebug?.tokenBudget || 0} tokens`}
+                copyText={lorebookReportText}
+              >
+                {(!lorebookDebug || lorebookDebug.activatedEntries.length === 0) ? (
+                  <p className="py-1 text-[13px] italic text-(--muted)">
+                    No lorebook entries triggered for the current context.
+                  </p>
+                ) : (
+                  <div className="min-w-0">
+                    {lorebookDebug.activatedEntries.map((res, i) => (
+                      <div key={i} className="flex min-w-0 flex-col gap-1 border-b border-(--line) py-3 last:border-b-0">
+                        <div className="flex min-w-0 items-start justify-between gap-4">
+                          <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                            <span className="font-semibold text-(--text)">
+                              {lorebookEntryTitle(res.entry)}
+                            </span>
+                            {res.entry.keys?.length ? (
+                              <span className="block font-mono text-[13px] text-(--muted) [overflow-wrap:anywhere]">
+                                {res.entry.keys.join(', ')}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {res.entry.constant && (
+                              <span className="text-xs font-semibold text-(--accent)">Constant</span>
+                            )}
+                            <span className="text-[13px] font-semibold text-(--accent)">{res.tokens}t</span>
+                          </div>
+                        </div>
+                        <div className="line-clamp-3 border-l border-(--line) pl-2 text-[13px] italic text-(--muted) [overflow-wrap:anywhere]">
+                          {res.entry.content}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ReportShell>
+            </div>
           </div>
         )}
 
         {/* Greeting Switcher Bar (Swipe / Prev Next) */}
-        {allGreetings.length > 1 && !hasUserMessage(messages) && !isGenerating && (
+        {allGreetings.length > 1 && !isGroupMode && !hasUserMessage(messages) && !isGenerating && (
           <div className="flex min-h-14 items-center justify-between gap-3 border-b border-(--line) bg-(--surface) px-4 py-1">
             <div className="flex items-center gap-2">
               <span className="text-[13px] text-(--muted)">Greeting</span>
@@ -881,7 +991,7 @@ export const ChatPreviewModal: React.FC = () => {
             return (
               <div
                 key={idx}
-                className={`flex gap-2.5 sm:gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+                className={`flex min-w-0 gap-2.5 sm:gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
               >
                 {/* Avatar Icon */}
                 <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-(--line) bg-(--surface)">
@@ -899,15 +1009,15 @@ export const ChatPreviewModal: React.FC = () => {
                   )}
                 </div>
 
-                <div className={`space-y-1 max-w-[85%] sm:max-w-[78%] ${isUser ? 'items-end' : 'items-start'}`}>
+                <div className={`min-w-0 space-y-1 max-w-[85%] sm:max-w-[78%] ${isUser ? 'items-end' : 'items-start'}`}>
                   <div className="flex items-center gap-2 px-1">
-                    <span className="text-[13px] font-semibold text-(--muted)">
+                    <span className="min-w-0 truncate text-[13px] font-semibold text-(--muted)">
                       {displayName}
                     </span>
                   </div>
 
                   <div
-                    className={`select-text whitespace-pre-wrap rounded-[18px] px-4 py-3 text-[15px] leading-relaxed ${
+                    className={`min-w-0 select-text whitespace-pre-wrap rounded-[18px] px-4 py-3 text-[15px] leading-relaxed [overflow-wrap:anywhere] ${
                       isUser
                         ? 'rounded-tr-[6px] bg-(--clay) text-white'
                         : 'rounded-tl-[6px] border border-(--line) bg-(--surface) text-(--text)'
@@ -1024,7 +1134,7 @@ export const ChatPreviewModal: React.FC = () => {
                   void handleSendMessage();
                 }
               }}
-              placeholder={`Reply to ${d.name || 'character'}...`}
+              placeholder={isGroupMode ? 'Reply to group...' : `Reply to ${d.name || 'character'}...`}
               aria-label="Message"
               className="max-h-40 min-h-11 min-w-0 flex-1 resize-none overflow-y-auto rounded-[10px] border border-(--line) bg-(--bg) px-3 py-2.5 text-base text-(--text) placeholder:text-(--muted) focus:outline-none"
             />

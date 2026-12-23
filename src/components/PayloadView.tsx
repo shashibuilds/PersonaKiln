@@ -4,6 +4,8 @@ import { getTokenSchemeName } from '../utils/tokenizer';
 import { buildSentPrompt } from '../utils/sentPrompt';
 import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight, MessageSquare, BookOpen } from 'lucide-react';
 import { ContextBar } from './ContextBar';
+import { ReportShell } from './ReportShell';
+import { depthPromptOf } from '../utils/lorebookTitles';
 import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 
 export const PayloadView: React.FC = () => {
@@ -37,6 +39,9 @@ export const PayloadView: React.FC = () => {
             assembledPrompt: '',
             lorebookEntriesTriggered: 0,
             triggeredLorebookDetails: [],
+            evictedLorebookDetails: [],
+            alwaysOnTokens: 0,
+            firstMesTokens: 0,
           };
     },
     [d, provider, sampleUserInput, tokenizerVersion]
@@ -49,13 +54,27 @@ export const PayloadView: React.FC = () => {
     lorebook: <Search className="w-4 h-4" />,
     mes_example: <FileText className="w-4 h-4" />,
     post_history: <GitPullRequest className="w-4 h-4" />,
+    depth_prompt: <GitPullRequest className="w-4 h-4" />,
     first_mes: <FileText className="w-4 h-4" />,
   };
   const sections = sent.parts.map((part) => ({ ...part, icon: sectionIcons[part.id] }));
   const totalTokens = sent.totalTokens;
   const lorebookEntriesTriggered = sent.lorebookEntriesTriggered;
   const triggeredLorebookDetails = sent.triggeredLorebookDetails;
+  const evictedLorebookDetails = sent.evictedLorebookDetails;
   const assembledPrompt = sent.assembledPrompt;
+  const depthPrompt = d ? depthPromptOf(d) : null;
+  const payloadCopyText = [
+    `# Live payload: ${d?.name || 'Untitled card'}`,
+    `${sent.totalTokens} tokens sent now (estimated) · ${sent.alwaysOnTokens} always-on · ${sent.firstMesTokens} first message`,
+    '',
+    '## Breakdown',
+    ...sent.parts.map((p) => `- ${p.title}: ${p.tokens} tok`),
+    ...(depthPrompt ? ['', `## Depth prompt (depth ${depthPrompt.depth})`, depthPrompt.prompt] : []),
+    ...(triggeredLorebookDetails.length ? ['', '## Triggered lorebook entries', ...triggeredLorebookDetails.map((x) => `- ${x.comment} (${x.tokens} tok, keys: ${x.key})`)] : []),
+    ...(evictedLorebookDetails.length ? ['', '## Evicted by lorebook token budget (not sent)', ...evictedLorebookDetails.map((x) => `- ${x.comment} (${x.tokens} tok, keys: ${x.key})`)] : []),
+    '', '## Assembled system prompt', assembledPrompt || '(empty)',
+  ].join('\n');
 
   if (!d) {
     return (
@@ -122,8 +141,9 @@ export const PayloadView: React.FC = () => {
             </p>
             <p className="mt-1 text-[12px] leading-snug text-(--muted)">
               Counts system prompt, description, personality, scenario, active
-              lorebook, example dialogue, post-history instructions and the
-              first message. Creator notes and alternate greetings are not sent.
+              lorebook, example dialogue, post-history instructions, the depth
+              prompt when set, and the first message. Creator notes and
+              alternate greetings are not sent.
             </p>
             <div className="mt-3 flex h-2 gap-[2px] overflow-hidden rounded-full bg-(--surface)" aria-hidden="true">
               {sections.map((sec, i) => (
@@ -133,6 +153,58 @@ export const PayloadView: React.FC = () => {
                 />
               ))}
             </div>
+          </div>
+
+          <div className="px-4 pt-3">
+            <ReportShell
+              title="Live payload breakdown"
+              summary={`${displayTotalTokens.toLocaleString()} tokens · ${lorebookEntriesTriggered} lorebook triggered${evictedLorebookDetails.length ? ` · ${evictedLorebookDetails.length} evicted` : ''}${depthPrompt ? ' · depth prompt set' : ''}`}
+              copyText={payloadCopyText}
+            >
+              <div className="space-y-3 text-sm text-(--text)">
+                <p>{displayTotalTokens.toLocaleString()} tokens sent now, estimated · {sent.alwaysOnTokens} always-on · {sent.firstMesTokens} first message</p>
+                <ul className="space-y-1">
+                  {sections.map((sec) => (
+                    <li key={sec.id} className="flex justify-between gap-3 border-b border-(--line) py-1">
+                      <span>{sec.id === 'lorebook' ? 'Lorebook, active' : sec.title}</span>
+                      <span className="shrink-0 text-(--muted)">{sec.tokens} tok</span>
+                    </li>
+                  ))}
+                </ul>
+                {depthPrompt && (
+                  <div>
+                    <h4 className="font-semibold">Depth prompt (depth {depthPrompt.depth})</h4>
+                    <p className="whitespace-pre-wrap text-(--muted)">{depthPrompt.prompt}</p>
+                  </div>
+                )}
+                {triggeredLorebookDetails.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold">Triggered lorebook entries</h4>
+                    {triggeredLorebookDetails.map((det, idx) => (
+                      <div key={idx} className="border-b border-(--line) py-2">
+                        <p className="font-semibold">{det.comment} <span className="font-normal text-(--muted)">· {det.tokens} tok · keys: {det.key}</span></p>
+                        <p className="whitespace-pre-wrap font-mono text-xs text-(--muted)">{det.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {evictedLorebookDetails.length > 0 && (
+                  <div>
+                    <h4 className="font-semibold">Evicted by lorebook token budget (not sent)</h4>
+                    {evictedLorebookDetails.map((det, idx) => (
+                      <div key={idx} className="border-b border-(--line) py-2">
+                        <p className="font-semibold">{det.comment} <span className="rounded border border-(--line) px-1 text-xs">Evicted</span> <span className="font-normal text-(--muted)">· {det.tokens} tok · keys: {det.key}</span></p>
+                        <p className="whitespace-pre-wrap font-mono text-xs text-(--muted)">{det.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div>
+                  <h4 className="font-semibold">Assembled system prompt</h4>
+                  <pre className="whitespace-pre-wrap font-mono text-xs text-(--muted)">{assembledPrompt || '(empty)'}</pre>
+                </div>
+              </div>
+            </ReportShell>
           </div>
 
           <div className="mt-3">
@@ -155,7 +227,9 @@ export const PayloadView: React.FC = () => {
                   <span className="block truncate text-[13px] leading-tight text-(--muted)">
                     {sec.id === 'lorebook'
                       ? `${lorebookEntriesTriggered} ${lorebookEntriesTriggered === 1 ? 'entry' : 'entries'} triggered`
-                      : sec.content.trim()
+                      : sec.id === 'depth_prompt'
+                        ? `extensions.depth_prompt · depth ${depthPrompt?.depth ?? 4} · ${sec.content.replace(/\s+/g, ' ')}`
+                        : sec.content.trim()
                         ? sec.content.replace(/\s+/g, ' ')
                         : 'Empty'}
                   </span>
@@ -200,6 +274,27 @@ export const PayloadView: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-(--text)">{det.comment}</span>
                       <div className="flex items-center gap-2 font-mono text-[10px] text-(--muted)">
+                        <span>Keys: <span className="text-(--accent)">{det.key}</span></span>
+                        <span className="rounded border border-(--line) bg-(--bg) px-1.5 py-0.5">{det.tokens} tokens</span>
+                      </div>
+                    </div>
+                    <p className="line-clamp-3 font-mono text-[11px] leading-relaxed text-(--muted)">{det.content}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {evictedLorebookDetails.length > 0 && (
+              <div className="space-y-2 border-t border-(--line) pt-3">
+                <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
+                  Evicted by lorebook token budget — not sent ({evictedLorebookDetails.length})
+                </span>
+                {evictedLorebookDetails.map((det, idx) => (
+                  <div key={idx} className="space-y-1 rounded-xl border border-dashed border-(--line) bg-(--surface) p-3 text-xs opacity-80">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-(--text)">{det.comment}</span>
+                      <div className="flex items-center gap-2 font-mono text-[10px] text-(--muted)">
+                        <span className="rounded border border-(--line) bg-(--bg) px-1.5 py-0.5">Evicted</span>
                         <span>Keys: <span className="text-(--accent)">{det.key}</span></span>
                         <span className="rounded border border-(--line) bg-(--bg) px-1.5 py-0.5">{det.tokens} tokens</span>
                       </div>

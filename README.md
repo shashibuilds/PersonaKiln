@@ -1,12 +1,12 @@
 # PersonaKiln — Local-First AI Roleplay Workbench (Character Card V2/V3, CHARX & Lorebook Editor)
 
-**Live App (PWA):** [personakiln.vercel.app](https://personakiln.vercel.app) · **Source:** [github.com/shashibuilds/PersonaKiln](https://github.com/shashibuilds/PersonaKiln) · **Docs:** [Platform Support](docs/PLATFORM_SUPPORT.md) | [Roadmap](docs/ROADMAP.md)
+**Live App (PWA):** [personakiln.vercel.app](https://personakiln.vercel.app) · **Source:** [github.com/shashibuilds/PersonaKiln](https://github.com/shashibuilds/PersonaKiln) · **Docs:** [Platform Support](docs/PLATFORM_SUPPORT.md) | [Roadmap (historical)](docs/ROADMAP.md)
 
 **PersonaKiln** (formerly RoleplayForge) is a local-first browser workbench for authoring, organizing, converting, and testing AI roleplay assets. The aim is to give creators a reliable place to manage **Character Cards (V2/V3, PNG, JSON, CHARX)**, **lorebooks**, **generation presets**, and **repeatable LLM evaluations** without overstating cross-platform compatibility.
 
 **Why I built this:** Desktop tools like SillyTavern and RisuAI are powerful for running chats, but painful for editing cards, debugging lorebooks, and running quick sanity tests on a phone. PersonaKiln stays strictly a fast, mobile-first card-authoring and testing workbench rather than trying to be another full cloud chat client.
 
-> **Repository state (v0.3.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a pinned context bar (undo, redo, save status), paste-to-card import, an overhauled chat test bench (saved user personas, alternate greeting switcher, message edit/regenerate/rewind, stop/abort, and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI verifies lint/type checking, the test suite, a production PWA build, and a non-blocking dependency audit. The version shown in the app comes from `package.json`.
+> **Repository state (v0.3.0):** Production deploys from `main` to [personakiln.vercel.app](https://personakiln.vercel.app) as an installable Progressive Web App (PWA). Includes a phone-first Library and Details layout, a pinned context bar (undo, redo, save status), paste-to-card import, an overhauled chat test bench (saved user personas, alternate greeting switcher, message edit/regenerate/rewind, stop/abort, and group preview support), multi-card ZIP import/export, backup export that can leave API keys out, and an install prompt. Move data between devices with a backup file. CI (Node 24) verifies lint/type checking, the test suite, and a production PWA build, and runs a non-blocking dependency audit (`npm audit --omit=dev --audit-level=high`, `continue-on-error: true`), so an audit finding alone does not fail CI. The version shown in the app comes from `package.json`.
 
 ---
 
@@ -19,6 +19,10 @@
 - **Scenario Testing & Chat Test Bench:** Card variants, comparison tools, scenario runs, transcript review, diagnostic metrics, and a mobile-friendly Chat Preview workbench with saved `{{user}}` personas, `< 1 / N >` alternate greeting switching, edit/regenerate/rewind controls, abort/stop support, and a full sent-prompt inspector.
 - **Multi-Provider LLM Connections:** Direct connections to configured model providers, including **Google Gemini**, **OpenAI**, **Anthropic**, **OpenRouter**, and local **Ollama** endpoints where supported.
 - **Local-First Storage & Backups:** Local browser storage (IndexedDB), backup/restore (with the option to exclude API keys), and optional passphrase/passkey encryption for saved API keys.
+- **Mature-Content Filter:** Mature-tagged cards (explicit mature tag/topic or Chub nsfw flag, never a prose scan) stay hidden in the Library until "Show mature content" is turned on in Settings with an 18+ confirmation. It is a label filter, not an age gate.
+- **Keyword Leak Check:** Crucible probes check for set phrases and copied system-prompt/post-history text; a probe passes only if all 3 runs pass. It misses paraphrases, so a pass is evidence, not proof.
+- **Autosave & Draft Recovery:** Edits autosave to local browser storage, and an edit interrupted by a reload or tab close is kept as a recoverable draft and restored on reopen. Local only, not cloud sync.
+- **No Bundled Cards:** A fresh install opens on an empty library and seeds nothing — create your own cards or import them.
 - **Installable PWA:** Progressive Web App configuration for offline-capable, installable desktop and mobile browser use (with the tokenizer precached for offline token counts and heavy provider SDKs lazy-loaded).
 
 Feature presence does not, by itself, prove complete compatibility with every receiving platform. See the [platform support matrix](docs/PLATFORM_SUPPORT.md) for the limits of current claims.
@@ -69,7 +73,7 @@ Cards and lorebooks are stored in browser IndexedDB (`RoleplayForgeDB`). The opt
 ## Roadmap and Documentation
 
 - [Product vision](docs/PRODUCT_VISION.md): mission, principles, work areas, and boundaries.
-- [Roadmap](docs/ROADMAP.md): phased delivery and completion criteria.
+- [Roadmap (historical)](docs/ROADMAP.md): earlier phased delivery plan, kept for history; it is not the current plan.
 - [Platform and format support](docs/PLATFORM_SUPPORT.md): implemented paths versus verified compatibility.
 - [Testing strategy](docs/TESTING_STRATEGY.md): required checks, integrity tests, and release smoke tests.
 
@@ -85,3 +89,10 @@ npm run dev
 npm run lint
 npm test
 npm run build
+```
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 CardCrucible; PersonaKiln is derived from the CardCrucible project, and the original copyright notice is retained as the MIT license requires.

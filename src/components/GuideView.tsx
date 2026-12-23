@@ -271,6 +271,36 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
 
           <div>
             <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-(--accent)" />
+              Chat Preview & User Persona
+            </h2>
+            <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
+              Use <strong>Test chat</strong> (Chat Preview) to try the card as a conversation before exporting: switch alternate greetings, edit, regenerate or rewind messages, and stop a reply mid-stream. Set your <strong>User Persona</strong> — the name and description substituted for <code className="text-(--accent) font-mono">{'{{user}}'}</code> — and save personas to reuse across cards. Replies come from your configured provider and may cost tokens.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-(--accent)" />
+              Mature Content Filter
+            </h2>
+            <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
+              Mature-tagged cards are hidden in the Library until you turn on <strong>Show mature content</strong> in Settings (18+ confirmation). A card counts as mature only from explicit labels — a mature keyword in its tags or Chub topics, or a true Chub nsfw flag — never from scanning its prose, so an untagged card can still contain mature text. It is a label filter, not an age gate or a content filter.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-(--accent)" />
+              Autosave & Draft Recovery
+            </h2>
+            <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
+              Edits autosave to this browser's local storage — watch the save status in the context bar. If the tab closes or reloads mid-edit, the unsaved edit is kept as a recoverable draft and restored when the card is reopened, instead of being lost. Autosave is local only: it is not cloud sync, so export a backup to move cards between devices.
+            </p>
+          </div>
+
+          <div>
+            <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
               <Coins className="h-4 w-4 shrink-0 text-(--accent)" />
               Token Usage & Cost Tracking
             </h2>

@@ -2,6 +2,7 @@ import type { ConnectionProfile } from '../db';
 import type { CharacterCardV3 } from '../schemas/cardSchema';
 import { resolveMacros } from '../utils/macroParser';
 import { scanLorebook, type LorebookScanDebugInfo } from '../utils/lorebookScan';
+import { depthPromptOf } from '../utils/lorebookTitles';
 import { sendLLMRequest, type LLMMessage } from './llmAdapter';
 
 export interface ChatMessage {
@@ -96,6 +97,8 @@ export function buildSystemPrompt(
     }
   }
 
+  const depthPrompt = depthPromptOf(cd);
+  if (depthPrompt) depthInjections.push({ depth: depthPrompt.depth, content: resolveMacros(depthPrompt.prompt, { charName: cd.name, userName }) });
   let relationshipText = '';
   if (isGroupMode && cd.extensions?.character_relationships && Array.isArray(cd.extensions.character_relationships)) {
     const activeRels = cd.extensions.character_relationships.filter(

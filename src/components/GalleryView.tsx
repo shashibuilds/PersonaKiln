@@ -81,6 +81,7 @@ export const GalleryView: React.FC = () => {
   const [importError, setImportError] = useState<string | null>(null);
   const [importWarning, setImportWarning] = useState<string | null>(null);
   const [importSuccessMessage, setImportSuccessMessage] = useState<string | null>(null);
+  const [importedCount, setImportedCount] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState(false);
 
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
@@ -185,6 +186,7 @@ export const GalleryView: React.FC = () => {
     }
 
     await importCardRecord(preview.card, preview.embeddedAssets, overwriteUuid);
+    setImportedCount(1);
     setImportSuccessMessage(
       `Successfully imported "${preview.card.data.name || 'Card'}" from ${preview.sourceLabel}!` +
         hiddenImportNote(preview.isMature && !showMatureContent ? 1 : 0)
@@ -210,6 +212,7 @@ export const GalleryView: React.FC = () => {
     }
 
     await importCardRecord(card, embeddedAssets, overwriteUuid);
+    setImportedCount(1);
     setImportSuccessMessage(
       `Successfully imported "${card.data.name}" from pasted text!` +
         hiddenImportNote(isMatureCardData(card) && !showMatureContent ? 1 : 0)
@@ -415,6 +418,7 @@ export const GalleryView: React.FC = () => {
         }
       }
 
+      setImportedCount(importedCount);
       if (importedCount > 0) {
         setImportSuccessMessage(
           `Successfully imported ${importedCount} character card${importedCount > 1 ? 's' : ''}!` +
@@ -680,11 +684,12 @@ export const GalleryView: React.FC = () => {
           duplicatePrompt={duplicatePrompt}
           duplicateModalRef={duplicateModalRef}
           handleDuplicateChoice={handleDuplicateChoice}
+          importedCount={importedCount}
         />
         </div>
 
         {/* Card rows */}
-        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(64px+env(safe-area-inset-bottom,0px))] md:pb-4">
+        <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(144px+env(safe-area-inset-bottom,0px))] md:pb-24">
           <GalleryCardsGrid
             isLoadingCards={isLoadingCards}
             filteredCards={filteredCards}
@@ -712,16 +717,6 @@ export const GalleryView: React.FC = () => {
             }}
           />
 
-          <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] flex justify-end px-4 pt-3 md:bottom-4">
-            <button
-              type="button"
-              onClick={() => setIsAddSheetOpen(true)}
-              className="flex min-h-11 items-center gap-2 rounded-[10px] bg-(--clay) px-4 text-[15px] font-semibold text-white shadow-lg touch-fast active:opacity-90"
-            >
-              <Plus className="h-5 w-5" />
-              Add card
-            </button>
-          </div>
         </div>
       </div>
 
@@ -781,11 +776,21 @@ export const GalleryView: React.FC = () => {
           <p className="text-[15px] text-(--muted)">
             {cards.length > 0
               ? 'No cards match the current filters.'
-              : 'Cards you add will appear here. Tap Add card to create or import one.'}
+              : 'Cards you add will appear here. Import a card or create a character to get started.'}
           </p>
         )}
       </aside>
 
+      {cards.length > 0 && !selectMode && (
+        <button
+          type="button"
+          onClick={() => setIsAddSheetOpen(true)}
+          className="fixed right-4 bottom-[calc(76px+env(safe-area-inset-bottom,0px))] z-30 flex min-h-11 items-center gap-2 rounded-full bg-(--clay) px-4 text-[15px] font-semibold text-white shadow-lg touch-fast active:opacity-90 md:bottom-6"
+        >
+          <Plus className="h-5 w-5" />
+          Add card
+        </button>
+      )}
       <Sheet open={isAddSheetOpen} onClose={() => setIsAddSheetOpen(false)} label="Add card">
         <SheetRow
           icon={<Plus className="h-5 w-5 shrink-0 text-(--accent)" />}

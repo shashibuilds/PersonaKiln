@@ -3,6 +3,7 @@ import { buildExampleDialogueBlock } from '../services/conversationEngine';
 import { resolveMacros } from './macroParser';
 import { scanLorebook } from './lorebookScan';
 import { countTokens } from './tokenizer';
+import { depthPromptOf, lorebookEntryTitle } from './lorebookTitles';
 
 /**
  * The one definition of "tokens sent now" for a single card, used by the
@@ -32,12 +33,10 @@ export interface SentPrompt {
   /** System-prompt parts joined, as assembled for the model. */
   assembledPrompt: string;
   lorebookEntriesTriggered: number;
-  triggeredLorebookDetails: Array<{
-    key: string;
-    comment: string;
-    content: string;
-    tokens: number;
-  }>;
+  triggeredLorebookDetails: Array<{ key: string; comment: string; content: string; tokens: number }>;
+  evictedLorebookDetails: Array<{ key: string; comment: string; content: string; tokens: number }>;
+  alwaysOnTokens: number;
+  firstMesTokens: number;
 }
 
 export function buildSentPrompt(
@@ -46,20 +45,23 @@ export function buildSentPrompt(
   sampleUserInput = ''
 ): SentPrompt {
   const userName = 'User';
-  const transcriptMessages = sampleUserInput.trim() ? [sampleUserInput.trim()] : [];
+  const transcriptMessages = [d.first_mes || '', ...(sampleUserInput.trim() ? [sampleUserInput.trim()] : [])].filter(Boolean);
 
   let lorebookSystemText = '';
   let lorebookEntriesTriggered = 0;
   let triggeredLorebookDetails: SentPrompt['triggeredLorebookDetails'] = [];
+  let evictedLorebookDetails: SentPrompt['evictedLorebookDetails'] = [];
 
   if (d.character_book) {
-    const activeResults = scanLorebook(d.character_book, transcriptMessages).activatedEntries;
+    const scan = scanLorebook(d.character_book, transcriptMessages);
+    const activeResults = scan.activatedEntries;
+    evictedLorebookDetails = scan.evictedEntries.map((r) => ({ key: [...r.matchedPrimaryKeys, ...r.matchedSecondaryKeys].join(', ') || 'constant', comment: lorebookEntryTitle(r.entry), content: r.cleanContent, tokens: countTokens(r.cleanContent, true, provider) }));
     if (activeResults.length > 0) {
       triggeredLorebookDetails = activeResults.map((r) => {
         const allMatchedKeys = [...r.matchedPrimaryKeys, ...r.matchedSecondaryKeys];
         return {
           key: allMatchedKeys.join(', ') || 'constant',
-          comment: r.entry.comment || 'Lorebook Entry',
+          comment: lorebookEntryTitle(r.entry),
           content: r.cleanContent,
           tokens: countTokens(r.cleanContent, true, provider),
         };
@@ -122,20 +124,25 @@ export function buildSentPrompt(
         : '',
     },
     {
+      id: 'depth_prompt',
+      title: 'Depth prompt',
+      content: depthPromptOf(d) ? resolveMacros(depthPromptOf(d)!.prompt, { charName: d.name, userName }) : '',
+    },
+    {
       id: 'first_mes',
       title: 'First message',
       content: d.first_mes ? resolveMacros(d.first_mes, { charName: d.name, userName }) : '',
     },
   ];
 
-  const parts = rawParts.map((part) => ({
+  const parts = rawParts.filter((part) => part.id !== 'depth_prompt' || part.content).map((part) => ({
     ...part,
     tokens: countTokens(part.content, true, provider),
   }));
   const totalTokens = parts.reduce((sum, part) => sum + part.tokens, 0);
   // The greeting travels as a chat message, not inside the system prompt.
   const assembledPrompt = parts
-    .filter((part) => part.id !== 'first_mes')
+    .filter((part) => part.id !== 'first_mes' && part.id !== 'depth_prompt')
     .map((part) => part.content)
     .filter(Boolean)
     .join('\n\n');
@@ -146,5 +153,8 @@ export function buildSentPrompt(
     assembledPrompt,
     lorebookEntriesTriggered,
     triggeredLorebookDetails,
+    evictedLorebookDetails,
+    firstMesTokens: parts.find((x) => x.id === 'first_mes')?.tokens ?? 0,
+    alwaysOnTokens: totalTokens - (parts.find((x) => x.id === 'first_mes')?.tokens ?? 0),
   };
 }

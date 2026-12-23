@@ -36,6 +36,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { exportStandaloneLorebook, importCardData } from '../io';
+import { lorebookEntryTitle } from '../utils/lorebookTitles';
 
 function generateLayerId(prefix: string): string {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -361,6 +362,7 @@ export const LorebookView: React.FC = () => {
       if (!searchFilter) return true;
       const q = searchFilter.toLowerCase();
       return (
+        lorebookEntryTitle(entry).toLowerCase().includes(q) ||
         (entry.keys || []).some((k) => String(k).toLowerCase().includes(q)) ||
         (entry.content || '').toLowerCase().includes(q)
       );
@@ -375,7 +377,9 @@ export const LorebookView: React.FC = () => {
     const { decorators, cleanContent } = extractDecorators(entry.content || '');
     const decoratorSummary = decorators.map((d) => `@${d.name} ${d.args.join(',')}`).join(' · ');
     const preview = cleanContent.replace(/\s+/g, ' ').trim();
-    const subtitle = [decoratorSummary, preview].filter(Boolean).join(' — ') || 'No content';
+    const entryTitle = lorebookEntryTitle(entry);
+    const keysLabel = (entry.keys || []).join(', ') || 'No trigger keys';
+    const subtitle = [keysLabel !== entryTitle ? keysLabel : '', decoratorSummary, preview].filter(Boolean).join(' — ') || 'No content';
 
     return (
       <div
@@ -397,7 +401,7 @@ export const LorebookView: React.FC = () => {
       >
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold text-(--text)">
-            {(entry.keys || []).join(', ') || 'No trigger keys'}
+            {entryTitle}
           </span>
           <span className="block truncate text-[13px] text-(--muted)">
             #{idx + 1} · {subtitle}
@@ -580,6 +584,31 @@ export const LorebookView: React.FC = () => {
 
       {isPhone && phoneToolbar}
 
+      {/* Book settings + structural flags, visible on phone and desktop. */}
+      {(() => {
+        const blankPositionCount = entries.filter((e) => (e.position as string) === '').length;
+        const recursiveDead = Boolean(primaryLorebook.recursive_scanning) && entries.length > 0 && entries.every((e) => e.exclude_recursion);
+        const extremeBudget = (primaryLorebook.token_budget ?? 0) > 8192;
+        const flags = [
+          ...(blankPositionCount ? [`${blankPositionCount} ${blankPositionCount === 1 ? 'entry has' : 'entries have'} a blank position`] : []),
+          ...(recursiveDead ? ['Recursive scanning is on but every entry excludes recursion, so it can never recurse'] : []),
+          ...(extremeBudget ? [`Extreme token_budget (${primaryLorebook.token_budget}) can flood the context window`] : []),
+        ];
+        return (
+          <div className="px-4 pt-2">
+            <p className="text-[13px] text-(--muted)">
+              Token budget {primaryLorebook.token_budget ?? '—'} tok · Scan depth {primaryLorebook.scan_depth ?? '—'} · Recursive scanning {primaryLorebook.recursive_scanning ? 'on' : 'off'}
+            </p>
+            {flags.map((flag) => (
+              <p key={flag} role="note" className="mt-1 flex items-start gap-1.5 text-[13px] font-medium text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{flag}</span>
+              </p>
+            ))}
+          </div>
+        );
+      })()}
+
       {mode === 'single' ? (
         /* SINGLE LOREBOOK EDITOR MODE */
         <>
@@ -684,7 +713,7 @@ export const LorebookView: React.FC = () => {
                   </button>
                   <div className="min-w-0 flex-1 px-1 md:px-0">
                     <p className="truncate text-[15px] font-semibold leading-tight text-(--text)">
-                      {(selectedEntry.keys || []).join(', ') || 'No trigger keys'}
+                      {lorebookEntryTitle(selectedEntry)}
                     </p>
                     <p className="truncate text-xs leading-tight text-(--muted)">
                       Editing Entry #{selectedEntryIndex + 1} ·{' '}

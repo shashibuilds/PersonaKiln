@@ -16,6 +16,7 @@ export interface ScanResult {
 
 export interface LorebookScanDebugInfo {
   activatedEntries: ScanResult[];
+  evictedEntries: ScanResult[];
   totalTokensConsumed: number;
   tokenBudget: number;
 }
@@ -117,6 +118,7 @@ export function scanLorebook(
   if (!lorebook || !lorebook.entries || !Array.isArray(lorebook.entries)) {
     return {
       activatedEntries: [],
+      evictedEntries: [],
       totalTokensConsumed: 0,
       tokenBudget: typeof lorebook?.token_budget === 'number' ? lorebook.token_budget : 0,
     };
@@ -265,19 +267,21 @@ export function scanLorebook(
   });
 
   const finalResults: ScanResult[] = [];
+  const evictedEntries: ScanResult[] = [];
   let totalTokensConsumed = 0;
-
+  let budgetHit = false;
   for (const res of activated) {
-    if (totalTokensConsumed + res.tokens <= tokenBudget) {
+    if (!budgetHit && totalTokensConsumed + res.tokens <= tokenBudget) {
       finalResults.push(res);
       totalTokensConsumed += res.tokens;
     } else {
-      break;
+      budgetHit = true;
+      evictedEntries.push(res);
     }
   }
-
   return {
     activatedEntries: finalResults,
+    evictedEntries,
     totalTokensConsumed,
     tokenBudget,
   };
