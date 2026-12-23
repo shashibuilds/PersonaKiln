@@ -421,10 +421,10 @@ export const GuideView: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
           <div>
             <h2 className="px-4 pt-5 pb-1 text-xs font-semibold uppercase tracking-wide text-(--muted) flex items-center gap-2">
               <Sparkles className="h-4 w-4 shrink-0 text-(--accent)" />
-              AI Assistant & Character Enhancer
+              AI Assistant
             </h2>
             <p className="border-b border-(--line) px-4 pt-1 pb-4 text-[15px] leading-relaxed text-(--text)">
-              Use the <strong>Assistant</strong> and <strong>Enhancer</strong> views to brainstorm character concepts, flesh out lorebooks, or generate optimized prompt snippets. Ask the Assistant questions in plain prose, or use <strong>Propose Edits</strong> to get structured card patches you can review, selectively apply, and undo.
+              Use the <strong>Assistant</strong> view to brainstorm character concepts, flesh out lorebooks, or generate optimized prompt snippets. Ask the Assistant questions in plain prose, or use <strong>Propose Edits</strong> to get structured card patches you can review, selectively apply, and undo.
             </p>
           </div>
 

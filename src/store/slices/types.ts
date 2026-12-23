@@ -2,7 +2,7 @@ import type { StoredCard, StoredLorebook, ConnectionProfile, CrucibleVector, Cru
 import type { CharacterCardV3 } from '../../schemas/cardSchema';
 import type { LLMMessage } from '../../services/llmAdapter';
 
-export type TabType = 'gallery' | 'editor' | 'lorebook' | 'crucible' | 'enhancer' | 'assistant' | 'settings' | 'payload';
+export type TabType = 'gallery' | 'editor' | 'lorebook' | 'crucible' | 'assistant' | 'settings' | 'payload';
 
 export interface UndoState {
   cardData: CharacterCardV3;

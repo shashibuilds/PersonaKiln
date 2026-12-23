@@ -35,38 +35,6 @@ function isCharacterCardJson(parsed: unknown): parsed is Record<string, unknown>
 }
 
 /**
- * Categorizes an asset file extension into the spec directory bucket.
- */
-export function getAssetCategory(ext: string): string {
-  const cleanExt = ext.toLowerCase().replace(/^\./, '');
-  if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'avif', 'svg'].includes(cleanExt)) {
-    return 'images';
-  }
-  if (['mp3', 'wav', 'ogg', 'flac', 'm4a'].includes(cleanExt)) {
-    return 'audio';
-  }
-  if (['mp4', 'webm', 'ogv', 'avi', 'mov'].includes(cleanExt)) {
-    return 'video';
-  }
-  if (['moc3', 'model3.json'].includes(cleanExt)) {
-    return 'l2d';
-  }
-  if (['mmd', 'obj', 'fbx', 'gltf', 'glb', 'vrm'].includes(cleanExt)) {
-    return '3d';
-  }
-  if (['safetensors', 'ckpt', 'onnx', 'bin', 'gguf'].includes(cleanExt)) {
-    return 'ai';
-  }
-  if (['otf', 'ttf', 'woff', 'woff2'].includes(cleanExt)) {
-    return 'fonts';
-  }
-  if (['lua', 'js', 'ts', 'py', 'json'].includes(cleanExt)) {
-    return 'code';
-  }
-  return 'other';
-}
-
-/**
  * Reads a .charx zip file buffer and returns the validated CharacterCardV3 object and embedded assets.
  */
 export async function readCardFromCharx(zipBuffer: Uint8Array): Promise<ReadCharxResult> {

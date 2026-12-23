@@ -21,7 +21,6 @@ const GalleryView = lazy(() => import('./components/GalleryView').then(module =>
 const EditorView = lazy(() => import('./components/EditorView').then(module => ({ default: module.EditorView })));
 const LorebookView = lazy(() => import('./components/LorebookView').then(module => ({ default: module.LorebookView })));
 const CrucibleView = lazy(() => import('./components/CrucibleView').then(module => ({ default: module.CrucibleView })));
-const EnhancerView = lazy(() => import('./components/EnhancerView').then(module => ({ default: module.EnhancerView })));
 const AssistantView = lazy(() => import('./components/AssistantView').then(module => ({ default: module.AssistantView })));
 const SettingsView = lazy(() => import('./components/SettingsView').then(module => ({ default: module.SettingsView })));
 const PayloadView = lazy(() => import('./components/PayloadView').then(module => ({ default: module.PayloadView })));
@@ -93,11 +92,10 @@ export default function App() {
                 <AssistantView />
               </div>
             )}
-            {(activeTab === 'lorebook' || activeTab === 'crucible' || activeTab === 'enhancer' || activeTab === 'settings') && (
+            {(activeTab === 'lorebook' || activeTab === 'crucible' || activeTab === 'settings') && (
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {activeTab === 'lorebook' && <LorebookView />}
                 {activeTab === 'crucible' && <CrucibleView />}
-                {activeTab === 'enhancer' && <EnhancerView />}
                 {activeTab === 'settings' && <SettingsView />}
               </div>
             )}

@@ -84,10 +84,9 @@ describe('ContextBar', () => {
 
     const nav = screen.getByRole('navigation', { name: 'Test sections' });
     const stressTests = within(nav).getByRole('button', { name: 'Stress tests' });
-    const enhancer = within(nav).getByRole('button', { name: 'Enhancer' });
 
     expect(stressTests).toHaveAttribute('aria-current', 'page');
-    expect(enhancer).not.toHaveAttribute('aria-current');
+    expect(within(nav).getAllByRole('button')).toHaveLength(1);
     for (const tab of within(nav).getAllByRole('button')) {
       expect(tab.className).toContain('min-h-11');
     }
@@ -96,10 +95,6 @@ describe('ContextBar', () => {
     expect(screen.getByRole('button', {
       name: `Incomplete card: ${warnings.length} issues. Show checklist`,
     })).toBeInTheDocument();
-
-    fireEvent.click(enhancer);
-    expect(useCardStore.getState().activeTab).toBe('enhancer');
-    expect(enhancer).toHaveAttribute('aria-current', 'page');
   });
 
   it('gives every Forge tab a 44px minimum height and changes activeTab when selected', () => {

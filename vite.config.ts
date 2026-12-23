@@ -23,6 +23,7 @@ export default defineConfig(() => {
         injectRegister: 'script',
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+          globIgnores: ['**/vendor-genai-*.js'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/manifest\.webmanifest$/, /^\/_headers$/],
