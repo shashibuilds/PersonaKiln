@@ -3,6 +3,7 @@ import { useCardStore } from '../store/useCardStore';
 import { useDialogStore } from '../store/useDialogStore';
 import { useToastStore } from '../store/useToastStore';
 import { buildSentPrompt } from '../utils/sentPrompt';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import { scanLorebook } from '../utils/lorebookScan';
 import { renderTrustBadgeCanvasBytes } from '../utils/crucibleBadgeExporter';
 import {
@@ -55,6 +56,7 @@ export {
 };
 
 export const CrucibleView: React.FC = () => {
+  const tokenizerVersion = useTokenizerVersion();
   const {
     activeCard,
     activeCardRecord,
@@ -152,9 +154,10 @@ export const CrucibleView: React.FC = () => {
   const d = activeCard?.data;
 
   const simulatedLorebookResults = React.useMemo(() => {
+    void tokenizerVersion; // recompute once the exact encoder loads
     if (!d) return [];
     return scanLorebook(d.character_book || undefined, simulatorInput).activatedEntries;
-  }, [d, simulatorInput]);
+  }, [d, simulatorInput, tokenizerVersion]);
 
   // Hook for Crucible Scenario auto-runner & simulated dialogues
   const crucibleRun = useCrucibleRun({

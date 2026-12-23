@@ -7,6 +7,7 @@ import { getCardCoverUrl } from './gallery/galleryUtils';
 import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
 import type { StoredCard } from '../db';
 import { countTokens, countTokensAsync } from '../utils/tokenizer';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import { shouldSendOnEnter } from '../utils/chatKeys';
 import { fixChatMarkup, parseChatMarkup } from '../core/chatMarkup';
 import {
@@ -42,6 +43,7 @@ import {
 } from 'lucide-react';
 
 export const ChatPreviewModal: React.FC = () => {
+  const tokenizerVersion = useTokenizerVersion();
   const {
     isChatPreviewOpen,
     setChatPreviewOpen,
@@ -85,6 +87,7 @@ export const ChatPreviewModal: React.FC = () => {
   };
 
   const lorebookDebug = useMemo(() => {
+    void tokenizerVersion; // recompute once the exact encoder loads
     if (!activeCard || !activeCard.data.character_book) return null;
     return scanLorebook(
       activeCard.data.character_book,
@@ -92,7 +95,7 @@ export const ChatPreviewModal: React.FC = () => {
       userName,
       activeCard.data.name || 'Character'
     );
-  }, [activeCard, messages, userName]);
+  }, [activeCard, messages, userName, tokenizerVersion]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -208,8 +211,9 @@ export const ChatPreviewModal: React.FC = () => {
   const [exactChatTokens, setExactChatTokens] = useState<number | null>(null);
 
   const fallbackChatTokens = useMemo(() => {
+    void tokenizerVersion; // recompute once the exact encoder loads
     return messages.reduce((acc, m) => acc + countTokens(m.text, true, provider), 0);
-  }, [messages, provider]);
+  }, [messages, provider, tokenizerVersion]);
 
   useEffect(() => {
     if (messages.length === 0) {

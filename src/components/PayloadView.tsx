@@ -4,8 +4,10 @@ import { getTokenSchemeName } from '../utils/tokenizer';
 import { buildSentPrompt } from '../utils/sentPrompt';
 import { FlaskConical, FileText, Bot, ScrollText, GitPullRequest, Search, Zap, CheckCircle2, ChevronRight, MessageSquare, BookOpen } from 'lucide-react';
 import { ContextBar } from './ContextBar';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 
 export const PayloadView: React.FC = () => {
+  const tokenizerVersion = useTokenizerVersion();
   const {
     activeCard,
     profiles,
@@ -25,8 +27,9 @@ export const PayloadView: React.FC = () => {
   // Prompt): buildSentPrompt. The sample input lives in the store so
   // triggered lorebook entries count identically on every surface.
   const sent = useMemo(
-    () =>
-      d
+    () => {
+      void tokenizerVersion; // recompute once the exact encoder loads
+      return d
         ? buildSentPrompt(d, provider, sampleUserInput)
         : {
             parts: [],
@@ -34,8 +37,9 @@ export const PayloadView: React.FC = () => {
             assembledPrompt: '',
             lorebookEntriesTriggered: 0,
             triggeredLorebookDetails: [],
-          },
-    [d, provider, sampleUserInput]
+          };
+    },
+    [d, provider, sampleUserInput, tokenizerVersion]
   );
   const sectionIcons: Record<string, React.ReactNode> = {
     system_prompt: <Bot className="w-4 h-4" />,

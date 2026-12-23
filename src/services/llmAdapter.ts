@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import type { ConnectionProfile } from '../db';
 import { useCardStore } from '../store/useCardStore';
 import { useTokenTracker } from '../store/useTokenTracker';
@@ -162,6 +161,7 @@ export async function sendSingleLLMRequest(
       throw new Error('Gemini API key is required. Please set it in Settings -> Connection Profiles.');
     }
 
+    const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
     const model = profile.model || DEFAULT_GEMINI_MODEL;
 

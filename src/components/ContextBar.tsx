@@ -17,6 +17,7 @@ import { buildSentPrompt } from '../utils/sentPrompt';
 import { WORKSPACE_TABS, LAB_TABS } from '../constants/navigation';
 import { CardAvatar } from './CardAvatar';
 import { useCardCoverUrl } from '../hooks/useCardCoverUrl';
+import { useTokenizerVersion } from '../hooks/useTokenizerVersion';
 import type { StoredCard } from '../db';
 import { ContextMoreMenu, type ContextMenuItem } from './ContextMoreMenu';
 
@@ -37,6 +38,7 @@ const LAB_SUB_TABS: { id: TabType; label: string; icon: React.ReactNode }[] = [
  * total, undo/redo, overflow actions, then the section tabs.
  */
 export const ContextBar: React.FC = () => {
+  useTokenizerVersion();
   const {
     activeTab,
     setActiveTab,

@@ -1,5 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
-import { encode } from 'gpt-tokenizer';
 import type { ConnectionProfile } from '../db';
 import { useCardStore } from '../store/useCardStore';
 import { DEFAULT_ANTHROPIC_MODEL, DEFAULT_GEMINI_MODEL } from '../constants/models';
@@ -20,6 +18,49 @@ function setTokenCache(key: string, val: number): void {
 
 function getCacheKey(text: string, provider: string, model?: string): string {
   return `${provider}:${model || ''}:${text}`;
+}
+
+// gpt-tokenizer is loaded lazily so its chunk stays off the initial load.
+// Until it arrives, exact-encoder providers fall back to the char-ratio
+// estimate; subscribers are notified when the encoder is ready so token
+// displays re-render with exact counts.
+type EncodeFn = (text: string) => number[];
+let encodeFn: EncodeFn | null = null;
+let tokenizerLoadPromise: Promise<boolean> | null = null;
+let tokenizerVersion = 0;
+const tokenizerListeners = new Set<() => void>();
+
+export function ensureTokenizerLoaded(): Promise<boolean> {
+  if (encodeFn) return Promise.resolve(true);
+  if (!tokenizerLoadPromise) {
+    tokenizerLoadPromise = import('gpt-tokenizer')
+      .then((mod) => {
+        encodeFn = mod.encode;
+        tokenizerVersion += 1;
+        tokenizerListeners.forEach((listener) => listener());
+        return true;
+      })
+      .catch(() => {
+        // Stay on the char-ratio fallback; counting must not break.
+        return false;
+      });
+  }
+  return tokenizerLoadPromise;
+}
+
+export function subscribeTokenizer(listener: () => void): () => void {
+  tokenizerListeners.add(listener);
+  return () => {
+    tokenizerListeners.delete(listener);
+  };
+}
+
+export function getTokenizerVersion(): number {
+  return tokenizerVersion;
+}
+
+function usesExactEncoder(provider: string): boolean {
+  return provider !== 'anthropic' && provider !== 'google' && provider !== 'gemini' && provider !== 'ollama';
 }
 
 /**
@@ -52,19 +93,24 @@ export function countTokens(
   }
 
   let count = 0;
-  try {
-    if (provider === 'anthropic') {
-      count = Math.ceil(processedText.length / 3.5);
-    } else if (provider === 'google' || provider === 'gemini' || provider === 'ollama') {
-      count = Math.ceil(processedText.length / 4);
-    } else {
-      // Default to OpenAI / cl100k_base
-      const tokens = encode(processedText);
-      count = tokens.length;
-    }
-  } catch {
-    // Fallback word/char heuristic if encoding fails
+  if (provider === 'anthropic') {
+    count = Math.ceil(processedText.length / 3.5);
+  } else if (!usesExactEncoder(provider)) {
     count = Math.ceil(processedText.length / 4);
+  } else if (!encodeFn) {
+    // Encoder chunk not loaded yet: kick it off and estimate for now.
+    // The fallback is deliberately not cached under the exact key, so
+    // the next count after load returns the exact value.
+    void ensureTokenizerLoaded();
+    return Math.ceil(processedText.length / 4);
+  } else {
+    try {
+      // Default to OpenAI / cl100k_base
+      count = encodeFn(processedText).length;
+    } catch {
+      // Fallback word/char heuristic if encoding fails
+      count = Math.ceil(processedText.length / 4);
+    }
   }
 
   setTokenCache(cacheKey, count);
@@ -156,6 +202,7 @@ export async function countTokensAsync(
     if (apiKey) {
       try {
         const geminiModel = model || DEFAULT_GEMINI_MODEL;
+        const { GoogleGenAI } = await import('@google/genai');
         const ai = new GoogleGenAI({ apiKey });
         const response = await ai.models.countTokens({
           model: geminiModel,
@@ -171,9 +218,16 @@ export async function countTokensAsync(
     }
   }
 
+  // Async path can wait for the exact encoder instead of caching an estimate.
+  if (usesExactEncoder(provider)) {
+    await ensureTokenizerLoaded();
+  }
   // Synchronous fallback (gpt-tokenizer for OpenAI or char ratio for Anthropic/Gemini/Ollama)
   const fallback = countTokens(text, stripDecorators, provider, model);
-  setTokenCache(cacheKey, fallback);
+  // Never cache an estimate under the exact key if the encoder failed to load.
+  if (!usesExactEncoder(provider) || encodeFn) {
+    setTokenCache(cacheKey, fallback);
+  }
   return fallback;
 }
 
