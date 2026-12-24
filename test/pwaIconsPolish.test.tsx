@@ -69,4 +69,23 @@ describe('PWA icons and manifest screenshots', () => {
     expect(vite).toContain("sizes: '390x844'");
     expect(vite).toContain("sizes: '1280x800'");
   });
+  it('screenshots ship as base64 text decoded at build time', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../package.json'), 'utf8'));
+    expect(pkg.scripts.prebuild).toContain('decode-screenshots');
+    const script = fs.readFileSync(path.resolve(__dirname, '../scripts/decode-screenshots.js'), 'utf8');
+    expect(script).toContain('public/screenshots');
+    const cases: Array<[string, number, number]> = [
+      ['library-mobile.png.b64', 390, 844],
+      ['library-desktop.png.b64', 1280, 800],
+    ];
+    for (const [file, width, height] of cases) {
+      const b64 = fs.readFileSync(path.resolve(__dirname, '../scripts/assets', file), 'utf8');
+      const png = Buffer.from(b64.replace(/\s/g, ''), 'base64');
+      expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+      expect(png.readUInt32BE(16)).toBe(width);
+      expect(png.readUInt32BE(20)).toBe(height);
+    }
+    const gitignore = fs.readFileSync(path.resolve(__dirname, '../.gitignore'), 'utf8');
+    expect(gitignore).toContain('public/screenshots/*.png');
+  });
 });
