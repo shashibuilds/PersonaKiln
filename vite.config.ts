@@ -23,7 +23,7 @@ export default defineConfig(() => {
         injectRegister: 'script-defer',
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
-          globIgnores: ['**/vendor-genai-*.js', '**/vendor-jszip-*.js', '**/vendor-tokenizer-*.js'],
+          globIgnores: ['**/vendor-genai-*.js', '**/vendor-jszip-*.js', '**/vendor-tokenizer-*.js', 'screenshots/**'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/manifest\.webmanifest$/, /^\/_headers$/],
@@ -94,6 +94,22 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'
+            }
+          ],
+          screenshots: [
+            {
+              src: '/screenshots/library-mobile.png',
+              sizes: '390x844',
+              type: 'image/png',
+              form_factor: 'narrow',
+              label: 'PersonaKiln Library on a phone'
+            },
+            {
+              src: '/screenshots/library-desktop.png',
+              sizes: '1280x800',
+              type: 'image/png',
+              form_factor: 'wide',
+              label: 'PersonaKiln Library on desktop'
             }
           ]
         }

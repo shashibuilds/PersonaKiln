@@ -5,6 +5,7 @@ import { isTouchDevice as checkTouchDevice } from '../utils/touch';
 // system Back button closes the modal (through the modal's own close handler and
 // its guards) instead of navigating behind it.
 const modalStack: symbol[] = [];
+const keyStack: symbol[] = [];
 let ignorePopsUntil = 0;
 
 export function useModalA11y(isOpen: boolean, onClose: () => void) {
@@ -22,7 +23,12 @@ export function useModalA11y(isOpen: boolean, onClose: () => void) {
     // Capture previous active element only once when modal opens
     previousFocusRef.current = document.activeElement as HTMLElement | null;
 
+    const token = Symbol('modal-keys');
+    keyStack.push(token);
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Only the topmost open modal reacts, so Escape closes one sheet at a
+      // time instead of every modal underneath it as well.
+      if (keyStack[keyStack.length - 1] !== token) return;
       if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current();
@@ -79,6 +85,8 @@ export function useModalA11y(isOpen: boolean, onClose: () => void) {
 
     return () => {
       clearTimeout(timer);
+      const i = keyStack.lastIndexOf(token);
+      if (i >= 0) keyStack.splice(i, 1);
       document.removeEventListener('keydown', handleKeyDown);
       if (previousFocusRef.current && typeof previousFocusRef.current.focus === 'function') {
         previousFocusRef.current.focus();

@@ -712,6 +712,7 @@ export const GalleryView: React.FC = () => {
             hasActiveFilters={Boolean(searchQuery.trim() || selectedTag)}
             hiddenMatureCount={hiddenMatureCount}
             onOpenSettings={() => setActiveTab('settings')}
+            onOpenAddSheet={() => setIsAddSheetOpen(true)}
             onClearFilters={() => {
               setSearchQuery('');
               setSelectedTag(null);
