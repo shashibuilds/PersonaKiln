@@ -177,6 +177,7 @@ export interface GalleryCardsGridProps {
   // Cards kept out of the list by the mature-content setting.
   hiddenMatureCount?: number;
   onOpenSettings?: () => void;
+  onOpenAddSheet?: () => void;
 }
 
 export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
@@ -201,6 +202,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   onClearFilters,
   hiddenMatureCount = 0,
   onOpenSettings,
+  onOpenAddSheet,
 }) => {
   // Every card is hidden by the mature-content setting: say so instead
   // of claiming the library is empty or that filters matched nothing.
@@ -305,7 +307,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
             ) : (
               <div className="grid w-full grid-cols-2 gap-2">
                 <button
-                  onClick={() => fileInputRef?.current?.click()}
+                  onClick={() => (onOpenAddSheet ? onOpenAddSheet() : fileInputRef?.current?.click())}
                   className="min-h-11 rounded-[10px] border border-(--line) bg-(--bg) px-4 py-2.5 text-sm font-semibold text-(--text) touch-fast"
                 >
                   Import card

@@ -8,3 +8,5 @@ eslint_output*.json
 lint_output.txt
 .env*
 !.env.example
+# Decoded at build time from scripts/assets/*.png.b64
+public/screenshots/*.png

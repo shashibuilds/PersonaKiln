@@ -795,7 +795,7 @@ export const ChatPreviewModal: React.FC = () => {
                 <span className="shrink-0 font-semibold text-(--accent)">{totalChatTokens} tokens</span>
                 {tokensAreEstimate && <span className="shrink-0">(estimate)</span>}
                 <span className="shrink-0">•</span>
-                <span className="min-w-0 truncate">Profile: {activeProfile ? activeProfile.name : 'None'}</span>
+                <span className="min-w-0 truncate"><span className="hidden min-[400px]:inline">Profile: </span>{activeProfile ? activeProfile.name : 'None'}</span>
               </p>
             </div>
           </div>
