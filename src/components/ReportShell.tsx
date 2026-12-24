@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Copy, Expand, X } from 'lucide-react';
 import { useModalA11y } from '../hooks/useModalA11y';
 
@@ -14,17 +14,24 @@ export interface ReportShellProps {
  * full-viewport Expand sheet on mobile, widening on larger screens. */
 export const ReportShell: React.FC<ReportShellProps> = ({ title, summary, copyText, children, className = '' }) => {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [fallback, setFallback] = useState(false);
+  // Single copy state machine shared by every ReportShell surface
+  // (Pre-Flight, Lorebook Debug, View Sent Prompt, Import, Crucible):
+  // idle -> copied (brief, then reset) or idle -> fallback (selectable text).
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'fallback'>('idle');
+  const copied = copyState === 'copied';
+  const fallback = copyState === 'fallback';
+  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (resetTimer.current) clearTimeout(resetTimer.current); }, []);
   const sheetRef = useModalA11y(open, () => setOpen(false));
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(copyText);
-      setCopied(true); setFallback(false);
-      setTimeout(() => setCopied(false), 1600);
+      setCopyState('copied');
+      if (resetTimer.current) clearTimeout(resetTimer.current);
+      resetTimer.current = setTimeout(() => setCopyState('idle'), 1600);
     } catch {
-      setFallback(true);
+      setCopyState('fallback');
     }
   };
   const buttons = (
@@ -40,12 +47,15 @@ export const ReportShell: React.FC<ReportShellProps> = ({ title, summary, copyTe
   return (
     <section aria-label={title} className={`min-w-0 rounded-xl border border-(--line) bg-(--surface) p-3 ${className}`}>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <h3 className="truncate text-sm font-semibold">{title}</h3>
           <div className="line-clamp-2 text-sm text-(--muted) [overflow-wrap:anywhere]">{summary}</div>
         </div>
-        {buttons}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{buttons}</div>
       </div>
+      <span role="status" aria-live="polite" className="sr-only">
+        {copied ? `${title} copied` : fallback ? `${title} copy text shown below` : ''}
+      </span>
       {fallback && (
         <textarea readOnly aria-label={`${title} copy text`} value={copyText} rows={5}
           onFocus={(e) => e.currentTarget.select()}

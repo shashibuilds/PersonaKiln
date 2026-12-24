@@ -218,7 +218,7 @@ export const GalleryCardsGrid: React.FC<GalleryCardsGridProps> = ({
   return (
     <>
       {selectMode && filteredCards.length > 0 && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
           <span className="min-w-0 truncate text-[13px] text-(--muted)">
             {selectedCardUuids.length} selected · {filteredCards.length} shown
           </span>

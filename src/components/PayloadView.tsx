@@ -72,7 +72,7 @@ export const PayloadView: React.FC = () => {
     ...sent.parts.map((p) => `- ${p.title}: ${p.tokens} tok`),
     ...(depthPrompt ? ['', `## Depth prompt (depth ${depthPrompt.depth})`, depthPrompt.prompt] : []),
     ...(triggeredLorebookDetails.length ? ['', '## Triggered lorebook entries', ...triggeredLorebookDetails.map((x) => `- ${x.comment} (${x.tokens} tok, keys: ${x.key})`)] : []),
-    ...(evictedLorebookDetails.length ? ['', '## Evicted by lorebook token budget (not sent)', ...evictedLorebookDetails.map((x) => `- ${x.comment} (${x.tokens} tok, keys: ${x.key})`)] : []),
+    '', `## Evicted by lorebook token budget (not sent) (${evictedLorebookDetails.length})`, ...(evictedLorebookDetails.length ? evictedLorebookDetails.map((x) => `- ${x.comment} (${x.tokens} tok, keys: ${x.key})`) : ['- none']),
     '', '## Assembled system prompt', assembledPrompt || '(empty)',
   ].join('\n');
 
@@ -158,7 +158,7 @@ export const PayloadView: React.FC = () => {
           <div className="px-4 pt-3">
             <ReportShell
               title="Live payload breakdown"
-              summary={`${displayTotalTokens.toLocaleString()} tokens · ${lorebookEntriesTriggered} lorebook triggered${evictedLorebookDetails.length ? ` · ${evictedLorebookDetails.length} evicted` : ''}${depthPrompt ? ' · depth prompt set' : ''}`}
+              summary={`${displayTotalTokens.toLocaleString()} tokens · ${lorebookEntriesTriggered} lorebook triggered · ${evictedLorebookDetails.length} evicted${depthPrompt ? ' · depth prompt set' : ''}`}
               copyText={payloadCopyText}
             >
               <div className="space-y-3 text-sm text-(--text)">
@@ -188,9 +188,9 @@ export const PayloadView: React.FC = () => {
                     ))}
                   </div>
                 )}
-                {evictedLorebookDetails.length > 0 && (
+                {(
                   <div>
-                    <h4 className="font-semibold">Evicted by lorebook token budget (not sent)</h4>
+                    <h4 className="font-semibold">Evicted ({evictedLorebookDetails.length}){evictedLorebookDetails.length > 0 ? ' — by lorebook token budget (not sent)' : ' — none displaced by token budget or first-message scan'}</h4>
                     {evictedLorebookDetails.map((det, idx) => (
                       <div key={idx} className="border-b border-(--line) py-2">
                         <p className="font-semibold">{det.comment} <span className="rounded border border-(--line) px-1 text-xs">Evicted</span> <span className="font-normal text-(--muted)">· {det.tokens} tok · keys: {det.key}</span></p>
@@ -284,10 +284,10 @@ export const PayloadView: React.FC = () => {
               </div>
             )}
 
-            {evictedLorebookDetails.length > 0 && (
+            {(
               <div className="space-y-2 border-t border-(--line) pt-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-(--muted)">
-                  Evicted by lorebook token budget — not sent ({evictedLorebookDetails.length})
+                  Evicted ({evictedLorebookDetails.length}){evictedLorebookDetails.length > 0 ? ' — by lorebook token budget, not sent' : ' — none displaced'}
                 </span>
                 {evictedLorebookDetails.map((det, idx) => (
                   <div key={idx} className="space-y-1 rounded-xl border border-dashed border-(--line) bg-(--surface) p-3 text-xs opacity-80">

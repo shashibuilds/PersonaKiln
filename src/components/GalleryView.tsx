@@ -4,7 +4,8 @@ import { useToastStore } from '../store/useToastStore';
 import { importCardData, exportCardData } from '../io';
 import { prepareCoverForPng } from '../utils/coverToPng';
 import type { StoredCard } from '../db';
-import JSZip from 'jszip';
+// jszip is lazy-loaded on import/export paths only, keeping it out of the initial bundle.
+const loadJSZip = async () => (await import('jszip')).default;
 import { findDuplicateCard, type DuplicateMatchKind } from '../utils/contentHash';
 import { uniqueZipFileName } from '../utils/zipFileNames';
 import { useModalA11y } from '../hooks/useModalA11y';
@@ -353,7 +354,7 @@ export const GalleryView: React.FC = () => {
             // 2. Extract bulk ZIP archive contents
             if (!importedAsCharx) {
               try {
-                const zip = await JSZip.loadAsync(buffer);
+                const zip = await (await loadJSZip()).loadAsync(buffer);
                 const entries = Object.keys(zip.files);
                 let cardsFoundInZip = 0;
 
@@ -446,7 +447,7 @@ export const GalleryView: React.FC = () => {
 
   const handleBulkExportAllZip = async (format: 'png' | 'json' | 'charx' = 'png') => {
     if (cards.length === 0) return;
-    const zip = new JSZip();
+    const zip = new (await loadJSZip())();
     let omittedCoverCount = 0;
     const usedNames = new Set<string>();
     let writtenCount = 0;
@@ -494,7 +495,7 @@ export const GalleryView: React.FC = () => {
   const handleBulkExportSelectedZip = async (format: 'png' | 'json' | 'charx' = 'png') => {
     const targetUuids = selectedCardUuids.length > 0 ? selectedCardUuids : cards.map((c) => c.uuid);
     if (targetUuids.length === 0) return;
-    const zip = new JSZip();
+    const zip = new (await loadJSZip())();
     let omittedCoverCount = 0;
     const usedNames = new Set<string>();
     let writtenCount = 0;
